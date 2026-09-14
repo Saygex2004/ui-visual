@@ -4,7 +4,7 @@
 // Split from the standalone app's single 1,200-line component: state and
 // layout here, each group of fields in its own section, validation in
 // utils/validazione, generation in utils/docxGenerator.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Minus, Plus } from 'lucide-react';
 import { Button } from '../../components/Button.js';
@@ -23,7 +23,12 @@ import { generateDocx } from './utils/docxGenerator.js';
 import { missingTutto } from './utils/validazione.js';
 import { datiIniziali } from './formState.js';
 import { useCartaTemplates, useCartaFirmatari, useCartaAziende } from './hooks.js';
-import { testiEffettivi } from './utils/testiEffettivi.js';
+import {
+  testiAggiornati,
+  testiDiFabbrica,
+  testiEffettivi,
+  type TestiLettera,
+} from './utils/testiEffettivi.js';
 import type { CartaFormData, TipoLettera } from './types.js';
 import './carta.css';
 
@@ -48,6 +53,36 @@ export function CartaScreen() {
   const custom = useMemo(() => aziendeData?.aziende ?? [], [aziendeData]);
   const mittenti = useMemo(() => aziendeMittenti(custom), [custom]);
   const destinatarie = useMemo(() => aziendeDestinatarie(custom), [custom]);
+  // La formula effettiva per il tipo scelto: quella dell'amministratore dove
+  // c'e', quella di fabbrica altrimenti.
+  const testiCorrenti = useMemo(() => testiEffettivi(tipo, overrides), [tipo, overrides]);
+  // La formula messa nel modulo l'ultima volta, per riconoscere i campi che
+  // l'utente NON ha toccato. In un ref e non in uno stato: cambiarla non deve
+  // ridisegnare niente da sola — serve solo al confronto qui sotto.
+  const semeTesti = useRef<TestiLettera>(testiDiFabbrica('proposta'));
+
+  // Il modulo copia la formula nei propri campi, e da quel momento i due
+  // vivono separati: senza questo, le modifiche dell'amministratore non si
+  // vedrebbero mai nel modulo che si compila.
+  //
+  // Succede perche' la copia avviene una volta sola, al montaggio, quando la
+  // richiesta degli override non e' ancora tornata — e a quel punto l'unico
+  // testo disponibile e' quello di fabbrica. L'unico posto che rileggeva la
+  // formula era il cambio di tipo documento, per cui la modifica compariva
+  // solo cambiando tipo e tornando indietro.
+  useEffect(() => {
+    const seme = semeTesti.current;
+    semeTesti.current = testiCorrenti;
+    setFormData((f) => {
+      const agg = testiAggiornati(
+        { apertura: f.apertura, corpo: f.testo, chiusura: f.chiusura },
+        seme,
+        testiCorrenti,
+      );
+      return { ...f, apertura: agg.apertura, testo: agg.corpo, chiusura: agg.chiusura };
+    });
+  }, [testiCorrenti]);
+
   const [zoom, setZoom] = useState(0.9);
   const [generando, setGenerando] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
@@ -116,6 +151,9 @@ export function CartaScreen() {
     // where one exists, the shipped text otherwise. Switching type replaces
     // the boilerplate but leaves the recipient and figures already typed.
     const testi = testiEffettivi(nuovo, overrides);
+    // Anche il seme, o l'effetto qui sopra confronterebbe i campi appena
+    // scritti con la formula del tipo PRECEDENTE.
+    semeTesti.current = testi;
     setFormData((f) => ({
       ...f,
       // The subject names the instrument, so it follows the type — unless the
