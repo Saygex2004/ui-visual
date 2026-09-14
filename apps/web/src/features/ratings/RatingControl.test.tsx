@@ -24,17 +24,19 @@ const ratingFixture = {
   set_at: '2026-07-02T09:00:00.000Z',
 };
 
-function renderControl(value: RatingValue | null) {
+function renderControl(value: RatingValue | null, altriLottiProcedura?: readonly string[]) {
   const queryClient = new QueryClient();
   render(
     <QueryClientProvider client={queryClient}>
-      <RatingControl listingId="1001" value={value} />
+      <RatingControl listingId="1001" value={value} altriLottiProcedura={altriLottiProcedura} />
     </QueryClientProvider>,
   );
 }
 
 beforeEach(() => {
-  vi.mocked(ratingsApi.setRating).mockReset().mockResolvedValue({ rating: ratingFixture });
+  vi.mocked(ratingsApi.setRating)
+    .mockReset()
+    .mockResolvedValue({ rating: ratingFixture, listing_ids: ['1001'] });
   vi.mocked(ratingsApi.clearRating).mockReset().mockResolvedValue(undefined);
 });
 
@@ -63,7 +65,7 @@ describe('RatingControl', () => {
     renderControl(null);
     fireEvent.click(screen.getByRole('button', { name: OTTIMO_AFFARE }));
     await waitFor(() => {
-      expect(ratingsApi.setRating).toHaveBeenCalledWith('1001', 'ottimo_affare');
+      expect(ratingsApi.setRating).toHaveBeenCalledWith('1001', 'ottimo_affare', false);
     });
     expect(ratingsApi.clearRating).not.toHaveBeenCalled();
   });
@@ -72,7 +74,7 @@ describe('RatingControl', () => {
     renderControl('ottimo_affare');
     fireEvent.click(screen.getByRole('button', { name: OTTIMO_AFFARE }));
     await waitFor(() => {
-      expect(ratingsApi.clearRating).toHaveBeenCalledWith('1001');
+      expect(ratingsApi.clearRating).toHaveBeenCalledWith('1001', false);
     });
     expect(ratingsApi.setRating).not.toHaveBeenCalled();
   });
@@ -86,5 +88,48 @@ describe('RatingControl', () => {
         expect(screen.getByRole('button', { name }).hasAttribute('disabled')).toBe(true);
       });
     }
+  });
+});
+
+describe('valutare tutta la procedura', () => {
+  const CASELLA = /Applica a tutti i 3 immobili di questa procedura/;
+  const ALTRI = ['1002', '1003'];
+
+  it('non offre la casella quando il lotto è solo', () => {
+    renderControl(null);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('offre la casella contando ANCHE il lotto aperto', () => {
+    // Due fratelli piu' se stesso fanno tre: l'etichetta dice quanti immobili
+    // verranno valutati, non quanti altri.
+    renderControl(null, ALTRI);
+    expect(screen.getByLabelText(CASELLA)).toBeTruthy();
+  });
+
+  it('parte sempre spenta: un clic vale solo per il lotto aperto', async () => {
+    renderControl(null, ALTRI);
+    fireEvent.click(screen.getByRole('button', { name: OTTIMO_AFFARE }));
+    await waitFor(() =>
+      expect(ratingsApi.setRating).toHaveBeenCalledWith('1001', 'ottimo_affare', false),
+    );
+  });
+
+  it('spuntata, estende la valutazione alla procedura', async () => {
+    renderControl(null, ALTRI);
+    fireEvent.click(screen.getByLabelText(CASELLA));
+    fireEvent.click(screen.getByRole('button', { name: DA_EVITARE }));
+    await waitFor(() =>
+      expect(ratingsApi.setRating).toHaveBeenCalledWith('1001', 'da_evitare', true),
+    );
+  });
+
+  it('vale anche per la rimozione', async () => {
+    // Chi ha valutato per sbaglio un'intera procedura deve poter tornare
+    // indietro con lo stesso gesto, non lotto per lotto.
+    renderControl('da_evitare', ALTRI);
+    fireEvent.click(screen.getByLabelText(CASELLA));
+    fireEvent.click(screen.getByRole('button', { name: DA_EVITARE }));
+    await waitFor(() => expect(ratingsApi.clearRating).toHaveBeenCalledWith('1001', true));
   });
 });

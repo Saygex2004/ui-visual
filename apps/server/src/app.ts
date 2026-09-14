@@ -120,7 +120,7 @@ export async function buildApp(config: Config, db?: Firestore): Promise<BuiltApp
           },
           inboundSecret: config.PVPDASH_INBOUND_SECRET,
         });
-        registerRatingsModule(instance, { db });
+        registerRatingsModule(instance, { db, cache: primedCache });
         registerActivityModule(instance, { db });
         registerListingsModule(instance, { cache: primedCache, db });
         registerChatModule(instance, { db, messageMaxChars: config.PVPDASH_MESSAGE_MAX_CHARS });

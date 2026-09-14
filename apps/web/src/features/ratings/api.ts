@@ -7,10 +7,20 @@ export function fetchRatingsDelta(since: string | null): Promise<RatingsDeltaRes
   return api.get<RatingsDeltaResponse>(`/ratings${query}`);
 }
 
-export function setRating(listingId: string, value: RatingValue): Promise<SetRatingResponse> {
-  return api.put<SetRatingResponse>(`/ratings/${listingId}`, { value });
+export function setRating(
+  listingId: string,
+  value: RatingValue,
+  tuttaProcedura = false,
+): Promise<SetRatingResponse> {
+  return api.put<SetRatingResponse>(`/ratings/${listingId}`, {
+    value,
+    tutta_procedura: tuttaProcedura,
+  });
 }
 
-export function clearRating(listingId: string): Promise<void> {
-  return api.delete<void>(`/ratings/${listingId}`);
+export function clearRating(listingId: string, tuttaProcedura = false): Promise<void> {
+  // Nella query e non nel corpo: una DELETE con un corpo e' ammessa ma mal
+  // servita da proxy e client, e qui basta un flag.
+  const query = tuttaProcedura ? '?tutta_procedura=1' : '';
+  return api.delete<void>(`/ratings/${listingId}${query}`);
 }

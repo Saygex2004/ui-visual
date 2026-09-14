@@ -44,7 +44,14 @@ export function DettagliTab({
     <div className="workspace-dettagli">
       <div className="workspace-rating">
         <span className="ui-micro-label">{t('dashboard:rating.groupLabel')}</span>
-        <RatingControl listingId={detail.id} value={rating} />
+        <RatingControl
+          listingId={detail.id}
+          value={rating}
+          // Gli altri lotti della stessa procedura, quando ce ne sono: e' qui
+          // che si valuta con i fatti sotto gli occhi, quindi e' qui che ha
+          // senso offrire di valutarli tutti.
+          altriLottiProcedura={detail.blocco?.siblings.map((s) => s.id)}
+        />
       </div>
 
       <dl className="workspace-facts">

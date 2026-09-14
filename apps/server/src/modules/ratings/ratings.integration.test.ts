@@ -208,4 +208,106 @@ describe('ratings module (HTTP, over the emulator)', () => {
     expect(matching).toHaveLength(1); // exactly one entry, no duplicate tombstone+live
     expect(matching[0]!.value).toBe('da_evitare');
   });
+
+  // ── Valutare tutta la procedura ──
+  //
+  // Nella fixture 1020 e 1021 sono i due lotti della stessa procedura
+  // (Fallimentare, Tribunale di Bari, 55/2023); 1055 e' un lotto solo.
+  describe('tutta_procedura', () => {
+    async function valutazione(id: string) {
+      const doc = await testDb().collection('ratings').doc(id).get();
+      return doc.exists ? doc.data()!.value : null;
+    }
+
+    it('estende la valutazione a tutti i lotti della procedura', async () => {
+      const put = await app.inject({
+        method: 'PUT',
+        url: '/api/ratings/1020',
+        headers: { cookie },
+        payload: { value: 'ottimo_affare', tutta_procedura: true },
+      });
+      expect(put.statusCode).toBe(200);
+      expect(put.json().listing_ids.sort()).toEqual(['1020', '1021']);
+      expect(await valutazione('1020')).toBe('ottimo_affare');
+      expect(await valutazione('1021')).toBe('ottimo_affare');
+    });
+
+    it('senza il flag tocca soltanto il lotto indicato', async () => {
+      const prima = await valutazione('1021');
+      const put = await app.inject({
+        method: 'PUT',
+        url: '/api/ratings/1020',
+        headers: { cookie },
+        payload: { value: 'da_evitare' },
+      });
+      expect(put.statusCode).toBe(200);
+      expect(put.json().listing_ids).toEqual(['1020']);
+      expect(await valutazione('1020')).toBe('da_evitare');
+      expect(await valutazione('1021')).toBe(prima);
+    });
+
+    it('il fratello riceve il proprio evento di attivita', async () => {
+      // Non un evento solo sul lotto aperto: chi guardera' 1021 deve vedere
+      // perche' e da chi e' stato valutato, senza dover sapere che qualcuno
+      // aveva aperto 1020.
+      await app.inject({
+        method: 'PUT',
+        url: '/api/ratings/1020',
+        headers: { cookie },
+        payload: { value: 'ottimo_affare', tutta_procedura: true },
+      });
+      const eventi = await testDb()
+        .collection('listing_activity')
+        .where('listing_id', '==', '1021')
+        .get();
+      expect(eventi.docs.some((d) => d.data().type === 'rating_set')).toBe(true);
+    });
+
+    it('un lotto solo resta un lotto solo, anche col flag', async () => {
+      // E' il caso PIU' comune in produzione: la mediana e' 1 lotto per
+      // procedura. Col flag acceso non deve succedere niente di strano.
+      const put = await app.inject({
+        method: 'PUT',
+        url: '/api/ratings/1055',
+        headers: { cookie },
+        payload: { value: 'da_verificare', tutta_procedura: true },
+      });
+      expect(put.statusCode).toBe(200);
+      expect(put.json().listing_ids).toEqual(['1055']);
+    });
+
+    it('la rimozione segue lo stesso flag', async () => {
+      await app.inject({
+        method: 'PUT',
+        url: '/api/ratings/1020',
+        headers: { cookie },
+        payload: { value: 'ottimo_affare', tutta_procedura: true },
+      });
+      const del = await app.inject({
+        method: 'DELETE',
+        url: '/api/ratings/1020?tutta_procedura=1',
+        headers: { cookie },
+      });
+      expect(del.statusCode).toBe(204);
+      expect(await valutazione('1020')).toBeNull();
+      expect(await valutazione('1021')).toBeNull();
+    });
+
+    it("uno zero nella query NON e' un si", async () => {
+      await app.inject({
+        method: 'PUT',
+        url: '/api/ratings/1020',
+        headers: { cookie },
+        payload: { value: 'ottimo_affare', tutta_procedura: true },
+      });
+      const del = await app.inject({
+        method: 'DELETE',
+        url: '/api/ratings/1020?tutta_procedura=0',
+        headers: { cookie },
+      });
+      expect(del.statusCode).toBe(204);
+      expect(await valutazione('1020')).toBeNull();
+      expect(await valutazione('1021')).toBe('ottimo_affare');
+    });
+  });
 });

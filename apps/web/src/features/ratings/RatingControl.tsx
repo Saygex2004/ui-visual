@@ -14,6 +14,7 @@
 // drawer would mean navigating away and back for each of the day's
 // listings. Rating in the row is the point of that screen, unlike the
 // dashboard where it is an occasional judgement made with the facts open.
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { RATING_VALUES, type RatingValue } from '@pvp/shared';
@@ -35,17 +36,38 @@ export interface RatingControlProps {
   /** Dots-only variant with no visible text, for the calendar day table —
    *  the one place rating is still done in the row (see below). */
   compact?: boolean;
+  /** Gli ALTRI lotti attivi della stessa procedura. Quando ce n'e' almeno
+   *  uno, il controllo offre di valutarli tutti insieme.
+   *
+   *  Non nel `compact`: quella e' una lista di lavorazione riga per riga, e
+   *  una casella che con un clic ne tocca decine non ci sta ne' per spazio ne'
+   *  per significato. */
+  altriLottiProcedura?: readonly string[];
 }
 
-export function RatingControl({ listingId, value, compact }: RatingControlProps) {
+export function RatingControl({
+  listingId,
+  value,
+  compact,
+  altriLottiProcedura,
+}: RatingControlProps) {
   const { t } = useTranslation('dashboard');
   const setRating = useSetRating();
   const clearRating = useClearRating();
   const pending = setRating.isPending || clearRating.isPending;
 
+  const altri = altriLottiProcedura ?? [];
+  const offriProcedura = !compact && altri.length > 0;
+  // Parte sempre spenta, a ogni apertura. Ricordarla sarebbe comodo finche'
+  // non valuti per sbaglio ottantasei lotti credendo di valutarne uno: il
+  // costo dei due stati non e' lo stesso, e chi sceglie deve sceglierlo ora.
+  const [tuttaProcedura, setTuttaProcedura] = useState(false);
+  const estesa = offriProcedura && tuttaProcedura;
+
   function handleClick(option: RatingValue) {
-    if (value === option) clearRating.mutate({ listingId });
-    else setRating.mutate({ listingId, value: option });
+    const vars = { listingId, tuttaProcedura: estesa, altriLotti: altri };
+    if (value === option) clearRating.mutate(vars);
+    else setRating.mutate({ ...vars, value: option });
   }
 
   return (
@@ -81,11 +103,24 @@ export function RatingControl({ listingId, value, compact }: RatingControlProps)
           type="button"
           className="rating-clear"
           disabled={pending}
-          onClick={() => clearRating.mutate({ listingId })}
+          onClick={() =>
+            clearRating.mutate({ listingId, tuttaProcedura: estesa, altriLotti: altri })
+          }
         >
           <X aria-hidden="true" size={14} />
           {t('rating.clear')}
         </button>
+      ) : null}
+      {offriProcedura ? (
+        <label className="rating-procedura">
+          <input
+            type="checkbox"
+            checked={tuttaProcedura}
+            disabled={pending}
+            onChange={(e) => setTuttaProcedura(e.target.checked)}
+          />
+          {t('rating.tuttaProcedura', { count: altri.length + 1 })}
+        </label>
       ) : null}
     </div>
   );

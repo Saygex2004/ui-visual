@@ -81,7 +81,8 @@
       "ottimo_affare": "Ottimo affare",
       "da_verificare": "Da verificare",
       "da_evitare": "Da evitare"
-    }
+    },
+    "tuttaProcedura": "Applica a tutti i {{count}} immobili di questa procedura"
   },
   "drilldown": {
     "regionLabel": "Regione",

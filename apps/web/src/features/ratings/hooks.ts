@@ -62,20 +62,45 @@ function useRatingMutation<TVars extends { listingId: string }>(
   });
 }
 
+/** Chi valuta, e se la valutazione vale per tutta la procedura. */
+interface VariabiliValutazione {
+  listingId: string;
+  /** Estendi a tutti i lotti attivi della stessa procedura. */
+  tuttaProcedura?: boolean;
+  /** Gli ALTRI lotti della procedura, per l'aggiornamento ottimistico. */
+  altriLotti?: readonly string[];
+}
+
+/** Gli id che l'aggiornamento ottimistico deve toccare.
+ *
+ *  Una PREVISIONE, non la verita': quali lotti appartengano davvero alla
+ *  procedura lo decide il server. Serve solo a far vedere il cambiamento
+ *  subito; se la previsione fosse diversa, il sondaggio dei ~20 secondi
+ *  riconcilia da solo, come fa gia' per le valutazioni altrui. */
+function idsInteressati(vars: VariabiliValutazione): readonly string[] {
+  return vars.tuttaProcedura && vars.altriLotti?.length
+    ? [vars.listingId, ...vars.altriLotti]
+    : [vars.listingId];
+}
+
 export function useSetRating() {
   return useRatingMutation(
-    (vars: { listingId: string; value: RatingValue }) =>
-      ratingsApi.setRating(vars.listingId, vars.value),
-    (map, vars) => new Map(map).set(vars.listingId, vars.value),
+    (vars: VariabiliValutazione & { value: RatingValue }) =>
+      ratingsApi.setRating(vars.listingId, vars.value, vars.tuttaProcedura),
+    (map, vars) => {
+      const next = new Map(map);
+      for (const id of idsInteressati(vars)) next.set(id, vars.value);
+      return next;
+    },
   );
 }
 
 export function useClearRating() {
   return useRatingMutation(
-    (vars: { listingId: string }) => ratingsApi.clearRating(vars.listingId),
+    (vars: VariabiliValutazione) => ratingsApi.clearRating(vars.listingId, vars.tuttaProcedura),
     (map, vars) => {
       const next = new Map(map);
-      next.delete(vars.listingId);
+      for (const id of idsInteressati(vars)) next.delete(id);
       return next;
     },
   );
