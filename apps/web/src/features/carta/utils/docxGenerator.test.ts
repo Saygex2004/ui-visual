@@ -244,6 +244,70 @@ describe('buildDocument', () => {
   });
 });
 
+describe('la clausola di erogazione', () => {
+  it('intesta il conto al MITTENTE, non al destinatario', async () => {
+    // Il denaro arriva sul conto di chi scrive la proposta. Prima qui finiva
+    // il beneficiario, che coincide col mittente solo quando il finanziamento
+    // e' chiesto per se' — in tutti gli altri casi nominava la societa'
+    // sbagliata, dentro la riga che dice dove mandare i soldi.
+    const azienda = AZIENDE.find((a) => a.id === 'oceania')!;
+    const xml = await documentXml('oceania', {
+      tipo: 'proposta',
+      conErogazione: true,
+      // Il corpo predefinito dei test non contiene il segnaposto: senza
+      // metterlo, questo test passerebbe a vuoto.
+      testo: '{{EROGAZIONE}}',
+      destinatarioNome: 'Altra Societa S.p.A.',
+    });
+    const erogazione = xml.slice(xml.indexOf('conto corrente intestato a'));
+    expect(erogazione.slice(0, 200)).toContain(azienda.nome!);
+  });
+
+  it('sparisce del tutto quando non e' + "'" + ' richiesta', async () => {
+    const xml = await documentXml('oceania', {
+      tipo: 'proposta',
+      conErogazione: false,
+      testo: '{{EROGAZIONE}}',
+    });
+    expect(xml).not.toContain('conto corrente intestato a');
+  });
+});
+
+describe('la citazione importata da Word', () => {
+  /** Cio' che docxToHtml produce per una riga «etichetta<TAB>corpo». */
+  const RIGA_TABULATA =
+    '<p class="carta-tabbed"><span class="carta-tab-label">Interessi:</span>' +
+    '<span class="carta-tab-body">il finanziamento sara&#768; infruttifero;</span></p>';
+
+  it('rende una riga tabulata con una vera tabulazione Word', async () => {
+    // Non uno spazio largo: una tabulazione a posizione fissa con rientro
+    // sporgente, la stessa del testo di fabbrica — cosi' una riga presa dal
+    // documento citato si incolonna con una scritta nel modulo.
+    const xml = await documentXml('oceania', {
+      tipo: 'accettazione',
+      testoPropostaOriginale: RIGA_TABULATA,
+    });
+    expect(xml).toContain('Interessi:');
+    // La libreria scrive la tabulazione come CARATTERE dentro un <w:t
+    // xml:space="preserve">, non come elemento <w:tab/>: e' la stessa resa
+    // delle righe tabulate del testo di fabbrica, che nel documento vero
+    // vanno in colonna.
+    expect(xml).toContain('<w:t xml:space="preserve">\t</w:t>');
+    // 3400 twip: TAB_POS, la colonna condivisa con le righe del modulo.
+    expect(xml).toMatch(/w:pos="3400"/);
+    expect(xml).toMatch(/w:hanging="3400"/);
+  });
+
+  it('lascia in pace un paragrafo della citazione senza tabulazioni', async () => {
+    const xml = await documentXml('oceania', {
+      tipo: 'accettazione',
+      testoPropostaOriginale: '<p>Egregi Signori,</p>',
+    });
+    expect(xml).toContain('Egregi Signori,');
+    expect(xml).not.toMatch(/w:hanging="3400"/);
+  });
+});
+
 describe("il logo di un'azienda aggiunta", () => {
   const PNG_1PX =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';

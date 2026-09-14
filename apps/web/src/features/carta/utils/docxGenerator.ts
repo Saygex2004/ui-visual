@@ -97,6 +97,13 @@ function paragraph(text: string, extra: ParagraphExtra = {}) {
   });
 }
 
+/** Dove cade la colonna delle righe tabulate, in twip (1/1440 di pollice).
+ *  A livello di modulo perche' la usano due strade diverse — il testo di
+ *  fabbrica e la citazione importata da Word — e una riga «Interessi:» presa
+ *  dal modulo deve incolonnarsi con una presa dal documento citato.
+ *  Lo stesso valore, in pixel, sta in carta.css per l'anteprima. */
+const TAB_POS = 3400;
+
 /** One block of the plain-text body: a run of lines, a blank line, or a
  *  label/value pair split on a tab. A discriminated union so the renderer
  *  below cannot read `.label` off a block that has none. */
@@ -129,8 +136,6 @@ function textToParagraphs(text: string) {
     }
   });
   if (buf.length) blocks.push({ type: 'text', lines: buf });
-
-  const TAB_POS = 3400;
 
   return blocks.map((block) => {
     if (block.type === 'empty') return emptyLine();
@@ -384,6 +389,37 @@ function htmlToDocxParagraphs(
         walk(el);
         return;
       }
+      // Riga «etichetta<TAB>corpo» importata da Word. Va resa come le righe
+      // tabulate del testo di fabbrica: colonna in posizione fissa e rientro
+      // sporgente, cosi' le righe successive restano allineate sotto il corpo
+      // e non sotto l'etichetta. Senza questo il tab diventerebbe uno spazio e
+      // la citazione perderebbe l'impaginazione dell'originale.
+      if (el.classList.contains('carta-tabbed')) {
+        const etichettaEl = el.querySelector('.carta-tab-label');
+        const runsEtichetta: CollectedRun[] = [];
+        const runsCorpo: CollectedRun[] = [];
+        el.childNodes.forEach((ch) => {
+          collectInlineRuns(ch, {}, ch === etichettaEl ? runsEtichetta : runsCorpo);
+        });
+        const fmtTab = blockFormat(el, defaultAlign);
+        paragraphs.push(
+          new Paragraph({
+            children: [
+              ...buildRuns('', runsEtichetta),
+              new TextRun({ text: '\t', font: 'Calibri Light', size: 20 }),
+              ...buildRuns('', runsCorpo),
+            ],
+            alignment: fmtTab.alignment,
+            spacing: fmtTab.spacing ?? { after: 120 },
+            tabStops: [{ type: TabStopType.LEFT, position: TAB_POS }],
+            // Volutamente al posto del rientro letto dal CSS: e' la colonna a
+            // decidere l'impaginazione di queste righe.
+            indent: { left: TAB_POS, hanging: TAB_POS },
+          }),
+        );
+        return;
+      }
+
       const runs: CollectedRun[] = [];
       collectInlineRuns(el, {}, runs);
       const headingHalfPt = HEADING_HALFPT[el.tagName];
@@ -682,8 +718,12 @@ export async function buildDocument(azienda: Azienda, formData: DocumentoInput) 
     IMPORTO_LETTERE: formData.importoLettere || '',
     IMPORTO: formatEuro(formData.importo),
     SCADENZA: formData.scadenza || '31 dicembre 2026',
+    // Il conto su cui arriva il denaro e' quello del MITTENTE, cioe' di chi
+    // scrive la proposta — non del beneficiario. Sono la stessa societa' solo
+    // quando il finanziamento e' chiesto per se' (Template Vuoto, SIA LaVita);
+    // in tutti gli altri casi qui compariva il nome sbagliato.
     EROGAZIONE: formData.conErogazione
-      ? `Erogazione:\til finanziamento sarà reso disponibile in un'unica soluzione a mezzo bonifico bancario su conto corrente intestato a ${beneficiario};\n\n`
+      ? `Erogazione:\til finanziamento sarà reso disponibile in un'unica soluzione a mezzo bonifico bancario su conto corrente intestato a ${mittenteNome};\n\n`
       : '',
     TASSO: formData.tasso || '10',
     DESTINATARIO_CF: formData.destinatarioCF || '',

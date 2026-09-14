@@ -391,3 +391,32 @@
   padding-block: var(--space-2);
   background: var(--color-bg);
 }
+
+/* ---- citazione importata da Word: righe tabulate ---- */
+
+/* In Word un TAB non e' uno spazio largo: salta alla colonna successiva, ed e'
+   cosi' che sono composte le righe «Interessi:», «Erogazione:», «Rimborso:»
+   di una proposta. Qui l'etichetta occupa la colonna e il corpo comincia dove
+   quella finisce, cosi' le righe successive restano allineate sotto il corpo
+   invece di tornare a sinistra.
+
+   Le stesse due misure che DocumentPreview usa per le righe tabulate del testo
+   di fabbrica (COL_W = 220, paddingRight 16): una riga presa dal documento
+   citato deve incolonnarsi con una scritta nel modulo, non quasi. */
+.quoted-html-body p.carta-tabbed {
+  display: flex;
+  align-items: flex-start;
+}
+
+.quoted-html-body p.carta-tabbed .carta-tab-label {
+  box-sizing: border-box;
+  width: 220px;
+  min-width: 220px;
+  flex-shrink: 0;
+  padding-right: 16px;
+}
+
+.quoted-html-body p.carta-tabbed .carta-tab-body {
+  flex: 1;
+  text-align: justify;
+}

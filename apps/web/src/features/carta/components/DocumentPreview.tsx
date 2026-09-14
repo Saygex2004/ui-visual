@@ -116,8 +116,12 @@ export function DocumentPreview({
     IMPORTO: formatEuro(formData.importo),
     IMPORTO_LETTERE: formData.importoLettere || '___',
     SCADENZA: formData.scadenza || '31 dicembre 2026',
+    // Il conto su cui arriva il denaro e' quello del MITTENTE, cioe' di chi
+    // scrive la proposta — non del beneficiario. Sono la stessa societa' solo
+    // quando il finanziamento e' chiesto per se' (Template Vuoto, SIA LaVita);
+    // in tutti gli altri casi qui compariva il nome sbagliato.
     EROGAZIONE: formData.conErogazione
-      ? `Erogazione:\til finanziamento sarà reso disponibile in un'unica soluzione a mezzo bonifico bancario su conto corrente intestato a ${beneficiario};\n\n`
+      ? `Erogazione:\til finanziamento sarà reso disponibile in un'unica soluzione a mezzo bonifico bancario su conto corrente intestato a ${mittenteNome};\n\n`
       : '',
     TASSO: formData.tasso || '10',
     DESTINATARIO_CF: formData.destinatarioCF || '___',
