@@ -44,6 +44,9 @@ export const ListingSchema = z
     // Always a list, empty when the lot publishes no documents. Defaulted
     // because listings written before this field existed simply lack it.
     allegati: z.array(AllegatoSchema).default([]),
+    // Set by the scraper for corporate listings, from the category code
+    // and the description. Absent on listings written before 2026-09.
+    cluster_corporate: z.enum(['crediti', 'partecipazioni']).nullable().optional(),
     archived_at: instant.nullable(),
     first_seen_at: instant,
     last_seen_at: instant,

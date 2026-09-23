@@ -22,6 +22,7 @@ export interface ClassifyInput {
   scope: Scope;
   regione?: string | null;
   cod_tipo_categ_lotto?: string | null;
+  cluster_corporate?: CreditsClusterKey | null;
   cod_tipo_rito?: string | null;
   valore_richiesto?: number | null;
 }
@@ -86,7 +87,8 @@ export function classifyListing(listing: ClassifyInput): ListingClassification {
     };
   }
 
-  const clusterKey = assignCreditsCluster(listing.cod_tipo_categ_lotto);
+  const clusterKey =
+    listing.cluster_corporate ?? assignCreditsCluster(listing.cod_tipo_categ_lotto);
   const cluster = CREDITS_CLUSTER_BY_KEY.get(clusterKey)!;
   return {
     area: 'corporate',

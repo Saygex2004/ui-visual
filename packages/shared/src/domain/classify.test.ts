@@ -49,6 +49,27 @@ describe('area/cluster assignment (DOMAIN_RULES §2–§3)', () => {
     expect(cr.area).toBe('corporate');
     expect(cr.clusterNumber).toBe(2);
   });
+
+  it("the scraper's cluster_corporate wins over the category code", () => {
+    const shares = classifyListing({
+      scope: 'corporate',
+      cod_tipo_categ_lotto: 'AZIONI_TITOLI',
+      cluster_corporate: 'partecipazioni',
+    });
+    expect(shares.clusterKey).toBe('partecipazioni');
+    const revocatoria = classifyListing({
+      scope: 'corporate',
+      cod_tipo_categ_lotto: 'ALTRA_CATEGORIA_AL',
+      cluster_corporate: 'crediti',
+    });
+    expect(revocatoria.clusterKey).toBe('crediti');
+    const legacy = classifyListing({
+      scope: 'corporate',
+      cod_tipo_categ_lotto: 'QUOTA_SOCIETARIA',
+      cluster_corporate: null,
+    });
+    expect(legacy.clusterKey).toBe('partecipazioni');
+  });
 });
 
 describe('bucket split (DOMAIN_RULES §4)', () => {
