@@ -4,7 +4,7 @@
 // Canonical region spellings match the PVP labels (DOMAIN_RULES.md §2).
 
 export type RealEstateClusterKey = 'red' | 'blue_chip' | 'green' | 'grey' | 'black';
-export type CreditsClusterKey = 'crediti' | 'partecipazioni';
+export type CreditsClusterKey = 'crediti' | 'partecipazioni' | 'marchi_brevetti';
 export type ClusterKey = RealEstateClusterKey | CreditsClusterKey;
 
 export interface RealEstateCluster {
@@ -86,6 +86,12 @@ export const CREDITS_CLUSTERS: readonly CreditsCluster[] = [
     number: 2,
     name: 'Partecipazioni — Quote Societarie',
     routedBy: 'QUOTA_SOCIETARIA',
+  },
+  {
+    key: 'marchi_brevetti',
+    number: 3,
+    name: 'Marchi e Brevetti — Proprietà Intellettuale',
+    routedBy: 'MARCHI',
   },
 ] as const;
 

@@ -18,7 +18,7 @@ describe('cluster taxonomy', () => {
   });
 
   it('credits area numbers locally from 1', () => {
-    expect(CREDITS_CLUSTERS.map((c) => c.number)).toEqual([1, 2]);
+    expect(CREDITS_CLUSTERS.map((c) => c.number)).toEqual([1, 2, 3]);
   });
 });
 

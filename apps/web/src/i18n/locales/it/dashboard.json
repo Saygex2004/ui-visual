@@ -10,7 +10,7 @@
     "immobiliTitle": "Cluster Immobiliari",
     "immobiliDescription": "Aste immobiliari, organizzate per cluster di rischio geografico.",
     "creditiTitle": "Cluster Crediti",
-    "creditiDescription": "Aste di quote societarie e crediti ceduti da procedure giudiziarie.",
+    "creditiDescription": "Aste di crediti ceduti, quote societarie, marchi e brevetti da procedure giudiziarie.",
     "praticheTitle": "Pratiche cartacee",
     "praticheDescription": "Richiesta, spedizione e tracciamento dei fascicoli cartacei.",
     "adminBadge": "Solo admin",
@@ -57,7 +57,8 @@
       "grey": "Grey Zone — Volumi Ridotti",
       "black": "Black Zone — Non Geolocalizzati",
       "crediti": "Crediti — Cessione di Crediti",
-      "partecipazioni": "Partecipazioni — Quote Societarie"
+      "partecipazioni": "Partecipazioni — Quote Societarie",
+      "marchi_brevetti": "Marchi e Brevetti — Proprietà Intellettuale"
     },
     "subtitle": {
       "red": "Alto rendimento, alto rischio operativo: presenza di criminalità organizzata, tribunali molto lenti.",
@@ -66,7 +67,8 @@
       "grey": "Micro-mercati, bassa liquidità: rischio di immobilizzo del capitale.",
       "black": "Listing che PVP non geolocalizza nei campi strutturati.",
       "crediti": "Cessioni di crediti da procedure giudiziarie.",
-      "partecipazioni": "Quote societarie da procedure giudiziarie."
+      "partecipazioni": "Quote societarie da procedure giudiziarie.",
+      "marchi_brevetti": "Marchi, brevetti e domini venduti da procedure giudiziarie."
     }
   },
   "bucket": {

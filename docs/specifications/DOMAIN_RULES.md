@@ -27,14 +27,15 @@ The three geography fields are null together when PVP recorded only a free-text 
 
 ## 3. Credits & company-shares clusters (by `cod_tipo_categ_lotto`)
 
-Two clusters, numbered locally within their area (UI §2.4):
+Three clusters, numbered locally within their area (UI §2.4):
 
 | Area-local # | Name | Routed by |
 |---|---|---|
 | 1 | **Crediti** — Cessione di Crediti | `cod_tipo_categ_lotto == "CREDITI"` |
 | 2 | **Partecipazioni** — Quote Societarie | `cod_tipo_categ_lotto == "QUOTA_SOCIETARIA"` |
+| 3 | **Marchi e Brevetti** — Proprietà Intellettuale | `cod_tipo_categ_lotto == "MARCHI"` (and `BREVETTI`, via `cluster_corporate`) |
 
-Since 2026-09 the scraper also stores credits and shares that tribunals file under mixed categories (`AZIONI_TITOLI`, the "Altra categoria" codes — e.g. an *azione revocatoria* for sale), classifying them from the description, and writes the result to `cluster_corporate` (`crediti` | `partecipazioni`). When `cluster_corporate` is present it decides the cluster; otherwise (listings written before the field existed) routing falls back to the table above, with any other or null code going to **Crediti** as the defensive default. For both clusters the real value is often stated only in `descrizione` (hence the tables' Descrizione excerpt column, UI §4.1) and `valore_richiesto` is legitimately `0` for many credits — **zero is a value, not a gap**, and must sort and filter as such.
+Since 2026-09 the scraper also stores credits and shares that tribunals file under mixed categories (`AZIONI_TITOLI`, the "Altra categoria" codes — e.g. an *azione revocatoria* for sale), classifying them from the description, and writes the result to `cluster_corporate` (`crediti` | `partecipazioni` | `marchi_brevetti`). Trademarks and patents come only from the portal's `MARCHI`/`BREVETTI` categories; litigation or shares filed there by mistake go to Crediti/Partecipazioni. When `cluster_corporate` is present it decides the cluster; otherwise (listings written before the field existed) routing falls back to the table above, with any other or null code going to **Crediti** as the defensive default. For both clusters the real value is often stated only in `descrizione` (hence the tables' Descrizione excerpt column, UI §4.1) and `valore_richiesto` is legitimately `0` for many credits — **zero is a value, not a gap**, and must sort and filter as such.
 
 ## 4. The bucket split: Procedure principali vs Fallimenti
 
