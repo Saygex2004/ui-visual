@@ -12,7 +12,7 @@ import { Badge } from '../../components/Badge.js';
 import { useMe } from '../auth/hooks.js';
 import { useAreaSnapshot } from './hooks.js';
 import { formatTimestamp } from './DataTable/formatting.js';
-import { BachecaPanel } from '../bacheca/BachecaPanel.js';
+import { AnnunciStrip } from '../bacheca/AnnunciStrip.js';
 import './dashboard.css';
 
 const AREAS: {
@@ -89,7 +89,7 @@ export function LandingScreen() {
       {/* First thing on the page, above the update badge: an announcement is
           news for everyone, and below the cards it would be read last. */}
       <div className="landing-annunci">
-        <BachecaPanel tipo="annuncio" nascondiSeVuota />
+        <AnnunciStrip />
       </div>
       <div className="landing-intro">
         {lastSuccess ? (

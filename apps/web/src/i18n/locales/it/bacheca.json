@@ -15,11 +15,18 @@
     "annuncio": "Nessun annuncio pubblicato.",
     "changelog": "Nessuna voce nel changelog."
   },
+  "vuotaAdmin": "Nessun annuncio pubblicato: gli utenti non vedono questa striscia.",
+  "campoTitolo": {
+    "annuncio": "Annuncio",
+    "changelog": "Titolo"
+  },
+  "campoTesto": {
+    "annuncio": "Dettagli (facoltativi)",
+    "changelog": "Testo"
+  },
   "caricamento": "Caricamento…",
   "erroreCaricamento": "Impossibile caricare l'elenco.",
   "modulo": "Scrivi una voce",
-  "titoloCampo": "Titolo",
-  "testoCampo": "Testo",
   "versioneCampo": "Versione",
   "versioneEsempio": "es. 1.0.0",
   "versionePlaceholder": "Ultima: {{ultima}}",
@@ -34,7 +41,5 @@
   "elimina": "Elimina",
   "eliminaTitolo": "Eliminare questa voce?",
   "eliminaCorpo": "«{{titolo}}» sparirà per tutti. L'operazione non si può annullare.",
-  "eliminata": "Eliminato.",
-  "mostraTutte": "Mostra tutte ({{count}})",
-  "mostraMeno": "Mostra solo le ultime"
+  "eliminata": "Eliminato."
 }

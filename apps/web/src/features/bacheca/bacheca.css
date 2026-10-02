@@ -1,7 +1,111 @@
-/* Announcements (a panel at the top of the home page) and the changelog (its
- * own page, from the user menu) — tokens only. Entries are prose, so they are separated by rules rather than
- * nested as cards inside the panel. The editor reuses the chat composer's own
- * styles (imported by RichTextEditor itself). */
+/* Announcements (a strip at the top of the home page) and the changelog (its
+ * own page, from the user menu) — tokens only. Entries are prose, so they are
+ * separated by rules rather than nested as cards. The editor reuses the chat
+ * composer's own styles (imported by RichTextEditor itself). */
+
+/* ---- announcements strip ---- */
+
+.annunci {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-soft);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-soft);
+}
+
+.annunci-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.annunci-riga {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.annunci-lista > .annunci-riga + .annunci-riga {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.annunci-riga-vuota {
+  align-items: center;
+}
+
+.annunci-icona {
+  flex-shrink: 0;
+  margin-top: 0.15em;
+  color: var(--color-accent-strong);
+}
+
+.annunci-corpo {
+  flex: 1;
+  min-width: 0;
+}
+
+.annunci-titolo {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.annunci-data {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.annunci-testo {
+  margin-top: var(--space-1);
+  color: var(--color-text-body);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.annunci-testo p {
+  margin: 0 0 var(--space-1);
+}
+
+.annunci-testo > :last-child {
+  margin-bottom: 0;
+}
+
+.annunci-testo ul,
+.annunci-testo ol {
+  margin: 0 0 var(--space-1);
+  padding-left: var(--space-6);
+}
+
+.annunci-testo a {
+  color: var(--color-accent-strong);
+}
+
+.annunci-vuota {
+  flex: 1;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.annunci-piede {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.annunci .bacheca-form {
+  background: var(--color-surface);
+}
+
+/* ---- changelog page ---- */
+
 .bacheca-pagina {
   box-sizing: border-box;
   width: 100%;
@@ -27,10 +131,6 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   background: var(--color-surface);
-}
-
-.bacheca-panel > .ui-button-ghost {
-  align-self: flex-start;
 }
 
 .bacheca-panel-header {

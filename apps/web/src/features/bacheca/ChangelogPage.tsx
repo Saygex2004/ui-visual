@@ -4,7 +4,7 @@ import { BachecaPanel } from './BachecaPanel.js';
 export function ChangelogPage() {
   return (
     <div className="bacheca-pagina">
-      <BachecaPanel tipo="changelog" pagina />
+      <BachecaPanel tipo="changelog" />
     </div>
   );
 }
