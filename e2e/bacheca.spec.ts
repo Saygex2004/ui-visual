@@ -1,8 +1,8 @@
 // Announcements and changelog on the home page, end to end. The API boundary
 // (who may write, sanitizing) is asserted in
 // modules/bacheca/bacheca.integration.test.ts; what only a browser shows is
-// that both panels sit on the home page, the rich text survives the round
-// trip, and an operator reads without write controls.
+// where the two panels sit, that the rich text survives the round trip, and
+// that an operator reads without write controls.
 import { test, expect, type Page } from '@playwright/test';
 import { loginAsAdmin, openUserMenuItem } from './helpers.js';
 
@@ -16,16 +16,46 @@ const SHOTS = process.env.BACHECA_SHOTS_DIR ?? 'bacheca-shots';
 const pannello = (page: Page, nome: 'Annunci' | 'Changelog') =>
   page.getByRole('region', { name: nome });
 
-test('an admin publishes on the home page and an operator reads it there', async ({
+test('announcements open the home page; an operator reads them there', async ({
   page,
   context,
 }) => {
   await loginAsAdmin(page);
-  await page.goto('/');
 
+  // The operator first, while nothing is published yet.
+  await openUserMenuItem(page, 'admin', 'Amministrazione');
+  await page.getByLabel('Nome utente').fill(OPERATORE);
+  await page.getByLabel('Password', { exact: true }).fill(TEMP_PASSWORD);
+  await page.getByRole('button', { name: 'Crea account' }).click();
+  await expect(page.getByText(`Account "${OPERATORE}" creato.`)).toBeVisible();
+
+  const bContext = await context.browser()!.newContext({ viewport: { width: 390, height: 844 } });
+  const bPage = await bContext.newPage();
+  await bPage.goto('/login');
+  await bPage.getByLabel('Nome utente').fill(OPERATORE);
+  await bPage.getByLabel('Password', { exact: true }).fill(TEMP_PASSWORD);
+  await bPage.getByRole('button', { name: 'Entra' }).click();
+  await bPage.getByLabel('Password attuale').fill(TEMP_PASSWORD);
+  await bPage.getByLabel('Nuova password', { exact: true }).fill(FINAL_PASSWORD);
+  await bPage.getByLabel('Conferma nuova password').fill(FINAL_PASSWORD);
+  await bPage.getByRole('button', { name: 'Salva e continua' }).click();
+
+  // Nothing published: no empty box at the top for an operator...
+  await expect(pannello(bPage, 'Changelog')).toBeVisible();
+  await expect(pannello(bPage, 'Annunci')).toHaveCount(0);
+
+  // ...while the admin gets it, because that is where the first one is written.
+  await page.goto('/');
   const annunci = pannello(page, 'Annunci');
   await expect(annunci).toBeVisible();
-  await expect(pannello(page, 'Changelog')).toBeVisible();
+
+  // Order on the page: announcements, then the title, then the changelog.
+  const sopra = async (a: ReturnType<Page['locator']>, b: ReturnType<Page['locator']>) =>
+    ((await a.boundingBox())?.y ?? 0) < ((await b.boundingBox())?.y ?? 0);
+  const titolo = page.getByRole('heading', { name: 'Scegli una vista' });
+  expect(await sopra(annunci, page.getByText(/^Aggiornato/))).toBe(true);
+  expect(await sopra(annunci, titolo)).toBe(true);
+  expect(await sopra(titolo, pannello(page, 'Changelog'))).toBe(true);
 
   await annunci.getByRole('button', { name: 'Nuovo annuncio' }).click();
   await annunci.getByLabel('Titolo').fill(TITOLO);
@@ -59,24 +89,8 @@ test('an admin publishes on the home page and an operator reads it there', async
   }
   await page.evaluate(() => localStorage.setItem('pvpdash.theme', 'light'));
 
-  // An operator with no views at all still reads it, and gets no controls.
-  await openUserMenuItem(page, 'admin', 'Amministrazione');
-  await page.getByLabel('Nome utente').fill(OPERATORE);
-  await page.getByLabel('Password', { exact: true }).fill(TEMP_PASSWORD);
-  await page.getByRole('button', { name: 'Crea account' }).click();
-  await expect(page.getByText(`Account "${OPERATORE}" creato.`)).toBeVisible();
-
-  const bContext = await context.browser()!.newContext({ viewport: { width: 390, height: 844 } });
-  const bPage = await bContext.newPage();
-  await bPage.goto('/login');
-  await bPage.getByLabel('Nome utente').fill(OPERATORE);
-  await bPage.getByLabel('Password', { exact: true }).fill(TEMP_PASSWORD);
-  await bPage.getByRole('button', { name: 'Entra' }).click();
-  await bPage.getByLabel('Password attuale').fill(TEMP_PASSWORD);
-  await bPage.getByLabel('Nuova password', { exact: true }).fill(FINAL_PASSWORD);
-  await bPage.getByLabel('Conferma nuova password').fill(FINAL_PASSWORD);
-  await bPage.getByRole('button', { name: 'Salva e continua' }).click();
-
+  // Now published: the operator sees it at the top, with no controls.
+  await bPage.reload();
   const letti = pannello(bPage, 'Annunci');
   const vista = letti.locator('.bacheca-voce', { hasText: `${TITOLO} (rinviata)` });
   await expect(vista.locator('strong')).toHaveText('offline');
@@ -87,19 +101,15 @@ test('an admin publishes on the home page and an operator reads it there', async
   await bContext.close();
 
   // Deleting asks first, then the entry is gone.
-  await page.goto('/');
-  await pannello(page, 'Annunci')
-    .locator('.bacheca-voce', { hasText: `${TITOLO} (rinviata)` })
-    .getByRole('button', { name: 'Elimina' })
-    .click();
+  await rinviata.getByRole('button', { name: 'Elimina' }).click();
   const dialog = page.locator('.ui-confirm');
   await expect(dialog).toContainText('sparirà per tutti');
   await dialog.getByRole('button', { name: 'Elimina', exact: true }).click();
-  await expect(pannello(page, 'Annunci').getByText('Eliminato.')).toBeVisible();
+  await expect(annunci.getByText('Eliminato.')).toBeVisible();
   await expect(page.locator('.bacheca-voce', { hasText: TITOLO })).toHaveCount(0);
 });
 
-test('the changelog is its own panel, and long lists fold to the latest three', async ({
+test('the changelog sits under the cards, and long lists fold to the latest three', async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -125,6 +135,7 @@ test('the changelog is its own panel, and long lists fold to the latest three', 
   await expect(changelog.locator('.bacheca-voce', { hasText: `Versione 1 ${RUN_ID}` })).toHaveCount(
     1,
   );
+  await page.waitForTimeout(400);
   await page.screenshot({ path: `${SHOTS}/home-changelog.png`, fullPage: true });
 
   // None of it leaked into the announcements.

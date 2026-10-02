@@ -32,7 +32,16 @@ interface Bozza {
   testo: RichTextNode;
 }
 
-export function BachecaPanel({ tipo }: { tipo: TipoBacheca }) {
+export function BachecaPanel({
+  tipo,
+  nascondiSeVuota = false,
+}: {
+  tipo: TipoBacheca;
+  /** Render nothing for a non-admin when there is nothing published: an
+   *  empty box at the top of the home page is noise. Admins still get it,
+   *  since it is where they write the first one. */
+  nascondiSeVuota?: boolean;
+}) {
   const { t } = useTranslation('bacheca');
   const { data: me } = useMe();
   const isAdmin = me?.user.role === 'admin';
@@ -77,6 +86,8 @@ export function BachecaPanel({ tipo }: { tipo: TipoBacheca }) {
 
   const voci = data?.voci ?? [];
   const mostrate = tutte ? voci : voci.slice(0, VISIBILI);
+
+  if (nascondiSeVuota && !isAdmin && (isLoading || isError || voci.length === 0)) return null;
 
   return (
     <section className="bacheca-panel" aria-labelledby={titoloId}>

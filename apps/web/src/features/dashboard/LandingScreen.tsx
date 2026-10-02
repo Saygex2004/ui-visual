@@ -86,6 +86,11 @@ export function LandingScreen() {
     // landmark-no-duplicate-main violation (found via Phase 10's a11y
     // courtesy pass).
     <div className="landing-screen">
+      {/* First thing on the page, above the update badge: an announcement is
+          news for everyone, and below the cards it would be read last. */}
+      <div className="landing-annunci">
+        <BachecaPanel tipo="annuncio" nascondiSeVuota />
+      </div>
       <div className="landing-intro">
         {lastSuccess ? (
           <Badge variant="accent" className="landing-updated-badge">
@@ -181,8 +186,7 @@ export function LandingScreen() {
           </div>
         ))}
       </div>
-      <div className="landing-bacheca">
-        <BachecaPanel tipo="annuncio" />
+      <div className="landing-changelog">
         <BachecaPanel tipo="changelog" />
       </div>
     </div>

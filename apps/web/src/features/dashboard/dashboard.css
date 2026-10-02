@@ -62,20 +62,20 @@
   display: none;
 }
 
-/* Announcements and changelog, side by side under the cards; stacked once
-   two columns would squeeze the text (features/bacheca/bacheca.css). */
-.landing-bacheca {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
-  gap: var(--space-4);
-  align-items: start;
-  margin-top: var(--space-10);
+/* Announcements open the page, above the update badge; the changelog closes
+   it, under the cards, at a reading width (features/bacheca/bacheca.css).
+   An empty announcements slot (non-admins, nothing published) collapses. */
+.landing-annunci {
+  margin-bottom: var(--space-10);
 }
 
-@media (max-width: 30rem) {
-  .landing-bacheca {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.landing-annunci:empty {
+  display: none;
+}
+
+.landing-changelog {
+  max-width: 46rem;
+  margin-top: var(--space-10);
 }
 
 .landing-option {
