@@ -7,16 +7,7 @@
 // accessible name stays the username (e2e contract).
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
-import {
-  CalendarDays,
-  LogOut,
-  Megaphone,
-  MessageSquare,
-  Moon,
-  ScrollText,
-  Sun,
-  Wrench,
-} from 'lucide-react';
+import { CalendarDays, LogOut, MessageSquare, Moon, Sun, Wrench } from 'lucide-react';
 import type { UserPublic } from '@pvp/shared';
 import { useLogout } from '../features/auth/hooks.js';
 import { useUnreadTotal } from '../features/chat/hooks.js';
@@ -37,8 +28,6 @@ function useBreadcrumbKey(): string | null {
   if (pathname.startsWith('/aste/crediti')) return 'dashboard:area.title.crediti';
   if (pathname.startsWith('/calendario')) return 'userMenu.calendar';
   if (pathname.startsWith('/chat')) return 'userMenu.myChats';
-  if (pathname.startsWith('/annunci')) return 'userMenu.annunci';
-  if (pathname.startsWith('/changelog')) return 'userMenu.changelog';
   if (pathname.startsWith('/admin')) return 'userMenu.admin';
   return null;
 }
@@ -122,18 +111,6 @@ export function Shell({ user, children }: { user: UserPublic; children: React.Re
                     {unreadTotal > 9 ? '9+' : unreadTotal}
                   </span>
                 ) : null}
-              </Link>
-            </MenuItem>
-            <MenuItem asChild>
-              <Link to="/annunci">
-                <Megaphone aria-hidden="true" size={16} />
-                {t('userMenu.annunci')}
-              </Link>
-            </MenuItem>
-            <MenuItem asChild>
-              <Link to="/changelog">
-                <ScrollText aria-hidden="true" size={16} />
-                {t('userMenu.changelog')}
               </Link>
             </MenuItem>
             {user.role === 'admin' ? (

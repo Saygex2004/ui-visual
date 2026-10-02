@@ -12,6 +12,7 @@ import { Badge } from '../../components/Badge.js';
 import { useMe } from '../auth/hooks.js';
 import { useAreaSnapshot } from './hooks.js';
 import { formatTimestamp } from './DataTable/formatting.js';
+import { BachecaPanel } from '../bacheca/BachecaPanel.js';
 import './dashboard.css';
 
 const AREAS: {
@@ -179,6 +180,10 @@ export function LandingScreen() {
             <span className="landing-option-description">{t('landing.lavoriDescrizione')}</span>
           </div>
         ))}
+      </div>
+      <div className="landing-bacheca">
+        <BachecaPanel tipo="annuncio" />
+        <BachecaPanel tipo="changelog" />
       </div>
     </div>
   );

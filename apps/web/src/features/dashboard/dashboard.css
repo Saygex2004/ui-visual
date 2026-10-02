@@ -56,6 +56,28 @@
   margin-top: var(--space-10);
 }
 
+/* An account with no views has no cards: without this the empty grid keeps
+   its margin and the bacheca floats far below the title. */
+.landing-options:empty {
+  display: none;
+}
+
+/* Announcements and changelog, side by side under the cards; stacked once
+   two columns would squeeze the text (features/bacheca/bacheca.css). */
+.landing-bacheca {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+  margin-top: var(--space-10);
+}
+
+@media (max-width: 30rem) {
+  .landing-bacheca {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .landing-option {
   display: flex;
   flex-direction: column;

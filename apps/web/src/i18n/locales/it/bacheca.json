@@ -4,8 +4,8 @@
     "changelog": "Changelog"
   },
   "intro": {
-    "annuncio": "Comunicazioni del team a tutti gli utenti della piattaforma.",
-    "changelog": "Le novità e le correzioni della piattaforma, dalla più recente."
+    "annuncio": "Comunicazioni del team a tutti gli utenti.",
+    "changelog": "Novità e correzioni della piattaforma."
   },
   "nuova": {
     "annuncio": "Nuovo annuncio",
@@ -30,5 +30,7 @@
   "elimina": "Elimina",
   "eliminaTitolo": "Eliminare questa voce?",
   "eliminaCorpo": "«{{titolo}}» sparirà per tutti. L'operazione non si può annullare.",
-  "eliminata": "Eliminato."
+  "eliminata": "Eliminato.",
+  "mostraTutte": "Mostra tutte ({{count}})",
+  "mostraMeno": "Mostra solo le ultime"
 }

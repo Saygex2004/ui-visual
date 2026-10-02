@@ -1,6 +1,8 @@
-// Announcements and changelog: one screen, two lists. Everyone reads; an
-// administrator also gets the write controls (the server refuses anyone else
-// regardless — hiding the buttons is presentation, not the control).
+// Announcements or changelog, as a panel on the home page. Everyone reads;
+// an administrator also gets the write controls in place (the server refuses
+// anyone else regardless — hiding the buttons is presentation, not the
+// control). Only the latest few show until asked, so the panel never pushes
+// the view cards off the first screen.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
@@ -17,6 +19,8 @@ import { RichTextRenderer } from '../chat/RichTextRenderer.js';
 import { useBacheca, useEliminaVoce, useSalvaVoce } from './hooks.js';
 import './bacheca.css';
 
+const VISIBILI = 3;
+
 const DOC_VUOTO: RichTextNode = { type: 'doc', content: [{ type: 'paragraph' }] };
 
 const dataEstesa = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long' });
@@ -28,7 +32,7 @@ interface Bozza {
   testo: RichTextNode;
 }
 
-export function BachecaScreen({ tipo }: { tipo: TipoBacheca }) {
+export function BachecaPanel({ tipo }: { tipo: TipoBacheca }) {
   const { t } = useTranslation('bacheca');
   const { data: me } = useMe();
   const isAdmin = me?.user.role === 'admin';
@@ -37,10 +41,14 @@ export function BachecaScreen({ tipo }: { tipo: TipoBacheca }) {
   const elimina = useEliminaVoce(tipo);
 
   const [bozza, setBozza] = useState<Bozza | null>(null);
+  const [tutte, setTutte] = useState(false);
   const [daEliminare, setDaEliminare] = useState<BachecaVoceView | null>(null);
   const [messaggio, setMessaggio] = useState<{ kind: 'error' | 'success'; text: string } | null>(
     null,
   );
+
+  const titoloId = `bacheca-${tipo}-titolo`;
+  const campoTitoloId = `bacheca-${tipo}-campo-titolo`;
 
   function apri(voce: BachecaVoceView | null) {
     setMessaggio(null);
@@ -67,28 +75,21 @@ export function BachecaScreen({ tipo }: { tipo: TipoBacheca }) {
     );
   }
 
-  if (isLoading) return <StatusDisplay variant="loading" message={t('caricamento')} />;
-  if (isError) {
-    return (
-      <StatusDisplay
-        variant="error"
-        message={translateApiError(t, error, t('erroreCaricamento'))}
-      />
-    );
-  }
-
   const voci = data?.voci ?? [];
+  const mostrate = tutte ? voci : voci.slice(0, VISIBILI);
 
   return (
-    <div className="bacheca-screen">
-      <header className="bacheca-header">
+    <section className="bacheca-panel" aria-labelledby={titoloId}>
+      <header className="bacheca-panel-header">
         <div>
-          <h1 className="bacheca-title">{t(`titolo.${tipo}`)}</h1>
-          <p className="bacheca-intro">{t(`intro.${tipo}`)}</p>
+          <h2 id={titoloId} className="bacheca-panel-title">
+            {t(`titolo.${tipo}`)}
+          </h2>
+          <p className="bacheca-panel-intro">{t(`intro.${tipo}`)}</p>
         </div>
         {isAdmin && bozza === null ? (
-          <Button onClick={() => apri(null)}>
-            <Plus aria-hidden="true" size={15} />
+          <Button size="small" onClick={() => apri(null)}>
+            <Plus aria-hidden="true" size={14} />
             {t(`nuova.${tipo}`)}
           </Button>
         ) : null}
@@ -102,10 +103,10 @@ export function BachecaScreen({ tipo }: { tipo: TipoBacheca }) {
       ) : null}
 
       {bozza ? (
-        <section className="bacheca-form" aria-label={t('modulo')}>
-          <Field label={t('titoloCampo')} htmlFor="bacheca-titolo">
+        <div className="bacheca-form" role="group" aria-label={t('modulo')}>
+          <Field label={t('titoloCampo')} htmlFor={campoTitoloId}>
             <TextInput
-              id="bacheca-titolo"
+              id={campoTitoloId}
               value={bozza.titolo}
               maxLength={200}
               onChange={(e) => setBozza({ ...bozza, titolo: e.target.value })}
@@ -130,19 +131,26 @@ export function BachecaScreen({ tipo }: { tipo: TipoBacheca }) {
               {t('annulla')}
             </Button>
           </div>
-        </section>
+        </div>
       ) : null}
 
-      {voci.length === 0 ? (
-        <StatusDisplay variant="empty" message={t(`nessuna.${tipo}`)} />
+      {isLoading ? (
+        <p className="bacheca-nota">{t('caricamento')}</p>
+      ) : isError ? (
+        <StatusDisplay
+          variant="error"
+          message={translateApiError(t, error, t('erroreCaricamento'))}
+        />
+      ) : voci.length === 0 ? (
+        <p className="bacheca-nota">{t(`nessuna.${tipo}`)}</p>
       ) : (
         <ol className="bacheca-list">
-          {voci.map((voce) => (
-            <li key={voce.id}>
-              <article className="bacheca-voce">
+          {mostrate.map((voce) => (
+            <li key={voce.id} className="bacheca-voce">
+              <article>
                 <header className="bacheca-voce-header">
                   <div>
-                    <h2 className="bacheca-voce-title">{voce.titolo}</h2>
+                    <h3 className="bacheca-voce-title">{voce.titolo}</h3>
                     <p className="bacheca-voce-meta">
                       <time dateTime={voce.created_at}>
                         {dataEstesa.format(new Date(voce.created_at))}
@@ -185,6 +193,12 @@ export function BachecaScreen({ tipo }: { tipo: TipoBacheca }) {
         </ol>
       )}
 
+      {voci.length > VISIBILI ? (
+        <Button severity="ghost" size="small" onClick={() => setTutte((v) => !v)}>
+          {tutte ? t('mostraMeno') : t('mostraTutte', { count: voci.length })}
+        </Button>
+      ) : null}
+
       <ConfirmDialog
         open={daEliminare !== null}
         title={t('eliminaTitolo')}
@@ -205,6 +219,6 @@ export function BachecaScreen({ tipo }: { tipo: TipoBacheca }) {
           if (!open) setDaEliminare(null);
         }}
       />
-    </div>
+    </section>
   );
 }
