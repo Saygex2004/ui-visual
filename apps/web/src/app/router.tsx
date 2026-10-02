@@ -40,6 +40,7 @@ function CartaLazy() {
   );
 }
 import { AdminActivityScreen } from '../features/admin/AdminActivityScreen.js';
+import { BachecaScreen } from '../features/bacheca/BachecaScreen.js';
 import { CalendarAssignmentScreen } from '../features/admin/CalendarAssignmentScreen.js';
 import { LandingScreen } from '../features/dashboard/LandingScreen.js';
 import { AreaView } from '../features/dashboard/AreaView.js';
@@ -240,6 +241,20 @@ const calendarDayRoute = createRoute({
   component: DayView,
 });
 
+// Open to every signed-in account, whatever its views: both lists talk about
+// the application as a whole. Writing is admin-only, enforced by the API.
+const annunciRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/annunci',
+  component: () => <BachecaScreen tipo="annuncio" />,
+});
+
+const changelogRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/changelog',
+  component: () => <BachecaScreen tipo="changelog" />,
+});
+
 const chatListRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/chat',
@@ -270,6 +285,8 @@ const routeTree = rootRoute.addChildren([
     calendarDayRoute,
     chatListRoute,
     chatThreadRoute,
+    annunciRoute,
+    changelogRoute,
   ]),
 ]);
 

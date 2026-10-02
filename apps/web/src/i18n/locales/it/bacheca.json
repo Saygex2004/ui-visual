@@ -1,0 +1,34 @@
+{
+  "titolo": {
+    "annuncio": "Annunci",
+    "changelog": "Changelog"
+  },
+  "intro": {
+    "annuncio": "Comunicazioni del team a tutti gli utenti della piattaforma.",
+    "changelog": "Le novità e le correzioni della piattaforma, dalla più recente."
+  },
+  "nuova": {
+    "annuncio": "Nuovo annuncio",
+    "changelog": "Nuova voce"
+  },
+  "nessuna": {
+    "annuncio": "Nessun annuncio pubblicato.",
+    "changelog": "Nessuna voce nel changelog."
+  },
+  "caricamento": "Caricamento…",
+  "erroreCaricamento": "Impossibile caricare l'elenco.",
+  "modulo": "Scrivi una voce",
+  "titoloCampo": "Titolo",
+  "testoCampo": "Testo",
+  "pubblica": "Pubblica",
+  "salvataggio": "Salvataggio…",
+  "annulla": "Annulla",
+  "salvata": "Pubblicato.",
+  "erroreSalva": "Salvataggio non riuscito.",
+  "modifica": "Modifica",
+  "modificata": "modificato il {{data}}",
+  "elimina": "Elimina",
+  "eliminaTitolo": "Eliminare questa voce?",
+  "eliminaCorpo": "«{{titolo}}» sparirà per tutti. L'operazione non si può annullare.",
+  "eliminata": "Eliminato."
+}

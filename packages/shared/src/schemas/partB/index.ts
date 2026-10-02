@@ -11,3 +11,4 @@ export * from './cartaFirmatari.js';
 export * from './visteStati.js';
 export * from './cartaAzienda.js';
 export * from './praticheRisposte.js';
+export * from './bacheca.js';

@@ -123,3 +123,14 @@ Ratings are last-write-wins by design (UI §5 — the rating is collective); no 
 | Calendar day progress | `GET /calendar/day/:date` | ~20 s while open | `304` |
 
 Cadences are constants in `packages/shared` (`CONFIGURATION.md` §6) — tuned in one place, never sprinkled.
+
+## 11. Announcements and changelog (`/api/bacheca`, added 2026-10)
+
+`:tipo` is `annuncio` or `changelog`; anything else → `404`. An entry is only reachable through its own list: editing or deleting a changelog id under `annuncio` → `404`.
+
+| Method & path | Body → Response | Semantics |
+|---|---|---|
+| `GET /bacheca/:tipo` | → `{ voci }` | Any signed-in account, no view required. Newest first; each entry carries `autore` (the creator's username, null if the account is gone). |
+| `POST /bacheca/:tipo` | `{ titolo, testo }` → `201 { voce }` | Admin-only. `testo` is sanitized server-side (`SPECIFICATIONS.md` §11); empty title or over-long text → `400 errors.common.validation`. Logged as `bacheca_changed`. |
+| `PUT /bacheca/:tipo/:id` | `{ titolo, testo }` → `{ voce }` | Admin-only. Replaces both fields, stamps `updated_at`/`updated_by`. |
+| `DELETE /bacheca/:tipo/:id` | — → `204` | Admin-only. |

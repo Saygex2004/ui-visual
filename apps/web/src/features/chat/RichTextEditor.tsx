@@ -72,6 +72,10 @@ export interface RichTextEditorHandle {
 export interface RichTextEditorProps {
   onChange: (doc: RichTextNode, isEmpty: boolean) => void;
   disabled: boolean;
+  /** Content to start from, read once at mount (remount to load another). */
+  initialContent?: RichTextNode;
+  /** Accessible name of the text box; defaults to the chat composer's. */
+  ariaLabel?: string;
   /** Enter-to-send. Omitted = Enter keeps its default paragraph behaviour. */
   onSubmit?: () => void;
   /** Enables the @-mention suggestion. `candidates` is the live pool —
@@ -87,7 +91,10 @@ export interface RichTextEditorProps {
 }
 
 export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorProps>(
-  function RichTextEditor({ onChange, disabled, onSubmit, mention }, ref) {
+  function RichTextEditor(
+    { onChange, disabled, onSubmit, mention, initialContent, ariaLabel },
+    ref,
+  ) {
     const { t } = useTranslation('chat');
     const mentionListboxId = useId();
 
@@ -189,13 +196,14 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
     // accessible role doesn't depend on which code path last touched it.
     const editorProps = useMemo(
       () => ({
-        attributes: { role: 'textbox', 'aria-label': t('compose.textboxLabel') },
+        attributes: { role: 'textbox', 'aria-label': ariaLabel ?? t('compose.textboxLabel') },
       }),
-      [t],
+      [t, ariaLabel],
     );
 
     const editor = useEditor({
       extensions,
+      content: initialContent,
       editable: !disabled,
       immediatelyRender: false,
       editorProps,

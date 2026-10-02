@@ -1,0 +1,133 @@
+/* Announcements and changelog — a reading column, tokens only. The entries
+ * are prose, so the measure stays narrow; the editor reuses the chat
+ * composer's own styles (imported by RichTextEditor itself). */
+.bacheca-screen {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  animation: pvp-fade var(--dur-base) var(--ease-out);
+}
+
+.bacheca-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.bacheca-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.bacheca-intro {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+}
+
+.bacheca-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.bacheca-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.bacheca-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.bacheca-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.bacheca-voce {
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.bacheca-voce-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.bacheca-voce-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.bacheca-voce-meta {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.bacheca-voce-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-1);
+}
+
+.bacheca-voce-testo {
+  margin-top: var(--space-3);
+  color: var(--color-text-body);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.bacheca-voce-testo > :first-child {
+  margin-top: 0;
+}
+
+.bacheca-voce-testo > :last-child {
+  margin-bottom: 0;
+}
+
+.bacheca-voce-testo p {
+  margin: 0 0 var(--space-2);
+}
+
+.bacheca-voce-testo ul,
+.bacheca-voce-testo ol {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-6);
+}
+
+.bacheca-voce-testo a {
+  color: var(--color-accent);
+}
+
+@media (max-width: 40rem) {
+  .bacheca-screen {
+    padding: var(--space-6) var(--space-4);
+  }
+}

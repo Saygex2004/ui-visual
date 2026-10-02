@@ -337,3 +337,19 @@ Both are legitimate, common, non-error states the UI must render as "not availab
 
 - The full `procedure_concorsuali` collection, read as a lookup map keyed by the §17.1 join tuple — same shape as the `omi_prices` full-collection read, but **not scope-restricted** (a matching procedure is relevant to both `immobili` and `corporate` listings, unlike OMI which is real-estate-only).
 - **No independent cache-invalidation signal.** Unlike `listings`/`omi_prices`, there is no `meta` document for this collection, so it is refreshed exactly when a scope's snapshot rebuilds for any other reason (a `listings`/`omi_prices` change, or the max-age safety rebuild) — acceptable because the source data itself only changes when an operator manually re-runs the separate scraper's export/import cycle, on the order of days-to-weeks, not minutes.
+
+## 18. Collection `bacheca` — announcements and changelog (Part B, added 2026-10)
+
+> Numbered last for the same append-only reason as §17.
+
+**Collection `bacheca`** — document id: auto. One collection for two lists, told apart by `tipo` (`annuncio` | `changelog`): they differ only in where they are shown.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `tipo` | string | `annuncio` or `changelog` |
+| `titolo` | string | 1–200 characters, trimmed |
+| `testo` | rich-text JSON | The chat's allowlisted shape (`SPECIFICATIONS.md` §11), **sanitized by the server before storing**; at most 20,000 characters of plain text |
+| `created_at` / `created_by` | timestamp / user id | Set once |
+| `updated_at` / `updated_by` | timestamp / user id, nullable | Null until the first edit |
+
+Written only by an administrator (`POST`/`PUT`/`DELETE /api/bacheca/...`), each write appended to `admin_events` as `bacheca_changed` with `details: { tipo, azione }`. Read by every signed-in account, whatever its views. Listed with an equality filter on `tipo` and sorted by `created_at` in memory — no composite index, the collection stays in the tens of documents.
