@@ -1,7 +1,22 @@
-/* Announcements and changelog — two panels under the home page's view cards,
- * tokens only. Entries are prose, so they are separated by rules rather than
+/* Announcements (a panel at the top of the home page) and the changelog (its
+ * own page, from the user menu) — tokens only. Entries are prose, so they are separated by rules rather than
  * nested as cards inside the panel. The editor reuses the chat composer's own
  * styles (imported by RichTextEditor itself). */
+.bacheca-pagina {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6);
+  animation: pvp-fade var(--dur-base) var(--ease-out);
+}
+
+@media (max-width: 40rem) {
+  .bacheca-pagina {
+    padding: var(--space-6) var(--space-4);
+  }
+}
+
 .bacheca-panel {
   display: flex;
   flex-direction: column;

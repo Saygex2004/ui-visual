@@ -35,8 +35,12 @@ interface Bozza {
 export function BachecaPanel({
   tipo,
   nascondiSeVuota = false,
+  pagina = false,
 }: {
   tipo: TipoBacheca;
+  /** The panel IS the page: its title is the page's h1 and nothing is
+   *  folded away — someone who opened the page came to read all of it. */
+  pagina?: boolean;
   /** Render nothing for a non-admin when there is nothing published: an
    *  empty box at the top of the home page is noise. Admins still get it,
    *  since it is where they write the first one. */
@@ -85,7 +89,8 @@ export function BachecaPanel({
   }
 
   const voci = data?.voci ?? [];
-  const mostrate = tutte ? voci : voci.slice(0, VISIBILI);
+  const mostrate = tutte || pagina ? voci : voci.slice(0, VISIBILI);
+  const Titolo = pagina ? 'h1' : 'h2';
 
   if (nascondiSeVuota && !isAdmin && (isLoading || isError || voci.length === 0)) return null;
 
@@ -93,9 +98,9 @@ export function BachecaPanel({
     <section className="bacheca-panel" aria-labelledby={titoloId}>
       <header className="bacheca-panel-header">
         <div>
-          <h2 id={titoloId} className="bacheca-panel-title">
+          <Titolo id={titoloId} className="bacheca-panel-title">
             {t(`titolo.${tipo}`)}
-          </h2>
+          </Titolo>
           <p className="bacheca-panel-intro">{t(`intro.${tipo}`)}</p>
         </div>
         {isAdmin && bozza === null ? (
@@ -204,7 +209,7 @@ export function BachecaPanel({
         </ol>
       )}
 
-      {voci.length > VISIBILI ? (
+      {!pagina && voci.length > VISIBILI ? (
         <Button severity="ghost" size="small" onClick={() => setTutte((v) => !v)}>
           {tutte ? t('mostraMeno') : t('mostraTutte', { count: voci.length })}
         </Button>

@@ -1,4 +1,4 @@
-// Announcements and changelog on the home page, end to end. The API boundary
+// Announcements (home page) and changelog (user menu), end to end. The API boundary
 // (who may write, sanitizing) is asserted in
 // modules/bacheca/bacheca.integration.test.ts; what only a browser shows is
 // where the two panels sit, that the rich text survives the round trip, and
@@ -41,7 +41,7 @@ test('announcements open the home page; an operator reads them there', async ({
   await bPage.getByRole('button', { name: 'Salva e continua' }).click();
 
   // Nothing published: no empty box at the top for an operator...
-  await expect(pannello(bPage, 'Changelog')).toBeVisible();
+  await expect(bPage.getByRole('heading', { name: 'Scegli una vista' })).toBeVisible();
   await expect(pannello(bPage, 'Annunci')).toHaveCount(0);
 
   // ...while the admin gets it, because that is where the first one is written.
@@ -49,13 +49,13 @@ test('announcements open the home page; an operator reads them there', async ({
   const annunci = pannello(page, 'Annunci');
   await expect(annunci).toBeVisible();
 
-  // Order on the page: announcements, then the title, then the changelog.
+  // Announcements open the page; the changelog is not on it at all.
   const sopra = async (a: ReturnType<Page['locator']>, b: ReturnType<Page['locator']>) =>
     ((await a.boundingBox())?.y ?? 0) < ((await b.boundingBox())?.y ?? 0);
   const titolo = page.getByRole('heading', { name: 'Scegli una vista' });
   expect(await sopra(annunci, page.getByText(/^Aggiornato/))).toBe(true);
   expect(await sopra(annunci, titolo)).toBe(true);
-  expect(await sopra(titolo, pannello(page, 'Changelog'))).toBe(true);
+  await expect(pannello(page, 'Changelog')).toHaveCount(0);
 
   await annunci.getByRole('button', { name: 'Nuovo annuncio' }).click();
   await annunci.getByLabel('Titolo').fill(TITOLO);
@@ -109,12 +109,12 @@ test('announcements open the home page; an operator reads them there', async ({
   await expect(page.locator('.bacheca-voce', { hasText: TITOLO })).toHaveCount(0);
 });
 
-test('the changelog sits under the cards, and long lists fold to the latest three', async ({
-  page,
-}) => {
+test('the changelog is a page in the user menu, with every entry on it', async ({ page }) => {
   await loginAsAdmin(page);
-  await page.goto('/');
+  await openUserMenuItem(page, 'admin', 'Changelog');
+  await expect(page).toHaveURL(/\/changelog$/);
   const changelog = pannello(page, 'Changelog');
+  await expect(changelog.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
 
   for (const n of [1, 2, 3, 4]) {
     await changelog.getByRole('button', { name: 'Nuova voce' }).click();
@@ -126,20 +126,14 @@ test('the changelog sits under the cards, and long lists fold to the latest thre
     await expect(changelog.locator('.bacheca-voce', { hasText: `Versione ${n} ` })).toBeVisible();
   }
 
-  // Newest first, three shown, the oldest behind the toggle.
+  // Newest first, and on its own page nothing is folded away.
   await expect(changelog.locator('.bacheca-voce').first()).toContainText(`Versione 4 ${RUN_ID}`);
-  await expect(changelog.locator('.bacheca-voce', { hasText: `Versione 1 ${RUN_ID}` })).toHaveCount(
-    0,
-  );
-  await changelog.getByRole('button', { name: /Mostra tutte/ }).click();
-  await expect(changelog.locator('.bacheca-voce', { hasText: `Versione 1 ${RUN_ID}` })).toHaveCount(
-    1,
-  );
+  await expect(changelog.locator('.bacheca-voce', { hasText: RUN_ID.toString() })).toHaveCount(4);
+  await expect(changelog.getByRole('button', { name: /Mostra tutte/ })).toHaveCount(0);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${SHOTS}/home-changelog.png`, fullPage: true });
+  await page.screenshot({ path: `${SHOTS}/changelog-pagina.png`, fullPage: true });
 
-  // None of it leaked into the announcements.
-  await expect(
-    pannello(page, 'Annunci').locator('.bacheca-voce', { hasText: 'Versione' }),
-  ).toHaveCount(0);
+  // None of it reached the home page's announcements.
+  await page.goto('/');
+  await expect(page.locator('.bacheca-voce', { hasText: 'Versione' })).toHaveCount(0);
 });

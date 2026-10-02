@@ -186,9 +186,6 @@ export function LandingScreen() {
           </div>
         ))}
       </div>
-      <div className="landing-changelog">
-        <BachecaPanel tipo="changelog" />
-      </div>
     </div>
   );
 }

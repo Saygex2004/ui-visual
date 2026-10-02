@@ -56,26 +56,20 @@
   margin-top: var(--space-10);
 }
 
-/* An account with no views has no cards: without this the empty grid keeps
-   its margin and the bacheca floats far below the title. */
+/* An account with no views has no cards: nothing to keep a margin for. */
 .landing-options:empty {
   display: none;
 }
 
-/* Announcements open the page, above the update badge; the changelog closes
-   it, under the cards, at a reading width (features/bacheca/bacheca.css).
-   An empty announcements slot (non-admins, nothing published) collapses. */
+/* Announcements open the page, above the update badge
+   (features/bacheca/bacheca.css). An empty slot (non-admins, nothing
+   published) collapses. The changelog lives in the user menu instead. */
 .landing-annunci {
   margin-bottom: var(--space-10);
 }
 
 .landing-annunci:empty {
   display: none;
-}
-
-.landing-changelog {
-  max-width: 46rem;
-  margin-top: var(--space-10);
 }
 
 .landing-option {

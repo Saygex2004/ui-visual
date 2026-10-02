@@ -32,6 +32,7 @@
   "userMenu": {
     "calendar": "Calendario",
     "myChats": "Le mie chat",
+    "changelog": "Changelog",
     "admin": "Amministrazione",
     "signOut": "Esci",
     "unread": "{{count}} messaggi non letti",
