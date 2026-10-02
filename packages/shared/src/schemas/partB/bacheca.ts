@@ -16,6 +16,15 @@ export const BachecaInputSchema = z.object({
   titolo: z.string().trim().min(1).max(200),
   /** The chat's rich-text shape, sanitized by the server before storing. */
   testo: RichTextNodeSchema,
+  /** Release label shown beside the title ("1.13.0"); used by the changelog,
+   *  free text so any scheme fits. Blank or absent — every entry written
+   *  before the field existed — is null. */
+  versione: z
+    .string()
+    .trim()
+    .max(20)
+    .nullish()
+    .transform((v) => (v ? v : null)),
 });
 
 export const BachecaVoceSchema = BachecaInputSchema.extend({

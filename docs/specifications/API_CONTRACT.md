@@ -131,6 +131,6 @@ Cadences are constants in `packages/shared` (`CONFIGURATION.md` §6) — tuned i
 | Method & path | Body → Response | Semantics |
 |---|---|---|
 | `GET /bacheca/:tipo` | → `{ voci }` | Any signed-in account, no view required. Newest first; each entry carries `autore` (the creator's username, null if the account is gone). |
-| `POST /bacheca/:tipo` | `{ titolo, testo }` → `201 { voce }` | Admin-only. `testo` is sanitized server-side (`SPECIFICATIONS.md` §11); empty title or over-long text → `400 errors.common.validation`. Logged as `bacheca_changed`. |
-| `PUT /bacheca/:tipo/:id` | `{ titolo, testo }` → `{ voce }` | Admin-only. Replaces both fields, stamps `updated_at`/`updated_by`. |
+| `POST /bacheca/:tipo` | `{ titolo, testo, versione? }` → `201 { voce }` | Admin-only. `testo` is sanitized server-side (`SPECIFICATIONS.md` §11); empty title or over-long text → `400 errors.common.validation`. Logged as `bacheca_changed`. |
+| `PUT /bacheca/:tipo/:id` | `{ titolo, testo, versione? }` → `{ voce }` | Admin-only. Replaces the fields (a blank or missing `versione` clears it), stamps `updated_at`/`updated_by`. |
 | `DELETE /bacheca/:tipo/:id` | — → `204` | Admin-only. |

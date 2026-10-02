@@ -349,6 +349,7 @@ Both are legitimate, common, non-error states the UI must render as "not availab
 | `tipo` | string | `annuncio` or `changelog` |
 | `titolo` | string | 1–200 characters, trimmed |
 | `testo` | rich-text JSON | The chat's allowlisted shape (`SPECIFICATIONS.md` §11), **sanitized by the server before storing**; at most 20,000 characters of plain text |
+| `versione` | string, nullable | Release label shown beside the title (`1.13.0`), at most 20 characters; used by the changelog. Absent on entries written before the field existed — read as null |
 | `created_at` / `created_by` | timestamp / user id | Set once |
 | `updated_at` / `updated_by` | timestamp / user id, nullable | Null until the first edit |
 

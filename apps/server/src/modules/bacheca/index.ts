@@ -40,7 +40,7 @@ function parseBody(raw: unknown): BachecaInput {
   if (extractPlainText(testo).length > TESTO_MAX_CHARS) {
     throw new ApiError(400, 'errors.common.validation');
   }
-  return { titolo: body.data.titolo, testo };
+  return { titolo: body.data.titolo, testo, versione: body.data.versione };
 }
 
 async function usernames(db: Firestore): Promise<Map<string, string>> {

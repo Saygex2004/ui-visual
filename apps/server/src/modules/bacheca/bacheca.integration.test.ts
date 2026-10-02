@@ -119,6 +119,25 @@ describe('bacheca (HTTP, over the emulator)', () => {
     expect(testo).not.toContain('heading');
   });
 
+  it('stores the version label; blank or absent is null, too long is refused', async () => {
+    const conVersione = await crea('changelog', {
+      titolo: 'A',
+      testo: doc('a'),
+      versione: ' 1.13.0 ',
+    });
+    expect(conVersione.json().voce.versione).toBe('1.13.0');
+    const vuota = await crea('changelog', { titolo: 'B', testo: doc('b'), versione: '' });
+    expect(vuota.json().voce.versione).toBeNull();
+    const assente = await crea('annuncio', { titolo: 'C', testo: doc('c') });
+    expect(assente.json().voce.versione).toBeNull();
+    const lunga = await crea('changelog', {
+      titolo: 'D',
+      testo: doc('d'),
+      versione: 'x'.repeat(21),
+    });
+    expect(lunga.statusCode).toBe(400);
+  });
+
   it('rejects an empty title and an unknown list', async () => {
     expect((await crea('annuncio', { titolo: '   ', testo: doc('x') })).statusCode).toBe(400);
     expect((await crea('novita', { titolo: 'x', testo: doc('x') })).statusCode).toBe(404);

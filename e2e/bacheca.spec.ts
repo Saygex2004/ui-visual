@@ -119,12 +119,21 @@ test('the changelog is a page in the user menu, with every entry on it', async (
   for (const n of [1, 2, 3, 4]) {
     await changelog.getByRole('button', { name: 'Nuova voce' }).click();
     await changelog.getByLabel('Titolo').fill(`Versione ${n} ${RUN_ID}`);
+    await changelog.getByLabel('Versione').fill(`9.${n}.0`);
     const editor = changelog.getByRole('textbox', { name: 'Testo' });
     await editor.click();
     await editor.pressSequentially(`Novità numero ${n}.`);
     await changelog.getByRole('button', { name: 'Pubblica' }).click();
     await expect(changelog.locator('.bacheca-voce', { hasText: `Versione ${n} ` })).toBeVisible();
   }
+
+  // The label sits beside the title, and the form offers the latest as a hint.
+  await expect(changelog.locator('.bacheca-voce').first().locator('.bacheca-versione')).toHaveText(
+    'v9.4.0',
+  );
+  await changelog.getByRole('button', { name: 'Nuova voce' }).click();
+  await expect(changelog.getByLabel('Versione')).toHaveAttribute('placeholder', 'Ultima: 9.4.0');
+  await changelog.getByRole('button', { name: 'Annulla' }).click();
 
   // Newest first, and on its own page nothing is folded away.
   await expect(changelog.locator('.bacheca-voce').first()).toContainText(`Versione 4 ${RUN_ID}`);

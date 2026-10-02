@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import type { BachecaVoceView, RichTextNode, TipoBacheca } from '@pvp/shared';
+import { Badge } from '../../components/Badge.js';
 import { Button } from '../../components/Button.js';
 import { Field } from '../../components/Field.js';
 import { TextInput } from '../../components/TextInput.js';
@@ -30,6 +31,7 @@ interface Bozza {
   id: string | null;
   titolo: string;
   testo: RichTextNode;
+  versione: string;
 }
 
 export function BachecaPanel({
@@ -62,13 +64,14 @@ export function BachecaPanel({
 
   const titoloId = `bacheca-${tipo}-titolo`;
   const campoTitoloId = `bacheca-${tipo}-campo-titolo`;
+  const campoVersioneId = `bacheca-${tipo}-campo-versione`;
 
   function apri(voce: BachecaVoceView | null) {
     setMessaggio(null);
     setBozza(
       voce
-        ? { id: voce.id, titolo: voce.titolo, testo: voce.testo }
-        : { id: null, titolo: '', testo: DOC_VUOTO },
+        ? { id: voce.id, titolo: voce.titolo, testo: voce.testo, versione: voce.versione ?? '' }
+        : { id: null, titolo: '', testo: DOC_VUOTO, versione: '' },
     );
   }
 
@@ -76,7 +79,10 @@ export function BachecaPanel({
     if (!bozza) return;
     setMessaggio(null);
     salva.mutate(
-      { id: bozza.id, body: { titolo: bozza.titolo, testo: bozza.testo } },
+      {
+        id: bozza.id,
+        body: { titolo: bozza.titolo, testo: bozza.testo, versione: bozza.versione },
+      },
       {
         onSuccess: () => {
           setBozza(null);
@@ -91,6 +97,9 @@ export function BachecaPanel({
   const voci = data?.voci ?? [];
   const mostrate = tutte || pagina ? voci : voci.slice(0, VISIBILI);
   const Titolo = pagina ? 'h1' : 'h2';
+  // Newest first, so the first labelled entry is the latest release: shown as
+  // the hint when writing the next one.
+  const ultimaVersione = voci.find((v) => v.versione)?.versione ?? null;
 
   if (nascondiSeVuota && !isAdmin && (isLoading || isError || voci.length === 0)) return null;
 
@@ -128,6 +137,21 @@ export function BachecaPanel({
               onChange={(e) => setBozza({ ...bozza, titolo: e.target.value })}
             />
           </Field>
+          {tipo === 'changelog' ? (
+            <Field label={t('versioneCampo')} htmlFor={campoVersioneId}>
+              <TextInput
+                id={campoVersioneId}
+                value={bozza.versione}
+                maxLength={20}
+                placeholder={
+                  ultimaVersione
+                    ? t('versionePlaceholder', { ultima: ultimaVersione })
+                    : t('versioneEsempio')
+                }
+                onChange={(e) => setBozza({ ...bozza, versione: e.target.value })}
+              />
+            </Field>
+          ) : null}
           <div className="bacheca-editor">
             <span className="ui-micro-label">{t('testoCampo')}</span>
             {/* Keyed by the entry: the editor reads its content once, at mount. */}
@@ -166,7 +190,14 @@ export function BachecaPanel({
               <article>
                 <header className="bacheca-voce-header">
                   <div>
-                    <h3 className="bacheca-voce-title">{voce.titolo}</h3>
+                    <h3 className="bacheca-voce-title">
+                      {voce.versione ? (
+                        <Badge variant="accent" className="bacheca-versione">
+                          {t('versioneEtichetta', { versione: voce.versione })}
+                        </Badge>
+                      ) : null}
+                      {voce.titolo}
+                    </h3>
                     <p className="bacheca-voce-meta">
                       <time dateTime={voce.created_at}>
                         {dataEstesa.format(new Date(voce.created_at))}
