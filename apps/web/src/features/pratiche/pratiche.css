@@ -98,6 +98,18 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   border-bottom: 1px solid var(--color-border);
+  /* Two-word headers may wrap: kept on one line they alone pushed the last
+     column off a 1280px screen once Intestatario was added. */
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+/* Company names run long; let them wrap within a sensible width instead of
+   stretching the whole table. */
+.pratiche-cell-intestatario {
+  min-width: 10rem;
+  max-width: 16rem;
+  white-space: normal;
 }
 
 .pratiche-table tbody tr + tr td {
@@ -354,6 +366,16 @@
 
 /* Who gets pinged. A fieldset because these are one question with several
    answers, not several unrelated switches. */
+.pratiche-invio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+}
+
 .pratiche-taggati {
   grid-column: 1 / -1;
   margin: 0;

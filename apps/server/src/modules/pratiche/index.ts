@@ -81,8 +81,10 @@ export function registerPraticheModule(app: FastifyInstance, deps: PraticheModul
   app.post('/pratiche', richiedeVista, async (req, reply) => {
     const parsed = CreatePraticaRequestSchema.safeParse(req.body);
     if (!parsed.success) throw new ApiError(400, 'errors.common.validation');
-    const pratica = await praticheRepo.create(db, parsed.data, req.user!.id);
-    const mentions = await mentionPer(pratica);
+    // The switches decide this request's messages and nothing else: they are
+    // never written onto the pratica.
+    const { invia_email, invia_slack, ...input } = parsed.data;
+    const pratica = await praticheRepo.create(db, input, req.user!.id);
     // AWAITED, not fire-and-forget. Cloud Run throttles a container's CPU to
     // near zero the moment the response is sent, so a promise left running
     // after `return` is simply cut off — sometimes it wins the race, usually
@@ -95,10 +97,12 @@ export function registerPraticheModule(app: FastifyInstance, deps: PraticheModul
     // to a request that already waits for Slack. Neither throws, so
     // `Promise.all` cannot reject here.
     await Promise.all([
-      notify(slack, pratica, { kind: 'creata' }, req.log, mentions),
+      invia_slack
+        ? notify(slack, pratica, { kind: 'creata' }, req.log, await mentionPer(pratica))
+        : null,
       // Creation only. State changes stay on Slack, where a stream of small
       // updates belongs; a mailbox getting ten a day stops being read.
-      sendCreationEmail(db, email, pratica, req.log),
+      invia_email ? sendCreationEmail(db, email, pratica, req.log) : null,
     ]);
     reply.code(201);
     return { pratica };
@@ -109,10 +113,11 @@ export function registerPraticheModule(app: FastifyInstance, deps: PraticheModul
     if (!parsed.success) throw new ApiError(400, 'errors.common.validation');
     // Read before writing so the notification can name what actually changed;
     // a patch that leaves `stato` alone must not announce a transition.
+    const { invia_slack, ...changes } = parsed.data;
     const prima = await praticheRepo.getById(db, req.params.id);
-    const pratica = await praticheRepo.patch(db, req.params.id, parsed.data, req.user!.id);
+    const pratica = await praticheRepo.patch(db, req.params.id, changes, req.user!.id);
     if (!pratica) throw new ApiError(404, 'errors.common.notFound');
-    if (prima && prima.stato !== pratica.stato) {
+    if (invia_slack && prima && prima.stato !== pratica.stato) {
       await notify(
         slack,
         pratica,

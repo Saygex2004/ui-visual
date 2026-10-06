@@ -191,3 +191,57 @@ test.describe('admin: pratiche', () => {
     await expect(finestra).toContainText('E2E-MULTI-C');
   });
 });
+
+test('notifications are ticked by default, can be switched off, and the table shows the holder', async ({
+  page,
+}) => {
+  await loginAsAdmin(page);
+  await page.goto('/pratiche');
+  const SHOTS = process.env.BACHECA_SHOTS_DIR ?? 'pratiche-shots';
+
+  // A new pratica: both notices ticked, every time the form opens.
+  await page.getByRole('button', { name: 'Nuova pratica' }).click();
+  const form = page.getByRole('dialog');
+  const email = form.getByLabel("Invia la richiesta del fascicolo all'archivio (e-mail)");
+  const slack = form.getByLabel('Avvisa su Slack', { exact: true });
+  await expect(email).toBeChecked();
+  await expect(slack).toBeChecked();
+
+  // Switching one off says what will not happen.
+  await email.uncheck();
+  await expect(form.getByText("L'archivio non riceverà la richiesta")).toBeVisible();
+  await slack.uncheck();
+  await expect(form.getByText('Su Slack non arriverà nessun messaggio.')).toBeVisible();
+  await form.getByLabel('NDG 1', { exact: true }).fill('E2E-SILENZIO');
+  await form.getByLabel('Numero pratica').fill('555000');
+  await form.getByLabel('Intestatario').fill('ROSSI COSTRUZIONI SRL');
+  await form.locator('.pratiche-invio').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${SHOTS}/pratica-avvisi.png` });
+  await form.getByRole('button', { name: 'Crea pratica' }).click();
+  await expect(page.getByRole('button', { name: 'E2E-SILENZIO' })).toBeVisible();
+
+  // The holder has its own column, right after the case number.
+  const intestazioni = page.locator('.pratiche-table thead th');
+  await expect(intestazioni.nth(2)).toHaveText('Intestatario');
+  const riga = page.locator('.pratiche-table tbody tr', { hasText: 'E2E-SILENZIO' });
+  await expect(riga.locator('td').nth(2)).toHaveText('ROSSI COSTRUZIONI SRL');
+  await page.screenshot({ path: `${SHOTS}/pratiche-tabella.png` });
+
+  // Opening the form again starts ticked again — the choice was for that save.
+  await page.getByRole('button', { name: 'Nuova pratica' }).click();
+  await expect(
+    page.getByRole('dialog').getByLabel("Invia la richiesta del fascicolo all'archivio (e-mail)"),
+  ).toBeChecked();
+  await page.getByRole('dialog').getByRole('button', { name: 'Annulla' }).click();
+
+  // Editing: the Slack switch appears only when the stage changes.
+  await page.getByRole('button', { name: 'E2E-SILENZIO' }).click();
+  const finestra = page.getByRole('dialog');
+  await finestra.getByRole('button', { name: 'Modifica' }).click();
+  await expect(finestra.getByLabel('Avvisa su Slack del cambio di stato')).toHaveCount(0);
+  await expect(
+    finestra.getByLabel("Invia la richiesta del fascicolo all'archivio (e-mail)"),
+  ).toHaveCount(0);
+  await finestra.getByLabel('Stato').selectOption('spedito');
+  await expect(finestra.getByLabel('Avvisa su Slack del cambio di stato')).toBeChecked();
+});

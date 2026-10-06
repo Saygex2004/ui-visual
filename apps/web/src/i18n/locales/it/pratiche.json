@@ -46,6 +46,14 @@
     "saving": "Salvataggio…",
     "cancel": "Annulla"
   },
+  "invio": {
+    "titolo": "Avvisi",
+    "email": "Invia la richiesta del fascicolo all'archivio (e-mail)",
+    "slack": "Avvisa su Slack",
+    "slackStato": "Avvisa su Slack del cambio di stato",
+    "senzaEmail": "L'archivio non riceverà la richiesta: andrà chiesta a mano.",
+    "senzaSlack": "Su Slack non arriverà nessun messaggio."
+  },
   "window": {
     "title": "Pratica {{numero}}",
     "close": "Chiudi",

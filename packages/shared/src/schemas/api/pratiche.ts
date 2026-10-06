@@ -22,10 +22,21 @@ export const PraticheListResponseSchema = z.object({
   ),
 });
 
-export const CreatePraticaRequestSchema = PraticaInputSchema;
+/** Per-request delivery switches, never stored on the pratica: they say
+ *  whether THIS save should tell anyone, not something about the case file.
+ *  Absent = true, so a client that does not know them behaves as before. */
+const invia = z.boolean().default(true);
+
+export const CreatePraticaRequestSchema = PraticaInputSchema.extend({
+  /** The request to the archive, by email — sent only on creation. */
+  invia_email: invia,
+  invia_slack: invia,
+});
 export const CreatePraticaResponseSchema = z.object({ pratica: PraticaSchema });
 
-export const UpdatePraticaRequestSchema = PraticaPatchSchema;
+/** Only Slack here: an edit never emails, and Slack speaks only when the
+ *  stage changes. */
+export const UpdatePraticaRequestSchema = PraticaPatchSchema.extend({ invia_slack: invia });
 export const UpdatePraticaResponseSchema = z.object({ pratica: PraticaSchema });
 
 export type PraticheListResponse = z.infer<typeof PraticheListResponseSchema>;

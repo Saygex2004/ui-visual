@@ -11,6 +11,13 @@ import { Button } from '../../components/Button.js';
 import { Plus, Trash2 } from 'lucide-react';
 import { formatEuro, parseEuro } from './praticheData.js';
 
+/** Who this save should tell. Not part of the pratica: chosen per save, and
+ *  ticked by default every time the form opens. */
+export interface Invio {
+  email: boolean;
+  slack: boolean;
+}
+
 export interface PraticaFormProps {
   /** Absent for a new pratica; the record being edited otherwise. */
   initial?: Pratica;
@@ -19,7 +26,7 @@ export interface PraticaFormProps {
    *  possible so a brand-new portfolio never blocks data entry. */
   portafogliNoti: string[];
   submitting: boolean;
-  onSubmit: (input: PraticaInput) => void;
+  onSubmit: (input: PraticaInput, invio: Invio) => void;
   onCancel: () => void;
 }
 
@@ -54,30 +61,38 @@ export function PraticaForm({
   const [costo, setCosto] = useState(
     initial?.costo_spedizione_cent == null ? '' : formatEuro(initial.costo_spedizione_cent),
   );
+  const [inviaEmail, setInviaEmail] = useState(true);
+  const [inviaSlack, setInviaSlack] = useState(true);
+  // Editing only messages Slack when the stage changes, so the switch is
+  // offered exactly then — a box that does nothing would be a false promise.
+  const cambiaStato = initial !== undefined && stato !== initial.stato;
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    onSubmit({
-      // Blanks dropped and duplicates collapsed here rather than refused:
-      // an empty extra row is the normal state of a form someone stopped
-      // filling, not a mistake worth an error message.
-      ndg: [...new Set(ndg.map((v) => v.trim()).filter((v) => v !== ''))],
-      numero_pratica: numeroPratica.trim(),
-      intestatario: intestatario.trim() || null,
-      portafoglio: portafoglio.trim() || null,
-      stato,
-      n_scatole: scatole.trim() || null,
-      note: note.trim() || null,
-      ordinato_da: ordinatoDa || null,
-      slack_tag_user_ids: taggati,
-      data_richiesta: dataRichiesta || null,
-      data_spedizione: dataSpedizione || null,
-      data_consegna_prevista: consegnaPrevista || null,
-      data_consegna_effettiva: consegnaEffettiva || null,
-      // Euros in the field, cents in the record — the conversion lives here
-      // and in the display, never in between (schemas/partB/pratiche.ts).
-      costo_spedizione_cent: parseEuro(costo),
-    });
+    onSubmit(
+      {
+        // Blanks dropped and duplicates collapsed here rather than refused:
+        // an empty extra row is the normal state of a form someone stopped
+        // filling, not a mistake worth an error message.
+        ndg: [...new Set(ndg.map((v) => v.trim()).filter((v) => v !== ''))],
+        numero_pratica: numeroPratica.trim(),
+        intestatario: intestatario.trim() || null,
+        portafoglio: portafoglio.trim() || null,
+        stato,
+        n_scatole: scatole.trim() || null,
+        note: note.trim() || null,
+        ordinato_da: ordinatoDa || null,
+        slack_tag_user_ids: taggati,
+        data_richiesta: dataRichiesta || null,
+        data_spedizione: dataSpedizione || null,
+        data_consegna_prevista: consegnaPrevista || null,
+        data_consegna_effettiva: consegnaEffettiva || null,
+        // Euros in the field, cents in the record — the conversion lives here
+        // and in the display, never in between (schemas/partB/pratiche.ts).
+        costo_spedizione_cent: parseEuro(costo),
+      },
+      { email: inviaEmail, slack: inviaSlack },
+    );
   }
 
   return (
@@ -280,6 +295,36 @@ export function PraticaForm({
           onChange={(e) => setNote(e.target.value)}
         />
       </Field>
+      {/* Ticked every time: telling the archive and the team is the normal
+          case, and leaving it out has to be a choice someone makes. */}
+      {initial === undefined || cambiaStato ? (
+        <fieldset className="pratiche-invio">
+          <legend className="ui-micro-label">{t('invio.titolo')}</legend>
+          {initial === undefined ? (
+            <label className="pratiche-taggati-opzione">
+              <input
+                type="checkbox"
+                checked={inviaEmail}
+                onChange={(e) => setInviaEmail(e.target.checked)}
+              />
+              {t('invio.email')}
+            </label>
+          ) : null}
+          <label className="pratiche-taggati-opzione">
+            <input
+              type="checkbox"
+              checked={inviaSlack}
+              onChange={(e) => setInviaSlack(e.target.checked)}
+            />
+            {initial === undefined ? t('invio.slack') : t('invio.slackStato')}
+          </label>
+          {initial === undefined && !inviaEmail ? (
+            <p className="pratiche-taggati-vuoto">{t('invio.senzaEmail')}</p>
+          ) : null}
+          {!inviaSlack ? <p className="pratiche-taggati-vuoto">{t('invio.senzaSlack')}</p> : null}
+        </fieldset>
+      ) : null}
+
       <div className="pratiche-form-actions">
         <Button type="button" severity="secondary" onClick={onCancel} disabled={submitting}>
           {t('form.cancel')}

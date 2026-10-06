@@ -254,6 +254,33 @@ describe('pratiche module (HTTP, over the emulator)', () => {
     }
   });
 
+  it('stays silent on Slack when the switch is off, at creation and on a stage change', async () => {
+    const fetchSpy = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      const res = await create({ ...NUOVA, invia_slack: false });
+      expect(res.statusCode).toBe(201);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      const id = res.json().pratica.id;
+
+      await app.inject({
+        method: 'PATCH',
+        url: `/api/pratiche/${id}`,
+        headers: { cookie: adminCookie },
+        payload: { stato: 'consegnato', invia_slack: false },
+      });
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      // The switch belongs to the request: the stored pratica knows nothing of it.
+      const salvata = (await testDb().collection('pratiche').doc(id).get()).data()!;
+      expect(salvata).not.toHaveProperty('invia_slack');
+      expect(salvata).not.toHaveProperty('invia_email');
+      expect(salvata.stato).toBe('consegnato');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('waits for the notification before answering — Cloud Run kills what it does not wait for', async () => {
     // The regression this pins: with `void notify(...)` the response returned
     // first, Cloud Run throttled the container's CPU, and the in-flight fetch
@@ -464,6 +491,32 @@ describe('pratiche module (HTTP, over the emulator)', () => {
           'Riferimento operazione: Cessione Diocleziano / DPZ NPL',
         );
       } finally {
+        c?.stopPolling();
+        await conMail.close();
+      }
+    }, 30_000);
+
+    it('con la casella tolta non accoda la richiesta (ma Slack resta)', async () => {
+      const { app: conMail, cache: c } = await conDestinatario();
+      const fetchSpy = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+      vi.stubGlobal('fetch', fetchSpy);
+      try {
+        const cookie = await loginAs(conMail, 'admin', 'AdminPass123!');
+        const res = await conMail.inject({
+          method: 'POST',
+          url: '/api/pratiche',
+          headers: { cookie },
+          payload: { ...NUOVA, ndg: ['SENZA-RICHIESTA'], invia_email: false },
+        });
+        expect(res.statusCode).toBe(201);
+        const coda = await testDb()
+          .collection('mail')
+          .where('pratica_id', '==', res.json().pratica.id)
+          .get();
+        expect(coda.size).toBe(0);
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.unstubAllGlobals();
         c?.stopPolling();
         await conMail.close();
       }

@@ -22,7 +22,7 @@ import {
 import { translateApiError } from '../../lib/translateApiError.js';
 import { formatDate } from '../dashboard/DataTable/formatting.js';
 import { usePratiche, useCreatePratica } from './hooks.js';
-import { PraticaForm } from './PraticaForm.js';
+import { PraticaForm, type Invio } from './PraticaForm.js';
 import { PraticaWindow } from './PraticaWindow.js';
 import {
   CAMPI_DATA,
@@ -110,12 +110,15 @@ export function PraticheScreen() {
     ? (visibili.find((p) => p.id === aperta) ?? pratiche.find((p) => p.id === aperta))
     : undefined;
 
-  function handleCreate(input: PraticaInput) {
+  function handleCreate(input: PraticaInput, invio: Invio) {
     setCreateError(null);
-    create.mutate(input, {
-      onSuccess: () => setCreating(false),
-      onError: (err) => setCreateError(translateApiError(t, err, t('errors.createFailed'))),
-    });
+    create.mutate(
+      { ...input, invia_email: invio.email, invia_slack: invio.slack },
+      {
+        onSuccess: () => setCreating(false),
+        onError: (err) => setCreateError(translateApiError(t, err, t('errors.createFailed'))),
+      },
+    );
   }
 
   return (
@@ -244,6 +247,7 @@ export function PraticheScreen() {
               <tr>
                 <th scope="col">{t('fields.ndg')}</th>
                 <th scope="col">{t('fields.numeroPratica')}</th>
+                <th scope="col">{t('fields.intestatario')}</th>
                 <th scope="col">{t('fields.portafoglio')}</th>
                 <th scope="col">{t('fields.stato')}</th>
                 <th scope="col">{t('fields.dataSpedizione')}</th>
@@ -268,6 +272,7 @@ export function PraticheScreen() {
                     </button>
                   </td>
                   <td>{p.numero_pratica}</td>
+                  <td className="pratiche-cell-intestatario">{p.intestatario ?? '—'}</td>
                   <td>{p.portafoglio ?? '—'}</td>
                   <td>
                     <Badge variant="accent">{t(`stati.${p.stato}`)}</Badge>

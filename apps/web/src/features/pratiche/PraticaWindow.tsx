@@ -21,7 +21,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog.js';
 import { StatusDisplay } from '../../components/StatusDisplay.js';
 import { translateApiError } from '../../lib/translateApiError.js';
 import { formatDate, formatTimestamp } from '../dashboard/DataTable/formatting.js';
-import { PraticaForm } from './PraticaForm.js';
+import { PraticaForm, type Invio } from './PraticaForm.js';
 import { useDeletePratica, useUpdatePratica, useRispostePratica } from './hooks.js';
 import { formatEuro, inRitardo, ndgTesto } from './praticheData.js';
 
@@ -130,10 +130,10 @@ export function PraticaWindow({
   // job `show` does for text — so dates go through it directly.
   const data = (v: string | null) => (v == null ? vuoto : formatDate(v));
 
-  function handleSave(input: PraticaInput) {
+  function handleSave(input: PraticaInput, invio: Invio) {
     setErrorMessage(null);
     update.mutate(
-      { id: pratica.id, body: input },
+      { id: pratica.id, body: { ...input, invia_slack: invio.slack } },
       {
         onSuccess: () => setEditing(false),
         onError: (err) => setErrorMessage(translateApiError(t, err, t('errors.saveFailed'))),
