@@ -28,3 +28,5 @@ export * as cartaFirmatariRepo from './cartaFirmatari.js';
 export * as cartaAziendaRepo from './cartaAzienda.js';
 export * as visteStatiRepo from './visteStati.js';
 export * as bachecaRepo from './bacheca.js';
+export * as procedureOperatoreRepo from './procedureOperatore.js';
+export * as procedureSchedeRepo from './procedureSchede.js';

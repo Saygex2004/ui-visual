@@ -43,7 +43,11 @@
       "calendar_assigned": "è stato assegnato per il {{date}}",
       "calendar_removed": "ha rimosso l'assegnazione",
       "listing_archived": "il listing è stato archiviato (rilevato dal sistema)",
-      "listing_reactivated": "il listing è tornato attivo (rilevato dal sistema)"
+      "listing_reactivated": "il listing è tornato attivo (rilevato dal sistema)",
+      "procedura_creata": "ha inserito la procedura",
+      "procedura_modificata": "ha modificato: {{campi}}",
+      "procedura_valutata": "ha cambiato la valutazione: {{from}} → {{to}}",
+      "procedura_scheda_aggiornata": "ha aggiornato il questionario: {{campi}}"
     }
   },
   "documenti": {

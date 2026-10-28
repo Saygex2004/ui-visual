@@ -1,0 +1,89 @@
+// API — the "Procedure concorsuali" view (API_CONTRACT.md §12). Readable and
+// writable by every account holding the `procedure` view.
+import { z } from 'zod';
+import { FONTI_PROCEDURA } from '../../constants/procedure.js';
+import { BUCKETS } from '../../constants/buckets.js';
+import {
+  ProceduraOperatoreInputSchema,
+  ProceduraOperatorePatchSchema,
+  ProceduraOperatoreSchema,
+  SchedaProceduraPatchSchema,
+  SchedaProceduraSchema,
+  StatoRelazioneSchema,
+  TipoProceduraSchema,
+  ValutazioneProceduraSchema,
+} from '../partB/procedure.js';
+import { ProceduraConcorsualeEntrySchema } from './snapshot.js';
+
+export const FonteProceduraSchema = z.enum(FONTI_PROCEDURA);
+
+/** One table row. Light on purpose: the table holds thousands of these, and
+ *  the facts behind a row come with the detail. */
+export const ProceduraRowSchema = z.object({
+  /** `fc-<portal id>` for Fallco, `op-<generated id>` for an operator entry. */
+  id: z.string(),
+  fonte: FonteProceduraSchema,
+  tipo: TipoProceduraSchema,
+  bucket: z.enum(BUCKETS),
+  numero: z.string().nullable(),
+  anno: z.string().nullable(),
+  tribunale: z.string().nullable(),
+  nome: z.string(),
+  codice_fiscale: z.string().nullable(),
+  valutazione: ValutazioneProceduraSchema.nullable(),
+  relazione: StatoRelazioneSchema.nullable(),
+  lotti_attivi: z.number().int().nonnegative(),
+  lotti_passati: z.number().int().nonnegative(),
+});
+
+export const UtenteProceduraSchema = z.object({ id: z.string(), username: z.string() });
+
+export const ProcedureListResponseSchema = z.object({
+  procedure: z.array(ProceduraRowSchema),
+  /** For "chi ha valutato": the accounts that can be named. Shipped here
+   *  because the only general user list is admin-only. */
+  utenti: z.array(UtenteProceduraSchema),
+});
+
+/** A lot of the procedure, linking back into its area. */
+export const LottoProceduraSchema = z.object({
+  id: z.string(),
+  area: z.enum(['immobili', 'crediti']),
+  cluster: z.union([z.number().int().positive(), z.literal('archivio')]),
+  bucket: z.enum(BUCKETS),
+  tipo_bene: z.string().nullable(),
+  comune: z.string().nullable(),
+  provincia: z.string().nullable(),
+  valore_richiesto: z.number().nullable(),
+  data_vendita: z.string().nullable(),
+});
+
+export const ProceduraDetailSchema = z.object({
+  procedura: ProceduraRowSchema,
+  scheda: SchedaProceduraSchema,
+  /** Debtor facts from Fallco; null for an operator entry. */
+  fallco: ProceduraConcorsualeEntrySchema.nullable(),
+  /** The operator entry itself; null for a Fallco procedure. */
+  operatore: ProceduraOperatoreSchema.nullable(),
+  /** "Vende qualcosa?" — lots on sale now. */
+  lotti_attivi: z.array(LottoProceduraSchema),
+  /** "Vendeva qualcosa?" — lots no longer on sale. */
+  lotti_passati: z.array(LottoProceduraSchema),
+  utenti: z.array(UtenteProceduraSchema),
+});
+
+export const CreateProceduraOperatoreRequestSchema = ProceduraOperatoreInputSchema;
+export const UpdateProceduraOperatoreRequestSchema = ProceduraOperatorePatchSchema;
+export const PatchSchedaProceduraRequestSchema = SchedaProceduraPatchSchema;
+
+export const ProceduraDetailResponseSchema = z.object({ dettaglio: ProceduraDetailSchema });
+
+export type ProceduraRow = z.infer<typeof ProceduraRowSchema>;
+export type UtenteProcedura = z.infer<typeof UtenteProceduraSchema>;
+export type ProcedureListResponse = z.infer<typeof ProcedureListResponseSchema>;
+export type LottoProcedura = z.infer<typeof LottoProceduraSchema>;
+export type ProceduraDetail = z.infer<typeof ProceduraDetailSchema>;
+export type ProceduraDetailResponse = z.infer<typeof ProceduraDetailResponseSchema>;
+export type CreateProceduraOperatoreRequest = z.infer<typeof CreateProceduraOperatoreRequestSchema>;
+export type UpdateProceduraOperatoreRequest = z.infer<typeof UpdateProceduraOperatoreRequestSchema>;
+export type PatchSchedaProceduraRequest = z.infer<typeof PatchSchedaProceduraRequestSchema>;

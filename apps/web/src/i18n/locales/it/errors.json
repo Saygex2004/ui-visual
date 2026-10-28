@@ -24,5 +24,10 @@
     "internal": "Si è verificato un errore imprevisto. Riprova più tardi.",
     "unknown": "Si è verificato un errore imprevisto.",
     "offline": "Impossibile contattare il server. Controlla la connessione e riprova."
+  },
+  "procedure": {
+    "duplicata": "Questa procedura è già in elenco.",
+    "soloOperatore": "Le procedure di Fallco non si modificano: si aggiornano con l'import.",
+    "attivoMinMax": "L'attivo minimo non può superare il massimo."
   }
 }

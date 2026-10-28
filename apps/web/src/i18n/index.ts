@@ -16,6 +16,7 @@ import errorsIt from './locales/it/errors.json';
 import praticheIt from './locales/it/pratiche.json';
 import cartaIt from './locales/it/carta.json';
 import bachecaIt from './locales/it/bacheca.json';
+import procedureIt from './locales/it/procedure.json';
 
 export const DEFAULT_LOCALE = 'it' as const;
 
@@ -31,6 +32,7 @@ export const NAMESPACES = [
   'pratiche',
   'carta',
   'bacheca',
+  'procedure',
 ] as const;
 
 export const resources = {
@@ -46,6 +48,7 @@ export const resources = {
     pratiche: praticheIt,
     carta: cartaIt,
     bacheca: bachecaIt,
+    procedure: procedureIt,
   },
 } as const;
 

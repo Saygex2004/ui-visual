@@ -13,6 +13,12 @@ export const ACTIVITY_EVENT_TYPES = [
   'calendar_removed',
   'listing_archived',
   'listing_reactivated',
+  // The "Procedure concorsuali" view: the subject id is `proc-<procedura id>`
+  // (domain/procedure.ts), stored in the same `listing_id` field.
+  'procedura_creata',
+  'procedura_modificata',
+  'procedura_valutata',
+  'procedura_scheda_aggiornata',
 ] as const;
 
 export type ActivityEventType = (typeof ACTIVITY_EVENT_TYPES)[number];

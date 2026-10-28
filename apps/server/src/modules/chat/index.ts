@@ -1,6 +1,10 @@
 // Chat module (API_CONTRACT.md §5, UI §6). No `config.auth.role` except
 // close/reopen (admin only, UI §6.2) — any authenticated, non-must-change
 // session may open/send/add, matching modules/ratings' "collective" default.
+//
+// A thread is about a listing, or — when its id is `proc-<id>` — about a
+// procedure of the "Procedure concorsuali" view. Those threads belong to that
+// view: an account without it can neither open them nor see them listed.
 import type { Firestore } from 'firebase-admin/firestore';
 import type { FastifyInstance } from 'fastify';
 import {
@@ -21,6 +25,10 @@ import {
   type AttachmentDescriptor,
   type ChatThread,
   type Listing,
+  type ProceduraSummary,
+  type UserPublic,
+  hasVista,
+  proceduraDaSoggetto,
 } from '@pvp/shared';
 import {
   chatRepo,
@@ -33,10 +41,17 @@ import {
 import type { StoredMessage } from '../../repositories/chat.js';
 import { ApiError } from '../../plugins/errorEnvelope.js';
 import { firstHeaderValue } from '../../lib/http.js';
+import type { VisteStatiCache } from '../../plugins/visteStatiCache.js';
+import type { ProcedureService } from '../procedure/service.js';
 
 export interface ChatModuleDeps {
   db: Firestore;
   messageMaxChars: number;
+  /** Names a procedure in its thread's header. Absent (tests that predate
+   *  the view): procedure threads show no subject. */
+  procedure?: ProcedureService;
+  /** The view switches, for the procedure-thread gate. Absent = all open. */
+  visteStati?: VisteStatiCache;
 }
 
 /** id → username for every account, resolved once per request and reused
@@ -66,19 +81,51 @@ function toListingSummary(listing: Listing | null): ListingSummary {
   };
 }
 
+type Soggetto = { listing: ListingSummary; procedura: ProceduraSummary | null };
+
+/** What a thread is about: a listing, or a procedure. A procedure that no
+ *  longer exists (an operator entry deleted) reads like a removed listing. */
+async function soggettoThread(
+  db: Firestore,
+  procedure: ProcedureService | undefined,
+  listingId: string,
+): Promise<Soggetto> {
+  const proceduraId = proceduraDaSoggetto(listingId);
+  if (proceduraId === null) {
+    return {
+      listing: toListingSummary(await listingsRepo.getById(db, listingId)),
+      procedura: null,
+    };
+  }
+  const riga = procedure ? (await procedure.vista()).perId.get(proceduraId) : undefined;
+  return {
+    listing: toListingSummary(null),
+    procedura: riga
+      ? {
+          id: riga.id,
+          nome: riga.nome,
+          tipo: riga.tipo,
+          tribunale: riga.tribunale,
+          numero: riga.numero,
+          anno: riga.anno,
+        }
+      : null,
+  };
+}
+
 async function toThreadView(
   db: Firestore,
+  procedure: ProcedureService | undefined,
   listingId: string,
   thread: ChatThread,
   usernames: Map<string, string>,
 ): Promise<ThreadView> {
-  const listing = await listingsRepo.getById(db, listingId);
   return {
     listing_id: listingId,
     participants: thread.participant_ids.map((id) => ({ id, username: usernames.get(id) ?? id })),
     closed: thread.closed,
     message_count: thread.message_count,
-    listing: toListingSummary(listing),
+    ...(await soggettoThread(db, procedure, listingId)),
   };
 }
 
@@ -110,18 +157,31 @@ async function toMessageView(
 }
 
 export function registerChatModule(app: FastifyInstance, deps: ChatModuleDeps): void {
-  const { db, messageMaxChars } = deps;
+  const { db, messageMaxChars, procedure, visteStati } = deps;
   const adminOnly = { config: { auth: { role: 'admin' as const } } };
+
+  async function vedeProcedure(user: UserPublic): Promise<boolean> {
+    return hasVista(user, 'procedure', (await visteStati?.stati()) ?? {});
+  }
+
+  /** The procedure view's gate, applied to its threads. Listing threads pass. */
+  async function guardia(user: UserPublic, listingId: string): Promise<void> {
+    if (proceduraDaSoggetto(listingId) === null) return;
+    if (!(await vedeProcedure(user))) throw new ApiError(403, 'errors.auth.forbidden');
+  }
 
   app.get('/chats', async (req) => {
     const userId = req.user!.id;
-    const [threads, usernames] = await Promise.all([
+    const [tutti, usernames, procedureVisibili] = await Promise.all([
       chatRepo.listMyThreadsWithUnread(db, userId),
       usernameMap(db),
+      vedeProcedure(req.user!),
     ]);
+    const threads = procedureVisibili
+      ? tutti
+      : tutti.filter((t) => proceduraDaSoggetto(t.listing_id) === null);
     const items: ThreadListItem[] = await Promise.all(
       threads.map(async (thread): Promise<ThreadListItem> => {
-        const listing = await listingsRepo.getById(db, thread.listing_id);
         return {
           listing_id: thread.listing_id,
           unread: thread.unread,
@@ -132,7 +192,7 @@ export function registerChatModule(app: FastifyInstance, deps: ChatModuleDeps): 
             id,
             username: usernames.get(id) ?? id,
           })),
-          listing: toListingSummary(listing),
+          ...(await soggettoThread(db, procedure, thread.listing_id)),
         };
       }),
     );
@@ -157,6 +217,17 @@ export function registerChatModule(app: FastifyInstance, deps: ChatModuleDeps): 
     async (req) => {
       const { listingId } = req.params;
       const userId = req.user!.id;
+      await guardia(req.user!, listingId);
+      const proceduraId = proceduraDaSoggetto(listingId);
+      if (
+        proceduraId !== null &&
+        procedure &&
+        !(await procedure.vista()).perId.has(proceduraId) &&
+        !(await chatRepo.getThread(db, listingId))
+      ) {
+        // Opening creates the thread: never for a procedure that is not listed.
+        throw new ApiError(404, 'errors.common.notFound');
+      }
       const [{ thread, messages, wasCreated }, usernames] = await Promise.all([
         chatRepo.openOrPollThread(db, listingId, userId),
         usernameMap(db),
@@ -179,7 +250,7 @@ export function registerChatModule(app: FastifyInstance, deps: ChatModuleDeps): 
 
       const views = await Promise.all(visibleMessages.map((m) => toMessageView(db, m, usernames)));
       return ThreadResponseSchema.parse({
-        thread: await toThreadView(db, listingId, thread, usernames),
+        thread: await toThreadView(db, procedure, listingId, thread, usernames),
         messages: views,
       });
     },
@@ -188,6 +259,7 @@ export function registerChatModule(app: FastifyInstance, deps: ChatModuleDeps): 
   app.post<{ Params: { listingId: string } }>('/chats/:listingId/messages', async (req) => {
     const { listingId } = req.params;
     const userId = req.user!.id;
+    await guardia(req.user!, listingId);
     const body = SendMessageRequestSchema.parse(req.body);
 
     const sanitizedBody = body.body ? sanitizeRichText(body.body) : null;
@@ -219,13 +291,14 @@ export function registerChatModule(app: FastifyInstance, deps: ChatModuleDeps): 
 
   app.post<{ Params: { listingId: string } }>('/chats/:listingId/participants', async (req) => {
     const { listingId } = req.params;
+    await guardia(req.user!, listingId);
     const body = AddParticipantRequestSchema.parse(req.body);
     const [thread, usernames] = await Promise.all([
       chatRepo.addParticipant(db, listingId, body.user_id),
       usernameMap(db),
     ]);
     return ThreadOnlyResponseSchema.parse({
-      thread: await toThreadView(db, listingId, thread, usernames),
+      thread: await toThreadView(db, procedure, listingId, thread, usernames),
     });
   });
 
@@ -233,6 +306,7 @@ export function registerChatModule(app: FastifyInstance, deps: ChatModuleDeps): 
     '/chats/:listingId/participant-candidates',
     async (req) => {
       const { listingId } = req.params;
+      await guardia(req.user!, listingId);
       const thread = await chatRepo.getThread(db, listingId);
       const currentParticipants = new Set(thread?.participant_ids ?? []);
       const allUsers = await usersRepo.listAll(db);
@@ -256,7 +330,7 @@ export function registerChatModule(app: FastifyInstance, deps: ChatModuleDeps): 
       actor_id: userId,
     });
     return ThreadOnlyResponseSchema.parse({
-      thread: await toThreadView(db, listingId, thread, usernames),
+      thread: await toThreadView(db, procedure, listingId, thread, usernames),
     });
   });
 
@@ -276,7 +350,7 @@ export function registerChatModule(app: FastifyInstance, deps: ChatModuleDeps): 
         actor_id: userId,
       });
       return ThreadOnlyResponseSchema.parse({
-        thread: await toThreadView(db, listingId, thread, usernames),
+        thread: await toThreadView(db, procedure, listingId, thread, usernames),
       });
     },
   );

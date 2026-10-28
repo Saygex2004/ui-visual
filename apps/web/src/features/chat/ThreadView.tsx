@@ -10,11 +10,13 @@
 // through ratings/ and lib/, not deep imports between features".
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from '@tanstack/react-router';
 import { Lock, LockOpen } from 'lucide-react';
 import { useMe } from '../auth/hooks.js';
 import {
   formatCurrency,
   formatComuneProvincia,
+  formatNumeroAnno,
   formatText,
 } from '../dashboard/DataTable/formatting.js';
 import { useThread, useCloseThread, useReopenThread } from './hooks.js';
@@ -60,9 +62,15 @@ export function ThreadView({ listingId, embedded = false }: ThreadViewProps) {
           // or the page has none at all (found by Phase 11's axe pass,
           // e2e/accessibility.spec.ts's page-has-heading-one check).
           <h1 className="chat-thread-title">
-            {formatText(thread.listing.tipo_bene)}
-            {' — '}
-            {formatText(thread.listing.tribunale)}
+            {thread.procedura ? (
+              thread.procedura.nome
+            ) : (
+              <>
+                {formatText(thread.listing.tipo_bene)}
+                {' — '}
+                {formatText(thread.listing.tribunale)}
+              </>
+            )}
           </h1>
         )}
         {isAdmin ? (
@@ -92,7 +100,24 @@ export function ThreadView({ listingId, embedded = false }: ThreadViewProps) {
         ) : null}
       </div>
 
-      {thread.listing.listing_available ? (
+      {thread.procedura ? (
+        // A procedure's thread: its own drawer already frames it when
+        // embedded; standalone, it needs a way back to the procedure.
+        embedded ? null : (
+          <div className="chat-thread-listing-facts">
+            <span>
+              {t(`procedure:tipo.${thread.procedura.tipo}`)}
+              {' · '}
+              {formatNumeroAnno(thread.procedura.numero, thread.procedura.anno)}
+              {' · '}
+              {formatText(thread.procedura.tribunale)}
+            </span>
+            <Link to="/procedure" search={{ procedura: thread.procedura.id, pannello: 'dettagli' }}>
+              {t('procedura.apri')}
+            </Link>
+          </div>
+        )
+      ) : thread.listing.listing_available ? (
         <div className="chat-thread-listing-facts">
           <span>{formatComuneProvincia(thread.listing.comune, thread.listing.provincia)}</span>
           <span>

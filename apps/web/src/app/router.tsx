@@ -24,6 +24,8 @@ import { CartaFirmatariScreen } from '../features/admin/CartaFirmatariScreen.js'
 import { CartaAziendeScreen } from '../features/admin/CartaAziendeScreen.js';
 import { PraticheScreen } from '../features/pratiche/PraticheScreen.js';
 import { praticheSearchSchema } from '../features/pratiche/praticheUrlState.js';
+import { ProcedureScreen } from '../features/procedure/ProcedureScreen.js';
+import { procedureSearchSchema } from '../features/procedure/urlState.js';
 // Loaded on demand, not with the app: the letterhead view pulls in the Word
 // generation library, and that is dead weight in the first download for
 // everyone who does not hold the `carta` view — which, by design, is most
@@ -178,6 +180,16 @@ const praticheRoute = createRoute({
   component: PraticheScreen,
 });
 
+// Procedure concorsuali: the scheda is a search param, not a child route, so
+// it opens over the table without remounting it (filters and scroll stay).
+const procedureRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/procedure',
+  validateSearch: procedureSearchSchema,
+  beforeLoad: requireVista('procedure'),
+  component: ProcedureScreen,
+});
+
 const cartaRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/carta',
@@ -268,6 +280,7 @@ const routeTree = rootRoute.addChildren([
     areaRoute.addChildren([listingRoute]),
     adminRoute,
     praticheRoute,
+    procedureRoute,
     cartaRoute,
     adminCategoriesRoute,
     adminCartaRoute,

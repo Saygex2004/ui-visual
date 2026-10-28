@@ -1,6 +1,7 @@
 // API — chat bodies (API_CONTRACT.md §5) and attachments (§6).
 import { z } from 'zod';
 import { RichTextNodeSchema } from '../partB/chat.js';
+import { TipoProceduraSchema } from '../partB/procedure.js';
 
 export const AttachmentDescriptorSchema = z.object({
   id: z.string(),
@@ -45,12 +46,25 @@ export const ListingSummarySchema = z.object({
   link: z.string().nullable(),
 });
 
+/** What a thread is about when it belongs to a procedure (`proc-<id>`)
+ *  instead of a listing — then `listing.listing_available` is false and this
+ *  is set. Null for every listing thread. */
+export const ProceduraSummarySchema = z.object({
+  id: z.string(),
+  nome: z.string(),
+  tipo: TipoProceduraSchema,
+  tribunale: z.string().nullable(),
+  numero: z.string().nullable(),
+  anno: z.string().nullable(),
+});
+
 export const ThreadViewSchema = z.object({
   listing_id: z.string(),
   participants: z.array(UserRefSchema),
   closed: z.boolean(),
   message_count: z.number().int(),
   listing: ListingSummarySchema,
+  procedura: ProceduraSummarySchema.nullable().default(null),
 });
 
 export const ThreadListItemSchema = z.object({
@@ -61,6 +75,7 @@ export const ThreadListItemSchema = z.object({
   preview: z.object({ author_id: z.string(), excerpt: z.string() }).nullable(),
   participants: z.array(UserRefSchema),
   listing: ListingSummarySchema,
+  procedura: ProceduraSummarySchema.nullable().default(null),
 });
 
 export const ThreadsListResponseSchema = z.object({ threads: z.array(ThreadListItemSchema) });
@@ -102,6 +117,7 @@ export const SignedUrlResponseSchema = z.object({
 export type AttachmentDescriptor = z.infer<typeof AttachmentDescriptorSchema>;
 export type UserRef = z.infer<typeof UserRefSchema>;
 export type ListingSummary = z.infer<typeof ListingSummarySchema>;
+export type ProceduraSummary = z.infer<typeof ProceduraSummarySchema>;
 export type ChatMessageView = z.infer<typeof ChatMessageViewSchema>;
 export type ThreadView = z.infer<typeof ThreadViewSchema>;
 export type ThreadListItem = z.infer<typeof ThreadListItemSchema>;

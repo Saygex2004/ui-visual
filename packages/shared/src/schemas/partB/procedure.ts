@@ -1,0 +1,134 @@
+// Part B — the "Procedure concorsuali" view's own data (DATA_MODEL.md §19).
+//
+// Two collections, because the view mixes two kinds of procedure and the
+// application may write only one of them:
+//   - `procedure_operatore`: procedures an operator entered by hand (today the
+//     only source of concordati). App-owned, created and edited here.
+//   - `procedure_schede`: the operator's questionnaire and verdict, for ANY
+//     procedure — a Fallco one or an operator one. Fallco procedures live in
+//     the Part A collection `procedure_concorsuali`, which the application
+//     never writes (DATA_MODEL.md §1), so what operators say about them has to
+//     live beside it, keyed by the same procedure id.
+import { z } from 'zod';
+import { instant } from '../common.js';
+import {
+  STATI_RELAZIONE,
+  TIPI_PROCEDURA,
+  VALUTAZIONI_PROCEDURA,
+  RISPOSTE_ASSET_INTERESSANTI,
+  RISPOSTE_CREDITI_INTERESSANTI,
+  RISPOSTE_SI_NO,
+} from '../../constants/procedure.js';
+
+export const TipoProceduraSchema = z.enum(TIPI_PROCEDURA);
+export const ValutazioneProceduraSchema = z.enum(VALUTAZIONI_PROCEDURA);
+export const StatoRelazioneSchema = z.enum(STATI_RELAZIONE);
+
+const testoObbligatorio = (max: number) => z.string().trim().min(1).max(max);
+
+/** Trimmed and upper-cased; blank becomes null. Not checked digit by digit: a
+ *  procedure may concern a company (11 digits) or a sole trader (16
+ *  characters), and an operator copying a code by hand must not be blocked by
+ *  a checksum the source itself does not guarantee. */
+const codiceFiscale = z
+  .string()
+  .trim()
+  .max(16)
+  .transform((v) => (v === '' ? null : v.toUpperCase()))
+  .nullable();
+
+// ---- procedure_operatore ----
+
+const CampiProceduraOperatore = z.object({
+  tipo: TipoProceduraSchema,
+  tribunale: testoObbligatorio(120),
+  /** As written on the register, e.g. "401" or "29-1". A string: leading
+   *  zeros and composite numbers are meaningful. */
+  numero: testoObbligatorio(20),
+  anno: z
+    .string()
+    .trim()
+    .regex(/^\d{4}$/),
+  nome: testoObbligatorio(300),
+  codice_fiscale: codiceFiscale,
+});
+
+export const ProceduraOperatoreInputSchema = CampiProceduraOperatore.extend({
+  codice_fiscale: codiceFiscale.default(null),
+});
+export const ProceduraOperatorePatchSchema = CampiProceduraOperatore.partial();
+
+export const ProceduraOperatoreSchema = ProceduraOperatoreInputSchema.extend({
+  id: z.string(),
+  created_at: instant,
+  created_by: z.string(),
+  updated_at: instant.nullable().default(null),
+  updated_by: z.string().nullable().default(null),
+});
+
+export type ProceduraOperatoreInput = z.infer<typeof ProceduraOperatoreInputSchema>;
+export type ProceduraOperatorePatch = z.infer<typeof ProceduraOperatorePatchSchema>;
+export type ProceduraOperatore = z.infer<typeof ProceduraOperatoreSchema>;
+
+// ---- procedure_schede ----
+
+/** An amount in cents: never negative, never fractional. Null = not answered,
+ *  which is different from a declared zero. */
+const importo = z.number().int().nonnegative().max(1e15).nullable();
+
+/** Every field, WITHOUT defaults: the patch schema is built from this, and a
+ *  default inside a patch schema silently turns "not sent" into "erase it"
+ *  (the pratiche bug, schemas/partB/pratiche.ts). */
+const CampiScheda = z.object({
+  valutazione: ValutazioneProceduraSchema.nullable(),
+  relazione: StatoRelazioneSchema.nullable(),
+  crediti_partecipazioni_interessanti: z.enum(RISPOSTE_CREDITI_INTERESSANTI).nullable(),
+  giudizi_in_corso: z.enum(RISPOSTE_SI_NO).nullable(),
+  asset_interessanti: z.enum(RISPOSTE_ASSET_INTERESSANTI).nullable(),
+  credito_privilegiato_cent: importo,
+  credito_ipotecario_cent: importo,
+  credito_prededuzione_cent: importo,
+  credito_chirografario_cent: importo,
+  cassa_cent: importo,
+  attivo_min_cent: importo,
+  attivo_max_cent: importo,
+  /** Null = not answered yet; false = no work done; true = someone did. */
+  attivita_svolta: z.boolean().nullable(),
+  /** Account ids of the operators who evaluated it — ids, not names, so a
+   *  renamed account stays attached. Meaningful only with `attivita_svolta`. */
+  valutato_da: z.array(z.string().trim().min(1)).max(20),
+});
+
+export const SchedaProceduraPatchSchema = CampiScheda.partial();
+
+export const SchedaProceduraSchema = CampiScheda.extend({
+  procedura_id: z.string(),
+  updated_at: instant.nullable(),
+  updated_by: z.string().nullable(),
+});
+
+export type SchedaProceduraPatch = z.infer<typeof SchedaProceduraPatchSchema>;
+export type SchedaProcedura = z.infer<typeof SchedaProceduraSchema>;
+
+/** The questionnaire of a procedure nobody has touched yet. */
+export function schedaVuota(proceduraId: string): SchedaProcedura {
+  return {
+    procedura_id: proceduraId,
+    valutazione: null,
+    relazione: null,
+    crediti_partecipazioni_interessanti: null,
+    giudizi_in_corso: null,
+    asset_interessanti: null,
+    credito_privilegiato_cent: null,
+    credito_ipotecario_cent: null,
+    credito_prededuzione_cent: null,
+    credito_chirografario_cent: null,
+    cassa_cent: null,
+    attivo_min_cent: null,
+    attivo_max_cent: null,
+    attivita_svolta: null,
+    valutato_da: [],
+    updated_at: null,
+    updated_by: null,
+  };
+}

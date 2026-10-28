@@ -6,7 +6,15 @@
 // "coming soon" placeholders); the grid is ready for future cards.
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
-import { ArrowRight, Building2, Coins, FileBox, FileSignature, Wrench } from 'lucide-react';
+import {
+  ArrowRight,
+  Building2,
+  Coins,
+  FileBox,
+  FileSignature,
+  Landmark,
+  Wrench,
+} from 'lucide-react';
 import { hasVista, inLavorazionePer, statoVista, type AreaSlug, type Vista } from '@pvp/shared';
 import { Badge } from '../../components/Badge.js';
 import { useMe } from '../auth/hooks.js';
@@ -48,6 +56,7 @@ export function LandingScreen() {
   const stati = me?.viste_stati;
   const vedePratiche = hasVista(conto, 'pratiche', stati);
   const vedeCarta = hasVista(conto, 'carta', stati);
+  const vedeProcedure = hasVista(conto, 'procedure', stati);
   // Views this account holds but cannot open right now because they are
   // closed for work. Shown, greyed, with a word about why: a card that simply
   // vanished would read as a permission taken away.
@@ -154,6 +163,25 @@ export function LandingScreen() {
             </span>
           </Link>
         ) : null}
+        {vedeProcedure ? (
+          <Link to="/procedure" className="landing-option">
+            <span className="landing-option-top">
+              <span className="landing-option-icon landing-option-icon-procedure">
+                <Landmark aria-hidden="true" size={22} />
+              </span>
+              <Badge variant={badge('procedure').variante}>{badge('procedure').etichetta}</Badge>
+            </span>
+            <span className="landing-option-title">{t('landing.procedureTitle')}</span>
+            <span className="landing-option-description">{t('landing.procedureDescription')}</span>
+            <span className="landing-option-footer">
+              <span className="landing-option-stat" />
+              <span className="landing-option-cta">
+                {t('landing.openCta')}
+                <ArrowRight aria-hidden="true" size={14} />
+              </span>
+            </span>
+          </Link>
+        ) : null}
         {vedeCarta ? (
           <Link to="/carta" className="landing-option">
             <span className="landing-option-top">
@@ -173,18 +201,20 @@ export function LandingScreen() {
             </span>
           </Link>
         ) : null}
-        {(['immobili', 'crediti', 'pratiche', 'carta'] as const).filter(lavori).map((v) => (
-          <div key={v} className="landing-option landing-option-lavori" aria-disabled="true">
-            <span className="landing-option-top">
-              <span className={`landing-option-icon landing-option-icon-${v}`}>
-                <Wrench aria-hidden="true" size={22} />
+        {(['immobili', 'crediti', 'pratiche', 'procedure', 'carta'] as const)
+          .filter(lavori)
+          .map((v) => (
+            <div key={v} className="landing-option landing-option-lavori" aria-disabled="true">
+              <span className="landing-option-top">
+                <span className={`landing-option-icon landing-option-icon-${v}`}>
+                  <Wrench aria-hidden="true" size={22} />
+                </span>
+                <Badge variant="warning">{t('landing.lavoriBadge')}</Badge>
               </span>
-              <Badge variant="warning">{t('landing.lavoriBadge')}</Badge>
-            </span>
-            <span className="landing-option-title">{t(`landing.nomeVista.${v}`)}</span>
-            <span className="landing-option-description">{t('landing.lavoriDescrizione')}</span>
-          </div>
-        ))}
+              <span className="landing-option-title">{t(`landing.nomeVista.${v}`)}</span>
+              <span className="landing-option-description">{t('landing.lavoriDescrizione')}</span>
+            </div>
+          ))}
       </div>
     </div>
   );

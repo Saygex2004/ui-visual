@@ -16,13 +16,16 @@
     "adminBadge": "Solo admin",
     "cartaTitle": "Carta intestata",
     "cartaDescription": "Lettere, proposte e accettazioni sulla carta intestata del gruppo.",
+    "procedureTitle": "Procedure concorsuali",
+    "procedureDescription": "Fallimenti, liquidazioni e concordati: valutazione, questionario e lotti in vendita.",
     "lavoriBadge": "In lavorazione",
     "lavoriDescrizione": "Temporaneamente non disponibile: ci stiamo lavorando. Riprova più tardi.",
     "nomeVista": {
       "immobili": "Cluster Immobiliari",
       "crediti": "Cluster Crediti",
       "pratiche": "Pratiche cartacee",
-      "carta": "Carta intestata"
+      "carta": "Carta intestata",
+      "procedure": "Procedure concorsuali"
     }
   },
   "area": {

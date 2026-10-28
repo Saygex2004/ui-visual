@@ -1,0 +1,127 @@
+// The procedure view, built once and reused until something it depends on
+// changes. Shared by the procedure routes and the chat module (which names a
+// procedure in a thread header), so both read the same memo.
+//
+// What it depends on: the listings snapshot of both areas (lots on sale and
+// archived), the Fallco procedures the cache already holds, and two small
+// app-owned collections. The first two change when the cache rebuilds — its
+// version stamp; the last two only through this module's own writes — a
+// counter. With one server instance (DEPLOYMENT.md) that is the whole truth.
+import type { Firestore } from 'firebase-admin/firestore';
+import {
+  areaSlugForScope,
+  costruisciVistaProcedure,
+  idProceduraOperatore,
+  SCOPES,
+  type LottoSorgente,
+  type ListingRow,
+  type VistaProcedure,
+  type RigaProcedura,
+} from '@pvp/shared';
+import type { SnapshotCache } from '../../cache/index.js';
+import { procedureOperatoreRepo, procedureSchedeRepo } from '../../repositories/index.js';
+
+export interface VistaIndicizzata extends VistaProcedure {
+  perId: Map<string, RigaProcedura>;
+}
+
+function lottoDaRiga(
+  row: ListingRow,
+  area: LottoSorgente['area'],
+  dove: Pick<LottoSorgente, 'cluster' | 'bucket'>,
+): LottoSorgente {
+  return {
+    id: row.id,
+    area,
+    archiviato: dove.cluster === 'archivio',
+    ...dove,
+    tribunale: row.tribunale,
+    numero: row.numero,
+    anno: row.anno,
+    tipo_procedura: row.tipo_procedura,
+    tipo_bene: row.tipo_bene,
+    comune: row.comune,
+    provincia: row.provincia,
+    valore_richiesto: row.valore_richiesto,
+    data_vendita: row.data_vendita,
+  };
+}
+
+/** Every lot the dashboard shows, active (in a cluster) and archived. */
+export function lottiDalCache(cache: SnapshotCache): LottoSorgente[] {
+  const visti = new Set<string>();
+  const out: LottoSorgente[] = [];
+  const add = (l: LottoSorgente) => {
+    if (visti.has(l.id)) return;
+    visti.add(l.id);
+    out.push(l);
+  };
+  for (const scope of SCOPES) {
+    const snapshot = cache.get(scope);
+    if (!snapshot) continue;
+    const area = areaSlugForScope(scope);
+    for (const c of snapshot.clusters) {
+      for (const bucket of ['principali', 'fallimenti'] as const) {
+        for (const row of c.buckets[bucket]) {
+          add(lottoDaRiga(row, area, { cluster: c.number, bucket }));
+        }
+      }
+    }
+    for (const row of snapshot.archive) {
+      add(lottoDaRiga(row, area, { cluster: 'archivio', bucket: 'principali' }));
+    }
+  }
+  return out;
+}
+
+export class ProcedureService {
+  private memo: { stamp: string; vista: VistaIndicizzata } | null = null;
+  private inCorso: { stamp: string; promise: Promise<VistaIndicizzata> } | null = null;
+  private scritture = 0;
+
+  constructor(
+    private readonly db: Firestore,
+    private readonly cache: SnapshotCache,
+  ) {}
+
+  /** Called after every write of this module. */
+  invalida(): void {
+    this.scritture += 1;
+  }
+
+  private stamp(): string {
+    return `${this.cache.versionStamp()}#${this.scritture}`;
+  }
+
+  async vista(): Promise<VistaIndicizzata> {
+    // Taken BEFORE reading: a write landing mid-build bumps the counter, so
+    // the result is stored under the old stamp and the next call rebuilds.
+    const stamp = this.stamp();
+    if (this.memo?.stamp === stamp) return this.memo.vista;
+    if (this.inCorso?.stamp === stamp) return this.inCorso.promise;
+    const promise = this.costruisci().then((vista) => {
+      this.memo = { stamp, vista };
+      return vista;
+    });
+    this.inCorso = { stamp, promise };
+    try {
+      return await promise;
+    } finally {
+      if (this.inCorso?.promise === promise) this.inCorso = null;
+    }
+  }
+
+  private async costruisci(): Promise<VistaIndicizzata> {
+    const [operatore, schede] = await Promise.all([
+      procedureOperatoreRepo.listAll(this.db),
+      procedureSchedeRepo.listAll(this.db),
+    ]);
+    const vista = costruisciVistaProcedure({
+      fallco: this.cache.proceduraDocs(),
+      operatore: operatore.map((p) => ({ ...p, id: idProceduraOperatore(p.id) })),
+      schede,
+      lotti: lottiDalCache(this.cache),
+    });
+    return { ...vista, perId: new Map(vista.righe.map((r) => [r.id, r])) };
+  }
+}

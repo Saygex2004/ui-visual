@@ -70,6 +70,8 @@ Ratings are last-write-wins by design (UI §5 — the rating is collective); no 
 | `POST /chats/:listingId/participants` | `{ user_id }` → `{ thread }` | Adds a colleague; their counter gains the whole conversation as unread (UI §6.2). Closed thread → `409`. |
 | `POST /chats/:listingId/close` · `/reopen` | — → `{ thread }` | Admin only; close requires the confirmed flag from the UI dialog; records activity. |
 
+A `:listingId` of the form `proc-<procedure id>` is a procedure's thread (§12): every route above refuses it with `403` unless the caller holds the `procedure` view, `GET /chats` leaves such threads out for an account without it, and opening one for a procedure that is not listed → `404`. Its `thread.listing.listing_available` is false and `thread.procedura` names it (`{ id, nome, tipo, tribunale, numero, anno }`); `procedura` is null on every listing thread.
+
 ## 6. Attachments (`/api/attachments`)
 
 | Method & path | Body → Response | Semantics |
@@ -134,3 +136,17 @@ Cadences are constants in `packages/shared` (`CONFIGURATION.md` §6) — tuned i
 | `POST /bacheca/:tipo` | `{ titolo, testo, versione? }` → `201 { voce }` | Admin-only. `testo` is sanitized server-side (`SPECIFICATIONS.md` §11); empty title or over-long text → `400 errors.common.validation`. Logged as `bacheca_changed`. |
 | `PUT /bacheca/:tipo/:id` | `{ titolo, testo, versione? }` → `{ voce }` | Admin-only. Replaces the fields (a blank or missing `versione` clears it), stamps `updated_at`/`updated_by`. |
 | `DELETE /bacheca/:tipo/:id` | — → `204` | Admin-only. |
+
+## 12. Procedure concorsuali (`/api/procedure`, added 2026-10)
+
+Every route requires the `procedure` view (`403` otherwise); every account holding it may do everything below. A procedure id is `fc-<Fallco id>` or `op-<generated id>` (`DATA_MODEL.md` §19).
+
+| Method & path | Body → Response | Semantics |
+|---|---|---|
+| `GET /procedure` | → `{ procedure, utenti }` | All listed procedures as table rows (`id, fonte, tipo, bucket, numero, anno, tribunale, nome, codice_fiscale, valutazione, relazione, lotti_attivi, lotti_passati`), newest year first; `utenti` = active accounts `{ id, username }`, for "chi ha valutato". |
+| `GET /procedure/:id` | → `{ dettaglio }` | `{ procedura, scheda, fallco, operatore, lotti_attivi, lotti_passati, utenti }`. `fallco` = the debtor facts (§3's `procedura_concorsuale` shape) for a Fallco procedure, else null; `operatore` = the hand-entered record, else null; the two lot lists are "Vende qualcosa?" (on sale, soonest first) and "Vendeva qualcosa?" (archived, latest first), each lot `{ id, area, cluster, bucket, tipo_bene, comune, provincia, valore_richiesto, data_vendita }`. Unknown id → `404`. |
+| `POST /procedure` | `{ tipo, tribunale, numero, anno, nome, codice_fiscale? }` → `201 { dettaglio }` | Enters a procedure by hand. Invalid → `400 errors.common.validation`; already listed (same court, number, year and kind) → `409 errors.procedure.duplicata` with `details.id` of the existing one. Records `procedura_creata`. |
+| `PATCH /procedure/:id` | any subset of the above → `{ dettaglio }` | Hand-entered only; a Fallco id → `400 errors.procedure.soloOperatore`. Same `409`. Records `procedura_modificata` with the changed fields. |
+| `DELETE /procedure/:id` | — → `204` | Hand-entered only. Deletes the record and its questionnaire. |
+| `PATCH /procedure/:id/scheda` | any subset of the questionnaire → `{ dettaglio }` | Both kinds. Fields not sent are untouched. `valutato_da` must name active accounts (`400`), is de-duplicated, and is cleared whenever `attivita_svolta` is not true; `attivo_min_cent > attivo_max_cent` → `400 errors.procedure.attivoMinMax`. Records `procedura_valutata` (`da`, `a`) when the verdict changes and `procedura_scheda_aggiornata` (`campi`) for anything else. |
+| `GET /procedure/:id/activity` | → `{ events }` | The procedure's history, same shape as §3's listing timeline. |

@@ -64,5 +64,8 @@
     "attachmentOnlyPreview": "Allegato",
     "removedListing": "Rimosso dall'archivio",
     "open": "Apri"
+  },
+  "procedura": {
+    "apri": "Apri la procedura"
   }
 }

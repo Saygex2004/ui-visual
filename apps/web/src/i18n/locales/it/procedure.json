@@ -1,0 +1,190 @@
+{
+  "title": "Procedure concorsuali",
+  "subtitle": "Fallimenti, liquidazioni giudiziali e concordati: quelli trovati su Fallco e quelli inseriti a mano.",
+  "backControl": "← Torna alla scelta",
+  "tableCaption": "Elenco delle procedure concorsuali",
+  "bucket": {
+    "principali": "Procedure principali",
+    "fallimenti": "Fallimenti"
+  },
+  "columns": {
+    "numeroAnno": "N° / Anno",
+    "tribunale": "Tribunale",
+    "valutazione": "Valutazione",
+    "tipo": "Tipo di procedura",
+    "relazione": "Relazione",
+    "nome": "Nome procedura",
+    "codiceFiscale": "Codice fiscale",
+    "fonte": "Fonte",
+    "azioni": "Azioni"
+  },
+  "tipo": {
+    "liquidazione_giudiziale": "Liquidazione giudiziale",
+    "concordato": "Concordato",
+    "fallimento": "Fallimento"
+  },
+  "fonte": {
+    "fallco": "Fallco",
+    "operatore": "Inserito da operatore"
+  },
+  "valutazione": {
+    "label": "Valutazione",
+    "nessuna": "Non valutata",
+    "clear": "Rimuovi valutazione",
+    "value": {
+      "impossibile": "Impossibile da fare",
+      "ottimo_affare": "Ottimo affare",
+      "da_monitorare": "Da monitorare",
+      "in_chiusura": "In fase di chiusura",
+      "da_evitare": "Da evitare"
+    }
+  },
+  "relazione": {
+    "label": "Presenza della relazione",
+    "nessuna": "Non indicata",
+    "value": {
+      "si_aggiornata": "Sì, aggiornata",
+      "si_non_aggiornata": "Sì, non aggiornata",
+      "no": "No"
+    }
+  },
+  "filters": {
+    "searchLabel": "Cerca",
+    "searchPlaceholder": "Nome, codice fiscale, numero…",
+    "tribunaleLabel": "Filtra per tribunale",
+    "allTribunali": "Tutti i tribunali",
+    "valutazioneLabel": "Filtra per valutazione",
+    "allValutazioni": "Tutte le valutazioni",
+    "tipoLabel": "Filtra per tipo",
+    "allTipi": "Tutti i tipi",
+    "relazioneLabel": "Filtra per relazione",
+    "allRelazioni": "Tutte",
+    "fonteLabel": "Filtra per fonte",
+    "allFonti": "Tutte le fonti",
+    "reset": "Azzera filtri",
+    "count": "{{visible}} di {{total}}"
+  },
+  "table": {
+    "open": "Apri scheda",
+    "moreActions": "Altre azioni",
+    "chat": "Apri chat",
+    "history": "Storico",
+    "empty": "Nessuna procedura in questa sezione.",
+    "noMatches": "Nessuna procedura corrisponde ai filtri."
+  },
+  "states": {
+    "loading": "Caricamento…",
+    "loadError": "Non è stato possibile caricare le procedure."
+  },
+  "actions": {
+    "new": "Nuova procedura",
+    "edit": "Modifica",
+    "delete": "Elimina",
+    "save": "Salva",
+    "saving": "Salvataggio…",
+    "cancel": "Annulla",
+    "create": "Crea procedura"
+  },
+  "form": {
+    "tipo": "Tipo di procedura",
+    "tribunale": "Tribunale",
+    "tribunalePlaceholder": "Es. Milano",
+    "numero": "Numero",
+    "anno": "Anno",
+    "nome": "Nome procedura",
+    "codiceFiscale": "Codice fiscale / P. IVA",
+    "codiceFiscaleHint": "Facoltativo",
+    "required": "Campo obbligatorio",
+    "annoInvalid": "Indica l'anno con quattro cifre"
+  },
+  "drawer": {
+    "close": "Chiudi",
+    "loading": "Caricamento…",
+    "loadError": "Non è stato possibile caricare la procedura.",
+    "tabs": {
+      "dettagli": "Dettagli",
+      "storico": "Storico",
+      "chat": "Chat"
+    },
+    "deleteTitle": "Eliminare questa procedura?",
+    "deleteBody": "Verranno eliminati la procedura e il suo questionario. Storico e chat restano consultabili.",
+    "deleteConfirm": "Elimina",
+    "editTitle": "Modifica procedura",
+    "saveError": "Non è stato possibile salvare.",
+    "deleteError": "Non è stato possibile eliminare la procedura."
+  },
+  "dati": {
+    "title": "Dati della procedura",
+    "fonte": "Fonte",
+    "tipo": "Tipo",
+    "numeroAnno": "N° / Anno",
+    "tribunale": "Tribunale",
+    "codiceFiscale": "Codice fiscale",
+    "inseritaDa": "Inserita da",
+    "fallcoTitle": "Da Fallco"
+  },
+  "lotti": {
+    "vende": "Vende qualcosa?",
+    "vendeva": "Vendeva qualcosa?",
+    "si_one": "Sì, {{count}} lotto",
+    "si_other": "Sì, {{count}} lotti",
+    "no": "No",
+    "dataVendita": "vendita {{date}}",
+    "archivio": "archivio"
+  },
+  "questionario": {
+    "title": "Questionario",
+    "creditiInteressanti": "Crediti / partecipazioni interessanti?",
+    "giudiziInCorso": "Giudizi in corso?",
+    "assetInteressanti": "Asset interessanti?",
+    "creditoPrivilegiato": "Credito privilegiato",
+    "creditoIpotecario": "Credito ipotecario",
+    "creditoPrededuzione": "Credito in prededuzione",
+    "creditoChirografario": "Credito chirografario",
+    "cassa": "Cassa",
+    "attivoTitle": "Attivo da realizzare",
+    "attivoMin": "Minimo",
+    "attivoMax": "Massimo",
+    "attivitaSvolta": "Attività svolta?",
+    "valutatoDa": "Chi ha valutato?",
+    "nessunoSelezionato": "Seleziona almeno un operatore.",
+    "nonRisposto": "—",
+    "importoPlaceholder": "—",
+    "importoInvalid": "Importo non valido",
+    "attivoMinMax": "Il minimo non può superare il massimo",
+    "salvato": "Questionario salvato",
+    "modificheNonSalvate": "Modifiche non salvate",
+    "risposte": {
+      "si": "Sì",
+      "no": "No",
+      "probabile_futuro": "Probabile in futuro",
+      "si_soci": "Sì, dei soci"
+    }
+  },
+  "campi": {
+    "valutazione": "valutazione",
+    "relazione": "relazione",
+    "crediti_partecipazioni_interessanti": "crediti/partecipazioni interessanti",
+    "giudizi_in_corso": "giudizi in corso",
+    "asset_interessanti": "asset interessanti",
+    "credito_privilegiato_cent": "credito privilegiato",
+    "credito_ipotecario_cent": "credito ipotecario",
+    "credito_prededuzione_cent": "credito in prededuzione",
+    "credito_chirografario_cent": "credito chirografario",
+    "cassa_cent": "cassa",
+    "attivo_min_cent": "attivo minimo",
+    "attivo_max_cent": "attivo massimo",
+    "attivita_svolta": "attività svolta",
+    "valutato_da": "chi ha valutato",
+    "tipo": "tipo",
+    "tribunale": "tribunale",
+    "numero": "numero",
+    "anno": "anno",
+    "nome": "nome",
+    "codice_fiscale": "codice fiscale"
+  },
+  "errors": {
+    "duplicata": "Questa procedura è già in elenco.",
+    "apriEsistente": "Apri quella esistente"
+  }
+}

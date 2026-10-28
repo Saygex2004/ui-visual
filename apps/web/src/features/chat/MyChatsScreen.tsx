@@ -8,6 +8,7 @@ import type { ThreadListItem } from '@pvp/shared';
 import {
   formatCurrency,
   formatComuneProvincia,
+  formatNumeroAnno,
   formatText,
 } from '../dashboard/DataTable/formatting.js';
 import { useMyChatsQuery } from './hooks.js';
@@ -28,9 +29,15 @@ function ThreadItemContent({ thread }: { thread: ThreadListItem }) {
     <>
       <div className="chat-my-chats-item-header">
         <span className="chat-my-chats-item-title">
-          {formatText(thread.listing.tipo_bene)}
-          {' — '}
-          {formatText(thread.listing.tribunale)}
+          {thread.procedura ? (
+            thread.procedura.nome
+          ) : (
+            <>
+              {formatText(thread.listing.tipo_bene)}
+              {' — '}
+              {formatText(thread.listing.tribunale)}
+            </>
+          )}
         </span>
         {thread.unread > 0 ? (
           <span
@@ -45,7 +52,15 @@ function ThreadItemContent({ thread }: { thread: ThreadListItem }) {
         ) : null}
       </div>
       <div className="chat-my-chats-item-meta">
-        {thread.listing.listing_available ? (
+        {thread.procedura ? (
+          <>
+            {t(`procedure:tipo.${thread.procedura.tipo}`)}
+            {' · '}
+            {formatNumeroAnno(thread.procedura.numero, thread.procedura.anno)}
+            {' · '}
+            {formatText(thread.procedura.tribunale)}
+          </>
+        ) : thread.listing.listing_available ? (
           <>
             {formatComuneProvincia(thread.listing.comune, thread.listing.provincia)}
             {' · '}
@@ -81,16 +96,19 @@ export function MyChatsScreen() {
       ) : (
         <ul className="chat-my-chats-list">
           {threads.map((thread) => {
+            // A procedure thread is about something that exists exactly when
+            // the server could name it.
+            const apribile = thread.listing.listing_available || thread.procedura !== null;
             const classNames = [
               'chat-my-chats-item',
               thread.unread > 0 ? 'chat-my-chats-item-unread-emphasis' : '',
-              thread.listing.listing_available ? '' : 'chat-my-chats-item-deemphasized',
+              apribile ? '' : 'chat-my-chats-item-deemphasized',
             ]
               .filter(Boolean)
               .join(' ');
             return (
               <li key={thread.listing_id} className={classNames}>
-                {thread.listing.listing_available ? (
+                {apribile ? (
                   <Link
                     to="/chat/$listingId"
                     params={{ listingId: thread.listing_id }}

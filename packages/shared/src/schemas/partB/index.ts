@@ -12,3 +12,4 @@ export * from './visteStati.js';
 export * from './cartaAzienda.js';
 export * from './praticheRisposte.js';
 export * from './bacheca.js';
+export * from './procedure.js';

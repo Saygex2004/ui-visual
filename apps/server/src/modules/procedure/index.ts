@@ -1,0 +1,303 @@
+// Procedure module (API_CONTRACT.md §12): the "Procedure concorsuali" view.
+// Every route belongs to the `procedure` view, and every account holding it
+// may read and write all of it — the questionnaire, the verdict and the
+// operator entries alike (decided 2026-10-28: no separate editor role).
+//
+// Fallco procedures are read-only facts (Part A); an operator entry is the
+// only kind of procedure this module creates, edits or deletes. The
+// questionnaire exists for both.
+import type { Firestore } from 'firebase-admin/firestore';
+import type { FastifyInstance } from 'fastify';
+import {
+  ActivityListResponseSchema,
+  CreateProceduraOperatoreRequestSchema,
+  PatchSchedaProceduraRequestSchema,
+  ProceduraDetailResponseSchema,
+  ProcedureListResponseSchema,
+  UpdateProceduraOperatoreRequestSchema,
+  chiaveProceduraOperatore,
+  idProceduraFallco,
+  idProceduraOperatore,
+  parseIdProcedura,
+  proceduraConcorsualeSelection,
+  proceduraDocKey,
+  soggettoProcedura,
+  type ProceduraDetail,
+  type ProceduraOperatore,
+  type SchedaProcedura,
+  type SchedaProceduraPatch,
+  type TipoProcedura,
+  type UtenteProcedura,
+} from '@pvp/shared';
+import type { SnapshotCache } from '../../cache/index.js';
+import {
+  activityRepo,
+  procedureOperatoreRepo,
+  procedureSchedeRepo,
+  usersRepo,
+} from '../../repositories/index.js';
+import { ApiError } from '../../plugins/errorEnvelope.js';
+import { timelineWithActors } from '../activity/index.js';
+import type { ProcedureService, VistaIndicizzata } from './service.js';
+
+export interface ProcedureModuleDeps {
+  db: Firestore;
+  cache: SnapshotCache;
+  service: ProcedureService;
+}
+
+const vistaProcedure = { config: { auth: { vista: 'procedure' as const } } };
+
+/** The questionnaire fields, for comparing before and after. */
+const CAMPI_SCHEDA = [
+  'valutazione',
+  'relazione',
+  'crediti_partecipazioni_interessanti',
+  'giudizi_in_corso',
+  'asset_interessanti',
+  'credito_privilegiato_cent',
+  'credito_ipotecario_cent',
+  'credito_prededuzione_cent',
+  'credito_chirografario_cent',
+  'cassa_cent',
+  'attivo_min_cent',
+  'attivo_max_cent',
+  'attivita_svolta',
+  'valutato_da',
+] as const satisfies readonly (keyof SchedaProcedura)[];
+
+const CAMPI_OPERATORE = ['tipo', 'tribunale', 'numero', 'anno', 'nome', 'codice_fiscale'] as const;
+
+function uguali(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function senzaUndefined<T extends object>(o: T): Partial<T> {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
+}
+
+/** Accounts that can be named as evaluators: the active ones, plus any
+ *  already named here even if since disabled — a name on record must still
+ *  resolve. Sorted for the picker. */
+async function utentiNominabili(db: Firestore, giaNominati: readonly string[] = []) {
+  const nominati = new Set(giaNominati);
+  const tutti = await usersRepo.listAll(db);
+  const utenti: UtenteProcedura[] = tutti
+    .filter((u) => !u.disabled || nominati.has(u.id))
+    .map((u) => ({ id: u.id, username: u.username }))
+    .sort((a, b) => a.username.localeCompare(b.username, 'it'));
+  return { utenti, attivi: new Set(tutti.filter((u) => !u.disabled).map((u) => u.id)) };
+}
+
+export function registerProcedureModule(app: FastifyInstance, deps: ProcedureModuleDeps): void {
+  const { db, cache, service } = deps;
+
+  /** Another listed procedure with the same court, number, year and kind —
+   *  entering it twice would split its questionnaire and its chat in two. */
+  function doppione(vista: VistaIndicizzata, chiave: string, escludi?: string): string | null {
+    for (const doc of cache.proceduraDocs()) {
+      const id = idProceduraFallco(doc.id);
+      if (id !== escludi && vista.perId.has(id) && proceduraDocKey(doc) === chiave) return id;
+    }
+    for (const riga of vista.righe) {
+      if (riga.fonte !== 'operatore' || riga.id === escludi) continue;
+      const k = chiaveProceduraOperatore({
+        tribunale: riga.tribunale ?? '',
+        numero: riga.numero ?? '',
+        anno: riga.anno ?? '',
+        tipo: riga.tipo,
+      });
+      if (k === chiave) return riga.id;
+    }
+    return null;
+  }
+
+  async function dettaglio(id: string): Promise<ProceduraDetail> {
+    const vista = await service.vista();
+    const riga = vista.perId.get(id);
+    const parsed = parseIdProcedura(id);
+    if (!riga || !parsed) throw new ApiError(404, 'errors.common.notFound');
+
+    const [scheda, operatore] = await Promise.all([
+      procedureSchedeRepo.get(db, id),
+      parsed.fonte === 'operatore'
+        ? procedureOperatoreRepo.getById(db, parsed.docId)
+        : Promise.resolve(null),
+    ]);
+    const doc =
+      parsed.fonte === 'fallco'
+        ? cache.proceduraDocs().find((d) => d.id === parsed.docId)
+        : undefined;
+    const lotti = vista.lotti.get(id) ?? { attivi: [], passati: [] };
+    const { utenti } = await utentiNominabili(db, scheda.valutato_da);
+
+    return {
+      // The questionnaire is read fresh; the row's copy of its two table
+      // columns could only lag behind it.
+      procedura: { ...riga, valutazione: scheda.valutazione, relazione: scheda.relazione },
+      scheda,
+      fallco: doc ? proceduraConcorsualeSelection(doc) : null,
+      operatore,
+      lotti_attivi: lotti.attivi,
+      lotti_passati: lotti.passati,
+      utenti,
+    };
+  }
+
+  function soloOperatore(id: string): string {
+    const parsed = parseIdProcedura(id);
+    if (!parsed) throw new ApiError(404, 'errors.common.notFound');
+    if (parsed.fonte !== 'operatore') throw new ApiError(400, 'errors.procedure.soloOperatore');
+    return parsed.docId;
+  }
+
+  app.get('/procedure', vistaProcedure, async () => {
+    const [vista, { utenti }] = await Promise.all([service.vista(), utentiNominabili(db)]);
+    return ProcedureListResponseSchema.parse({ procedure: vista.righe, utenti });
+  });
+
+  app.get<{ Params: { id: string } }>('/procedure/:id', vistaProcedure, async (req) => {
+    return ProceduraDetailResponseSchema.parse({ dettaglio: await dettaglio(req.params.id) });
+  });
+
+  app.post('/procedure', vistaProcedure, async (req, reply) => {
+    const parsed = CreateProceduraOperatoreRequestSchema.safeParse(req.body);
+    if (!parsed.success) throw new ApiError(400, 'errors.common.validation');
+
+    const esistente = doppione(await service.vista(), chiaveProceduraOperatore(parsed.data));
+    if (esistente) throw new ApiError(409, 'errors.procedure.duplicata', { id: esistente });
+
+    const creata = await procedureOperatoreRepo.create(db, parsed.data, req.user!.id);
+    service.invalida();
+    const id = idProceduraOperatore(creata.id);
+    await activityRepo.appendEvent(db, {
+      listing_id: soggettoProcedura(id),
+      type: 'procedura_creata',
+      actor_id: req.user!.id,
+      details: { nome: creata.nome },
+    });
+    reply.code(201);
+    return ProceduraDetailResponseSchema.parse({ dettaglio: await dettaglio(id) });
+  });
+
+  app.patch<{ Params: { id: string } }>('/procedure/:id', vistaProcedure, async (req) => {
+    const { id } = req.params;
+    const docId = soloOperatore(id);
+    const parsed = UpdateProceduraOperatoreRequestSchema.safeParse(req.body);
+    if (!parsed.success) throw new ApiError(400, 'errors.common.validation');
+    const changes = senzaUndefined(parsed.data);
+
+    const attuale = await procedureOperatoreRepo.getById(db, docId);
+    if (!attuale) throw new ApiError(404, 'errors.common.notFound');
+    const prossima: ProceduraOperatore = { ...attuale, ...changes };
+    const esistente = doppione(
+      await service.vista(),
+      chiaveProceduraOperatore({
+        tribunale: prossima.tribunale,
+        numero: prossima.numero,
+        anno: prossima.anno,
+        tipo: prossima.tipo as TipoProcedura,
+      }),
+      id,
+    );
+    if (esistente) throw new ApiError(409, 'errors.procedure.duplicata', { id: esistente });
+
+    const aggiornata = await procedureOperatoreRepo.patch(db, docId, changes, req.user!.id);
+    if (!aggiornata) throw new ApiError(404, 'errors.common.notFound');
+    service.invalida();
+
+    const campi = CAMPI_OPERATORE.filter((k) => !uguali(attuale[k], aggiornata[k]));
+    if (campi.length > 0) {
+      await activityRepo.appendEvent(db, {
+        listing_id: soggettoProcedura(id),
+        type: 'procedura_modificata',
+        actor_id: req.user!.id,
+        details: { campi },
+      });
+    }
+    return ProceduraDetailResponseSchema.parse({ dettaglio: await dettaglio(id) });
+  });
+
+  app.delete<{ Params: { id: string } }>('/procedure/:id', vistaProcedure, async (req, reply) => {
+    const { id } = req.params;
+    const docId = soloOperatore(id);
+    const removed = await procedureOperatoreRepo.remove(db, docId);
+    if (!removed) throw new ApiError(404, 'errors.common.notFound');
+    // The questionnaire belongs to the procedure; left behind it would
+    // silently reattach to nothing. History and chat stay: they are a record
+    // of what was said, not part of the procedure.
+    await procedureSchedeRepo.remove(db, id);
+    service.invalida();
+    return reply.code(204).send();
+  });
+
+  app.patch<{ Params: { id: string } }>('/procedure/:id/scheda', vistaProcedure, async (req) => {
+    const { id } = req.params;
+    const vista = await service.vista();
+    if (!vista.perId.has(id)) throw new ApiError(404, 'errors.common.notFound');
+    const parsed = PatchSchedaProceduraRequestSchema.safeParse(req.body);
+    if (!parsed.success) throw new ApiError(400, 'errors.common.validation');
+    const { attivi } = await utentiNominabili(db);
+
+    const { prima, dopo } = await procedureSchedeRepo.applyPatch(
+      db,
+      id,
+      (attuale): SchedaProceduraPatch => {
+        const patch: SchedaProceduraPatch = senzaUndefined(parsed.data);
+        if (patch.valutato_da !== undefined) {
+          patch.valutato_da = [...new Set(patch.valutato_da)];
+          // Only accounts that exist and are active can be named now; one
+          // already on record and since disabled may stay.
+          const giaPresenti = new Set(attuale.valutato_da);
+          if (patch.valutato_da.some((u) => !attivi.has(u) && !giaPresenti.has(u))) {
+            throw new ApiError(400, 'errors.common.validation');
+          }
+        }
+        // "Who evaluated" is only asked when work was done: answering "no"
+        // (or clearing the answer) clears the names with it.
+        const svolta =
+          patch.attivita_svolta !== undefined ? patch.attivita_svolta : attuale.attivita_svolta;
+        if (svolta !== true && (attuale.valutato_da.length > 0 || patch.valutato_da?.length)) {
+          patch.valutato_da = [];
+        }
+        const min =
+          patch.attivo_min_cent !== undefined ? patch.attivo_min_cent : attuale.attivo_min_cent;
+        const max =
+          patch.attivo_max_cent !== undefined ? patch.attivo_max_cent : attuale.attivo_max_cent;
+        if (min !== null && max !== null && min > max) {
+          throw new ApiError(400, 'errors.procedure.attivoMinMax');
+        }
+        return patch;
+      },
+      req.user!.id,
+    );
+    service.invalida();
+
+    const soggetto = soggettoProcedura(id);
+    if (prima.valutazione !== dopo.valutazione) {
+      await activityRepo.appendEvent(db, {
+        listing_id: soggetto,
+        type: 'procedura_valutata',
+        actor_id: req.user!.id,
+        details: { da: prima.valutazione, a: dopo.valutazione },
+      });
+    }
+    const campi = CAMPI_SCHEDA.filter((k) => k !== 'valutazione' && !uguali(prima[k], dopo[k]));
+    if (campi.length > 0) {
+      await activityRepo.appendEvent(db, {
+        listing_id: soggetto,
+        type: 'procedura_scheda_aggiornata',
+        actor_id: req.user!.id,
+        details: { campi },
+      });
+    }
+    return ProceduraDetailResponseSchema.parse({ dettaglio: await dettaglio(id) });
+  });
+
+  app.get<{ Params: { id: string } }>('/procedure/:id/activity', vistaProcedure, async (req) => {
+    if (!parseIdProcedura(req.params.id)) throw new ApiError(404, 'errors.common.notFound');
+    return ActivityListResponseSchema.parse({
+      events: await timelineWithActors(db, soggettoProcedura(req.params.id)),
+    });
+  });
+}

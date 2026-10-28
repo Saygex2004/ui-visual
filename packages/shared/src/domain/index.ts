@@ -12,6 +12,7 @@ export * from './omi.js';
 export * from './refreshMeta.js';
 export * from './geography.js';
 export * from './procedureConcorsuali.js';
+export * from './procedure.js';
 // Selective, not `export *`: `RichTextNode`/`RichTextMark` here are a
 // structural twin of the same-named types already exported from
 // `schemas/partB/chat.js` (see richtext.ts's own header comment) — `export *`

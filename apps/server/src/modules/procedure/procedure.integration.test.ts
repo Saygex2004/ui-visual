@@ -1,0 +1,250 @@
+// Integration — the "Procedure concorsuali" view over the emulator. The
+// boundary: everything sits behind the `procedure` view; Fallco procedures are
+// read-only while operator entries are created, edited and deleted here; the
+// questionnaire works for both; a procedure's chat and history follow the
+// same gate.
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { loadConfig } from '../../config.js';
+import { buildApp } from '../../app.js';
+import type { SnapshotCache } from '../../cache/index.js';
+import { reseed, testDb } from '../../testSupport/emulator.js';
+import { loginAs } from '../../testSupport/auth.js';
+import { usersRepo } from '../../repositories/index.js';
+
+const TEST_ENV = {
+  PVPDASH_FIRESTORE_PROJECT_ID: 'demo-pvp-dashboard',
+  PVPDASH_SESSION_SECRET: 'x'.repeat(32),
+  PVPDASH_ENV: 'production',
+  PVPDASH_LOG_LEVEL: 'silent',
+  PVPDASH_META_POLL_SECONDS: '3600',
+  PVPDASH_SESSION_TTL_DAYS: '30',
+} satisfies NodeJS.ProcessEnv;
+
+const BARI = 'fc-seedBari55Aa'; // fallimento 55/2023, lots on sale and archived
+const ROMA = 'fc-seedRoma77Bb'; // liquidazione giudiziale 77/2022
+
+interface Riga {
+  id: string;
+  fonte: string;
+  tipo: string;
+  bucket: string;
+  valutazione: string | null;
+  relazione: string | null;
+  lotti_attivi: number;
+  lotti_passati: number;
+}
+
+describe('procedure (HTTP, over the emulator)', () => {
+  let app: FastifyInstance;
+  let cache: SnapshotCache | null;
+  let adminCookie: string;
+  let adminId: string;
+
+  beforeEach(async () => {
+    await reseed();
+    ({ app, cache } = await buildApp(loadConfig(TEST_ENV), testDb()));
+    adminCookie = await loginAs(app, 'admin', 'AdminPass123!');
+    adminId = (await usersRepo.getByUsername(testDb(), 'admin'))!.id;
+  }, 30_000);
+
+  afterEach(async () => {
+    cache?.stopPolling();
+    await app.close();
+  });
+
+  async function operatore(viste: ('procedure' | 'immobili')[]): Promise<string> {
+    const u = await usersRepo.getByUsername(testDb(), 'mrossi');
+    await testDb().collection('users').doc(u!.id).update({ must_change_password: false });
+    await usersRepo.setViste(testDb(), u!.id, viste);
+    return loginAs(app, 'mrossi', 'UserPass123!');
+  }
+
+  const get = (url: string, cookie = adminCookie) =>
+    app.inject({ method: 'GET', url: `/api${url}`, headers: { cookie } });
+  const send = (method: 'POST' | 'PATCH' | 'DELETE', url: string, body?: object) =>
+    app.inject({
+      method,
+      url: `/api${url}`,
+      headers: { cookie: adminCookie },
+      ...(body ? { payload: body } : {}),
+    });
+
+  async function righe(): Promise<Riga[]> {
+    const res = await get('/procedure');
+    expect(res.statusCode).toBe(200);
+    return res.json().procedure;
+  }
+
+  const concordato = {
+    tipo: 'concordato',
+    tribunale: 'Tribunale di Torino',
+    numero: '12',
+    anno: '2024',
+    nome: 'ROSSI SPA',
+    codice_fiscale: ' 01234567890 ',
+  };
+
+  it('lists the Fallco procedures split like the clusters, with their lots', async () => {
+    const tutte = await righe();
+    const bari = tutte.find((r) => r.id === BARI)!;
+    expect(bari).toMatchObject({ fonte: 'fallco', tipo: 'fallimento', bucket: 'fallimenti' });
+    expect(bari.lotti_attivi).toBeGreaterThan(0);
+    expect(bari.lotti_passati).toBe(1);
+    expect(tutte.find((r) => r.id === ROMA)).toMatchObject({
+      tipo: 'liquidazione_giudiziale',
+      bucket: 'principali',
+    });
+
+    const dettaglio = (await get(`/procedure/${BARI}`)).json().dettaglio;
+    expect(dettaglio.fallco.nome).toMatch(/^COSTRUZIONI ADRIATICHE/);
+    expect(dettaglio.operatore).toBeNull();
+    expect(dettaglio.lotti_passati.map((l: { id: string }) => l.id)).toEqual(['1050']);
+    expect(dettaglio.lotti_attivi.every((l: { area: string }) => l.area === 'immobili')).toBe(true);
+    expect(dettaglio.scheda.valutazione).toBeNull();
+  });
+
+  it('is closed to an account without the view, open to one with it', async () => {
+    expect((await get('/procedure', await operatore(['immobili']))).statusCode).toBe(403);
+    expect((await get(`/procedure/${BARI}`, await operatore(['immobili']))).statusCode).toBe(403);
+    expect((await get('/procedure', await operatore(['procedure']))).statusCode).toBe(200);
+  });
+
+  it('creates, edits and deletes an operator procedure, recording it', async () => {
+    const creata = await send('POST', '/procedure', concordato);
+    expect(creata.statusCode).toBe(201);
+    const { procedura, operatore: voce } = creata.json().dettaglio;
+    expect(procedura).toMatchObject({
+      fonte: 'operatore',
+      tipo: 'concordato',
+      bucket: 'principali',
+    });
+    expect(procedura.id).toMatch(/^op-/);
+    expect(voce.codice_fiscale).toBe('01234567890');
+    expect(voce.created_by).toBe(adminId);
+    expect((await righe()).some((r) => r.id === procedura.id)).toBe(true);
+
+    const modificata = await send('PATCH', `/procedure/${procedura.id}`, { nome: 'ROSSI S.P.A.' });
+    expect(modificata.statusCode).toBe(200);
+    expect(modificata.json().dettaglio.procedura.nome).toBe('ROSSI S.P.A.');
+
+    const storico = (await get(`/procedure/${procedura.id}/activity`)).json().events;
+    expect(storico.map((e: { type: string }) => e.type)).toEqual([
+      'procedura_modificata',
+      'procedura_creata',
+    ]);
+    expect(storico[0].details.campi).toEqual(['nome']);
+    expect(storico[0].actor_username).toBe('admin');
+
+    expect((await send('DELETE', `/procedure/${procedura.id}`)).statusCode).toBe(204);
+    expect((await get(`/procedure/${procedura.id}`)).statusCode).toBe(404);
+  });
+
+  it('refuses to enter a procedure twice, pointing at the existing one', async () => {
+    const res = await send('POST', '/procedure', {
+      tipo: 'fallimento',
+      tribunale: 'Bari',
+      numero: '55',
+      anno: '2023',
+      nome: 'Doppione',
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toMatchObject({
+      key: 'errors.procedure.duplicata',
+      details: { id: BARI },
+    });
+    // Same number, different register: a different procedure.
+    expect(
+      (
+        await send('POST', '/procedure', {
+          tipo: 'liquidazione_giudiziale',
+          tribunale: 'Bari',
+          numero: '55',
+          anno: '2023',
+          nome: 'Altra',
+        })
+      ).statusCode,
+    ).toBe(201);
+  });
+
+  it('never edits or deletes a Fallco procedure', async () => {
+    expect((await send('PATCH', `/procedure/${BARI}`, { nome: 'x' })).statusCode).toBe(400);
+    expect((await send('DELETE', `/procedure/${BARI}`)).statusCode).toBe(400);
+  });
+
+  it('saves the questionnaire, shows the verdict in the table, records both', async () => {
+    const res = await send('PATCH', `/procedure/${BARI}/scheda`, {
+      valutazione: 'da_monitorare',
+      relazione: 'si_non_aggiornata',
+      credito_chirografario_cent: 125_000_00,
+      attivo_min_cent: 10_000_00,
+      attivo_max_cent: 50_000_00,
+      attivita_svolta: true,
+      valutato_da: [adminId, adminId],
+    });
+    expect(res.statusCode).toBe(200);
+    const { scheda } = res.json().dettaglio;
+    expect(scheda).toMatchObject({
+      valutazione: 'da_monitorare',
+      credito_chirografario_cent: 125_000_00,
+      valutato_da: [adminId],
+      updated_by: adminId,
+    });
+
+    expect((await righe()).find((r) => r.id === BARI)).toMatchObject({
+      valutazione: 'da_monitorare',
+      relazione: 'si_non_aggiornata',
+    });
+
+    const storico = (await get(`/procedure/${BARI}/activity`)).json().events;
+    const tipi = storico.map((e: { type: string }) => e.type);
+    expect(tipi).toContain('procedura_valutata');
+    expect(tipi).toContain('procedura_scheda_aggiornata');
+    expect(storico.find((e: { type: string }) => e.type === 'procedura_valutata').details).toEqual({
+      da: null,
+      a: 'da_monitorare',
+    });
+  });
+
+  it('clears who evaluated when no work was done, and checks the range', async () => {
+    await send('PATCH', `/procedure/${BARI}/scheda`, {
+      attivita_svolta: true,
+      valutato_da: [adminId],
+    });
+    const no = await send('PATCH', `/procedure/${BARI}/scheda`, { attivita_svolta: false });
+    expect(no.json().dettaglio.scheda.valutato_da).toEqual([]);
+
+    expect(
+      (
+        await send('PATCH', `/procedure/${BARI}/scheda`, {
+          attivo_min_cent: 10,
+          attivo_max_cent: 5,
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await send('PATCH', `/procedure/${BARI}/scheda`, {
+          attivita_svolta: true,
+          valutato_da: ['nessuno'],
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect((await send('PATCH', `/procedure/fc-inesistente/scheda`, {})).statusCode).toBe(404);
+  });
+
+  it('keeps a procedure chat behind the same gate, named after the procedure', async () => {
+    const aperta = await get(`/chats/proc-${BARI}`);
+    expect(aperta.statusCode).toBe(200);
+    expect(aperta.json().thread.procedura).toMatchObject({ id: BARI, tipo: 'fallimento' });
+    expect(aperta.json().thread.listing.listing_available).toBe(false);
+
+    // Opening creates the thread: never for something that is not listed.
+    expect((await get('/chats/proc-fc-inesistente')).statusCode).toBe(404);
+
+    const senza = await operatore(['immobili']);
+    expect((await get(`/chats/proc-${BARI}`, senza)).statusCode).toBe(403);
+    // Nor through the listing history route, which every account can call.
+    expect((await get(`/listings/proc-${BARI}/activity`, senza)).statusCode).toBe(404);
+  });
+});

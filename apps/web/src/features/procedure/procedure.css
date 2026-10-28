@@ -1,0 +1,284 @@
+/* The procedure view. Layout, table and drawer come from the cluster screens
+ * (dashboard.css, dataTable.css, workspace.css); this file holds only what is
+ * this view's own. Tokens only. */
+
+.procedure-subtitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ---- table ---- */
+
+.procedure-cell-valutazione {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.procedure-cell-nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.procedure-cell-cf {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-xs);
+  letter-spacing: 0.02em;
+}
+
+/* Row marking by verdict, as the listing rows are marked by theirs. */
+.procedure-table .data-table-body-row[data-valutazione='ottimo_affare'] {
+  border-left: 3px solid var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 8%, transparent);
+}
+
+.procedure-table .data-table-body-row[data-valutazione='da_monitorare'],
+.procedure-table .data-table-body-row[data-valutazione='in_chiusura'] {
+  border-left: 3px solid var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 8%, transparent);
+}
+
+.procedure-table .data-table-body-row[data-valutazione='da_evitare'],
+.procedure-table .data-table-body-row[data-valutazione='impossibile'] {
+  border-left: 3px solid var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+}
+
+.procedure-table .data-table-body-row[data-valutazione]:hover {
+  background: var(--color-surface-2);
+}
+
+/* ---- verdict control: five options wrap instead of squeezing ---- */
+
+.procedure-valutazione {
+  flex-wrap: wrap;
+}
+
+.procedure-valutazione .procedure-valutazione-option {
+  flex: 1 1 9rem;
+}
+
+.procedure-valutazione-ottimo_affare[aria-pressed='true'] {
+  border-color: var(--color-success);
+  background: var(--color-success-soft);
+  color: var(--color-success-strong);
+}
+
+.procedure-valutazione-da_monitorare[aria-pressed='true'],
+.procedure-valutazione-in_chiusura[aria-pressed='true'] {
+  border-color: var(--color-warning);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-strong);
+}
+
+.procedure-valutazione-da_evitare[aria-pressed='true'],
+.procedure-valutazione-impossibile[aria-pressed='true'] {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-strong);
+}
+
+/* ---- scheda ---- */
+
+.procedure-drawer {
+  width: min(36rem, 100vw);
+}
+
+.procedure-section-title {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--text-md, 1rem);
+  color: var(--color-text);
+}
+
+.procedure-dati-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.procedure-lotti-risposta {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+  color: var(--color-text-body);
+}
+
+.procedure-lotti-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.procedure-lotto-link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.procedure-lotto-link:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+a.procedure-lotto-link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.procedure-lotto-tipo {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.procedure-lotto-meta {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+/* ---- forms ---- */
+
+.procedure-form,
+.procedure-questionario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.procedure-questionario {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.procedure-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-4);
+}
+
+.procedure-form-full {
+  grid-column: 1 / -1;
+}
+
+.procedure-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.procedure-fieldset > legend {
+  margin-bottom: var(--space-3);
+  padding: 0;
+}
+
+.procedure-importo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.procedure-importo .ui-text-input {
+  flex: 1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.procedure-operatori {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.procedure-operatore {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.procedure-field-error {
+  font-size: var(--text-xs);
+  color: var(--color-danger-strong);
+}
+
+.procedure-field-hint {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.procedure-questionario-actions,
+.procedure-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.procedure-create-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* ---- "Nuova procedura" window ---- */
+
+.procedure-window-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--color-scrim);
+  z-index: 40;
+}
+
+.procedure-window {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  width: min(36rem, calc(100vw - var(--space-8)));
+  max-height: min(85vh, 44rem);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-2);
+}
+
+.procedure-window-header {
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.procedure-window-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  color: var(--color-text);
+}
+
+.procedure-window-content {
+  overflow-y: auto;
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}

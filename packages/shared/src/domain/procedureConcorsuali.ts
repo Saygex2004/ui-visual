@@ -151,7 +151,11 @@ export interface ProceduraConcorsualeSelection {
   available: boolean;
 }
 
-function toSelection(doc: ProceduraConcorsualeDoc): ProceduraConcorsualeSelection {
+/** The display shape of one document — also what the procedure view's detail
+ *  shows for a Fallco procedure. */
+export function proceduraConcorsualeSelection(
+  doc: ProceduraConcorsualeDoc,
+): ProceduraConcorsualeSelection {
   return {
     nome: doc.nome,
     tipo_code: doc.tipo_code,
@@ -189,7 +193,7 @@ export function selectProceduraConcorsuale(
   );
   if (key === null) return null;
   const doc = byKey[key];
-  return doc ? toSelection(doc) : null;
+  return doc ? proceduraConcorsualeSelection(doc) : null;
 }
 
 /**

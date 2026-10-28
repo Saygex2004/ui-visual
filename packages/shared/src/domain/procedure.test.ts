@@ -1,0 +1,209 @@
+import { describe, it, expect } from 'vitest';
+import {
+  bucketProcedura,
+  chiaveLotto,
+  costruisciVistaProcedure,
+  famigliaLottoEstesa,
+  idProceduraFallco,
+  idProceduraOperatore,
+  parseIdProcedura,
+  proceduraDaSoggetto,
+  soggettoProcedura,
+  tipoDaCodiceFallco,
+  type LottoSorgente,
+} from './procedure.js';
+import type { ProceduraConcorsualeDoc } from './procedureConcorsuali.js';
+
+function doc(overrides: Partial<ProceduraConcorsualeDoc> = {}): ProceduraConcorsualeDoc {
+  return {
+    id: 'abc123',
+    nome: 'TEST PROCEDURA SRL',
+    rg: { completo: '76/2021', numero: '76', numero_base: '76', anno: 2021 },
+    data_dichiarazione: '2021-07-08',
+    tipo_code: 'F',
+    tipo_procedura: 'Fallimento',
+    tribunale: { nome: 'Milano', chiave: 'MILANO' },
+    professionista: null,
+    giudice_delegato: null,
+    debitore: {
+      codice_fiscale: '03184060360',
+      partita_iva: null,
+      ragione_sociale: null,
+      citta: null,
+      indirizzo: null,
+    },
+    link: 'https://www.portalecreditori.it/procedura?id=abc123',
+    estratto_il: '2026-08-04T10:33:31.000Z',
+    scheda_letta_il: '2026-08-04T10:47:00.000Z',
+    ...overrides,
+  };
+}
+
+function lotto(overrides: Partial<LottoSorgente> = {}): LottoSorgente {
+  return {
+    id: '1001',
+    area: 'immobili',
+    archiviato: false,
+    cluster: 1,
+    bucket: 'fallimenti',
+    tribunale: 'Tribunale di MILANO',
+    numero: '76',
+    anno: '2021',
+    tipo_procedura: 'Fallimentare (nuovo Rito)',
+    tipo_bene: 'Appartamento',
+    comune: 'Milano',
+    provincia: 'Milano',
+    valore_richiesto: 100000,
+    data_vendita: '2026-11-20',
+    ...overrides,
+  };
+}
+
+describe('procedure ids', () => {
+  it('round-trips both sources and keeps them apart', () => {
+    expect(parseIdProcedura(idProceduraFallco('q5KwNjWqMx'))).toEqual({
+      fonte: 'fallco',
+      docId: 'q5KwNjWqMx',
+    });
+    expect(parseIdProcedura(idProceduraOperatore('X1'))).toEqual({
+      fonte: 'operatore',
+      docId: 'X1',
+    });
+    expect(parseIdProcedura('4602754')).toBeNull();
+    expect(parseIdProcedura('fc-')).toBeNull();
+  });
+
+  it('gives each procedure a chat/history subject that no listing id can take', () => {
+    const s = soggettoProcedura('fc-abc');
+    expect(s).toBe('proc-fc-abc');
+    expect(proceduraDaSoggetto(s)).toBe('fc-abc');
+    expect(proceduraDaSoggetto('4602754')).toBeNull();
+  });
+});
+
+describe('kind and bucket', () => {
+  it('maps the two Fallco registers and nothing else', () => {
+    expect(tipoDaCodiceFallco('F')).toBe('fallimento');
+    expect(tipoDaCodiceFallco('LG')).toBe('liquidazione_giudiziale');
+    expect(tipoDaCodiceFallco('CP')).toBeNull();
+    expect(tipoDaCodiceFallco(null)).toBeNull();
+  });
+
+  it('splits like the auction clusters: fallimenti apart, the rest principali', () => {
+    expect(bucketProcedura('fallimento')).toBe('fallimenti');
+    expect(bucketProcedura('liquidazione_giudiziale')).toBe('principali');
+    expect(bucketProcedura('concordato')).toBe('principali');
+  });
+});
+
+describe('famigliaLottoEstesa', () => {
+  it('recognises concordati by prefix', () => {
+    expect(famigliaLottoEstesa('Nuovo Concordato Preventivo')).toBe('C');
+    expect(famigliaLottoEstesa('Concordato Preventivo Omologato (cci)')).toBe('C');
+    expect(famigliaLottoEstesa('Concordato Semplificato (cci)')).toBe('C');
+  });
+
+  it('keeps F/LG and refuses the look-alikes', () => {
+    expect(famigliaLottoEstesa('Liquidazione Giudiziale (cci)')).toBe('LG');
+    expect(famigliaLottoEstesa('Fallimentare')).toBe('F');
+    // A petition, not a procedure.
+    expect(famigliaLottoEstesa('Ricorso Concordato Minore')).toBeNull();
+    // A voluntary liquidation that merely contains the word.
+    expect(famigliaLottoEstesa('Liquidazione Volontaria - Giudiziale')).toBeNull();
+    expect(famigliaLottoEstesa('Esecuzioni Mobiliari Con Vendita Post Legge 80')).toBeNull();
+  });
+
+  it('never builds a partial key', () => {
+    expect(chiaveLotto(lotto({ numero: null }))).toBeNull();
+    expect(chiaveLotto(lotto({ tipo_procedura: 'Contenzioso Civile' }))).toBeNull();
+    expect(chiaveLotto(lotto())).toBe('MILANO 76 2021 F');
+  });
+});
+
+describe('costruisciVistaProcedure', () => {
+  it('lists a Fallco procedure with its lots on sale and its past ones', () => {
+    const vista = costruisciVistaProcedure({
+      fallco: [doc()],
+      operatore: [],
+      schede: new Map([
+        ['fc-abc123', { valutazione: 'ottimo_affare', relazione: 'si_aggiornata' }],
+      ]),
+      lotti: [
+        lotto({ id: 'a', data_vendita: '2026-12-01' }),
+        lotto({ id: 'b', data_vendita: '2026-11-01', area: 'crediti' }),
+        lotto({ id: 'old', archiviato: true }),
+      ],
+    });
+    expect(vista.righe).toHaveLength(1);
+    const riga = vista.righe[0]!;
+    expect(riga).toMatchObject({
+      id: 'fc-abc123',
+      fonte: 'fallco',
+      tipo: 'fallimento',
+      bucket: 'fallimenti',
+      numero: '76',
+      anno: '2021',
+      tribunale: 'Milano',
+      codice_fiscale: '03184060360',
+      valutazione: 'ottimo_affare',
+      relazione: 'si_aggiornata',
+      lotti_attivi: 2,
+      lotti_passati: 1,
+    });
+    // On sale: soonest first.
+    expect(vista.lotti.get('fc-abc123')!.attivi.map((l) => l.id)).toEqual(['b', 'a']);
+  });
+
+  it('never links a liquidazione to a fallimento that shares its number', () => {
+    const vista = costruisciVistaProcedure({
+      fallco: [doc({ id: 'lg', tipo_code: 'LG', tipo_procedura: 'Liquidazione Giudiziale' })],
+      operatore: [],
+      schede: new Map(),
+      lotti: [lotto()], // a FALLIMENTO lot with the same tribunale/numero/anno
+    });
+    expect(vista.righe[0]!.lotti_attivi).toBe(0);
+  });
+
+  it('lists an operator concordato and finds its lots', () => {
+    const vista = costruisciVistaProcedure({
+      fallco: [],
+      operatore: [
+        {
+          id: 'op-1',
+          tipo: 'concordato',
+          tribunale: 'Bergamo',
+          numero: '12',
+          anno: '2024',
+          nome: 'ROSSI SPA',
+          codice_fiscale: null,
+        },
+      ],
+      schede: new Map(),
+      lotti: [
+        lotto({
+          tribunale: 'Tribunale di BERGAMO',
+          numero: '12',
+          anno: '2024',
+          tipo_procedura: 'Nuovo Concordato Preventivo',
+        }),
+      ],
+    });
+    expect(vista.righe[0]).toMatchObject({
+      fonte: 'operatore',
+      tipo: 'concordato',
+      bucket: 'principali',
+      lotti_attivi: 1,
+      valutazione: null,
+    });
+  });
+
+  it('skips a Fallco record of unknown register instead of guessing a tab', () => {
+    const vista = costruisciVistaProcedure({
+      fallco: [doc({ tipo_code: null })],
+      operatore: [],
+      schede: new Map(),
+      lotti: [],
+    });
+    expect(vista.righe).toEqual([]);
+  });
+});

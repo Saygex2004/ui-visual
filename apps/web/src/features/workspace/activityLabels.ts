@@ -15,9 +15,27 @@ function str(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
+/** Translations the procedure events need (features/procedure): the
+ *  procedure verdict scale and the questionnaire's field names. Optional, so
+ *  the listing timeline does not have to supply them. */
+export interface ProceduraTranslators {
+  valutazione: (value: string) => string;
+  campo: (field: string) => string;
+}
+
+function campi(value: unknown, campo: (field: string) => string): string {
+  return Array.isArray(value)
+    ? value
+        .filter((v): v is string => typeof v === 'string')
+        .map(campo)
+        .join(', ')
+    : '';
+}
+
 export function activityLabelFor(
   event: ActivityEventView,
   translateRating: (value: string) => string,
+  procedura?: ProceduraTranslators,
 ): ActivityLabel {
   const d = event.details;
   switch (event.type) {
@@ -49,5 +67,22 @@ export function activityLabelFor(
       return { key: 'activity.event.listing_archived', params: {} };
     case 'listing_reactivated':
       return { key: 'activity.event.listing_reactivated', params: {} };
+    case 'procedura_creata':
+      return { key: 'activity.event.procedura_creata', params: {} };
+    case 'procedura_modificata':
+      return {
+        key: 'activity.event.procedura_modificata',
+        params: { campi: campi(d.campi, procedura?.campo ?? String) },
+      };
+    case 'procedura_valutata': {
+      const v = (x: unknown) =>
+        typeof x === 'string' ? (procedura?.valutazione ?? String)(x) : '—';
+      return { key: 'activity.event.procedura_valutata', params: { from: v(d.da), to: v(d.a) } };
+    }
+    case 'procedura_scheda_aggiornata':
+      return {
+        key: 'activity.event.procedura_scheda_aggiornata',
+        params: { campi: campi(d.campi, procedura?.campo ?? String) },
+      };
   }
 }

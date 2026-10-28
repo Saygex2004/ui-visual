@@ -142,6 +142,22 @@ export class SnapshotCache {
     });
   }
 
+  /** Every Fallco procedure the cache holds, once: both scopes load the same
+   *  collection, so either scope's map is the whole set. */
+  proceduraDocs(): ProceduraConcorsualeDoc[] {
+    const state = this.states.get('immobili') ?? this.states.get('corporate');
+    if (!state) return [];
+    // Keyed by match key, so one document could in principle sit under two.
+    return [...new Map(Object.values(state.proceduraByKey).map((d) => [d.id, d])).values()];
+  }
+
+  /** Changes whenever either scope rebuilds — what the procedure view keys its
+   *  own memo on, so it follows listings and Fallco imports with no poll of
+   *  its own. */
+  versionStamp(): string {
+    return SCOPES.map((s) => this.states.get(s)?.snapshot.version ?? '-').join('|');
+  }
+
   /** `cod_tipo_rito` values observed on active immobili listings but not in
    *  the catalog (DOMAIN_RULES.md Appendix A) — feeds the admin categories
    *  screen's non-uncheckable 5th group (UI §8.2). Always empty for corporate. */

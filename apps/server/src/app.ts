@@ -19,6 +19,8 @@ import { registerSettingsModule } from './modules/settings/index.js';
 import { registerPraticheModule } from './modules/pratiche/index.js';
 import { registerCartaModule } from './modules/carta/index.js';
 import { registerBachecaModule } from './modules/bacheca/index.js';
+import { registerProcedureModule } from './modules/procedure/index.js';
+import { ProcedureService } from './modules/procedure/service.js';
 import { registerRatingsModule } from './modules/ratings/index.js';
 import { registerActivityModule } from './modules/activity/index.js';
 import { registerChatModule } from './modules/chat/index.js';
@@ -87,6 +89,8 @@ export async function buildApp(config: Config, db?: Firestore): Promise<BuiltApp
     // writes them, so a change is visible to this instance immediately
     // instead of waiting out the cache window.
     const visteStati = new VisteStatiCache(db);
+    // One memo of the procedure view, read by its routes and by chat headers.
+    const procedure = new ProcedureService(db, primedCache);
     await app.register(
       async (instance) => {
         await registerAuthPlugin(instance, {
@@ -108,6 +112,7 @@ export async function buildApp(config: Config, db?: Firestore): Promise<BuiltApp
         registerSettingsModule(instance, { db, cache: primedCache });
         registerCartaModule(instance, { db });
         registerBachecaModule(instance, { db });
+        registerProcedureModule(instance, { db, cache: primedCache, service: procedure });
         registerPraticheModule(instance, {
           db,
           slack: {
@@ -125,7 +130,12 @@ export async function buildApp(config: Config, db?: Firestore): Promise<BuiltApp
         registerRatingsModule(instance, { db, cache: primedCache });
         registerActivityModule(instance, { db });
         registerListingsModule(instance, { cache: primedCache, db });
-        registerChatModule(instance, { db, messageMaxChars: config.PVPDASH_MESSAGE_MAX_CHARS });
+        registerChatModule(instance, {
+          db,
+          messageMaxChars: config.PVPDASH_MESSAGE_MAX_CHARS,
+          procedure,
+          visteStati,
+        });
         await registerAttachmentsModule(instance, {
           db,
           bucket,

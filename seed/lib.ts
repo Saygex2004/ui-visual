@@ -83,6 +83,10 @@ export const TOP_LEVEL_COLLECTIONS = [
   'attachments',
   'user_counters',
   'admin_events',
+  // Written only by the app (the procedure view); listed so a reseed clears
+  // them between tests.
+  'procedure_operatore',
+  'procedure_schede',
 ] as const;
 
 export function connectDb(projectId: string): Firestore {

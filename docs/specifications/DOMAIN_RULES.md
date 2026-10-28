@@ -126,7 +126,9 @@ A row moves to the session Archivio when `data_vendita < today` in the **viewer'
 
 ## 12. Procedura concorsuale matching (`DATA_MODEL.md` §17)
 
-A listing is joined to at most one `procedure_concorsuali` document, by the exact tuple `(tribunale key, numero, anno)` — never a fuzzy or partial match, same discipline as blocco grouping (§6).
+A listing is joined to at most one `procedure_concorsuali` document, by the exact tuple `(tribunale key, numero, anno, register)` — never a fuzzy or partial match, same discipline as blocco grouping (§6).
+
+**Register.** The source publishes two registers, numbered independently: `F` (fallimenti) and `LG` (liquidazioni giudiziali). A listing's register is read from the **start** of its `tipo_procedura`: `Fallimentare…`/`Fallimento…` → `F`, `Liquidazione giudiziale…` → `LG`, anything else → no register, never joined (a concordato, a liquidazione coatta or controllata, an esecuzione has no counterpart in the source, and must not borrow a procedure that merely shares its number). Prefix, not substring: "Liquidazione Volontaria - Giudiziale" is not a liquidazione giudiziale.
 
 **Tribunale-key normalization** — applied identically to `listings.tribunale` and to `procedure_concorsuali.tribunale.nome` (the source collection already ships the normalized form as `tribunale.chiave`, computed by the scraper the same way; this function exists here so the **listing's own** raw `tribunale` string can be normalized to the same key before lookup):
 
@@ -142,8 +144,8 @@ A listing is joined to at most one `procedure_concorsuali` document, by the exac
 
 **Match key construction:**
 
-- Listing side: `tribunaleKey(listings.tribunale) + listings.numero + listings.anno`; `null` (never attempted) if any of the three source fields is `null`.
-- Procedure side: keyed by `procedure_concorsuali.tribunale.chiave + rg.numero_base + rg.anno` (already-normalized fields — no re-normalization needed on this side, `rg.numero_base` not `rg.numero`, per `DATA_MODEL.md` §17.1).
+- Listing side: `tribunaleKey(listings.tribunale) + listings.numero + listings.anno + register`; `null` (never attempted) if any part is missing.
+- Procedure side: keyed by `procedure_concorsuali.tribunale.chiave + rg.numero_base + rg.anno + tipo_code` (already-normalized fields — no re-normalization needed on this side, `rg.numero_base` not `rg.numero`, per `DATA_MODEL.md` §17.1); a document whose `tipo_code` is neither `F` nor `LG` gets no key.
 
 **Two display states, both non-error** (`DATA_MODEL.md` §17.2):
 
@@ -152,6 +154,22 @@ A listing is joined to at most one `procedure_concorsuali` document, by the exac
 - **Match found, `scheda_letta_il` set** — show the full `debitore` facts (ragione sociale, codice fiscale, città, indirizzo) alongside `tipo_procedura`, `professionista`, `giudice_delegato`.
 
 **Table indicator:** every listing row carries a boolean, computed the same way (a match exists in the lookup map, regardless of whether its detail has been read yet) — a small presence indicator, not a data preview; the workspace detail panel is where the actual facts render.
+
+## 13. The "Procedure concorsuali" view (`DATA_MODEL.md` §19)
+
+**What is listed.** Every Fallco procedure the cache holds (§12's lookup set) whose register is `F` or `LG`, plus every procedure entered by hand. A Fallco record of unknown register is left out rather than guessed into a tab.
+
+**Kind and tab.** `F` → fallimento, `LG` → liquidazione giudiziale; a hand entry carries its own kind (liquidazione giudiziale, concordato, fallimento). Tabs split like the auction clusters: **Fallimenti** holds fallimenti, **Procedure principali** everything else.
+
+**Lots ("Vende qualcosa?" / "Vendeva qualcosa?").** A procedure's lots are the dashboard's own rows — active rows of every cluster of both areas ("vende"), and archived rows ("vendeva") — whose key matches the procedure's:
+
+- the lot key is §12's listing-side key, extended with a third family for concordati: `tipo_procedura` starting with `concordato` or `nuovo concordato` → `C` ("Ricorso concordato minore" is a petition, not a concordato, and gets no key);
+- a Fallco procedure's key is §12's procedure-side key (so the view and the listing badge always agree);
+- a hand entry's key is `tribunaleKey(tribunale) + numero + anno + family-of-its-kind`, normalized the same way as a lot because both are typed by people.
+
+Active lots are ordered by sale date, soonest first; archived ones latest first. On screen, an active lot whose sale date is already past is shown under "vendeva" — §11's same-session rule, applied with the viewer's date so the scheda and the lot's cluster never disagree.
+
+**Duplicates.** A hand entry whose key equals a listed procedure's (Fallco or another hand entry) is refused, pointing at the existing one.
 
 ## Appendix A (informative) — Procedural-category catalog
 

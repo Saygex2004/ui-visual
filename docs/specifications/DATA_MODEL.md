@@ -9,7 +9,7 @@
 | `listings`, `omi_prices`, `meta`, `runs` | scraper project only | this application | Part A |
 | `procedure_concorsuali` | scraper project only (a separate, manually-run source within it — §17) | this application | Part A §17 |
 | `settings` | this application (admin panel); the scraper's CLI wrote it as a stopgap before this app existed | scraper (at save time) + this application | Part A §7 |
-| `users`, `sessions`, `ratings`, `chat_threads` (+ subcollections), `attachments`, `user_counters`, `calendar_days`, `assignment_index`, `listing_activity`, `admin_events` | this application only | this application | Part B |
+| `users`, `sessions`, `ratings`, `chat_threads` (+ subcollections), `attachments`, `user_counters`, `calendar_days`, `assignment_index`, `listing_activity`, `admin_events`, `bacheca` (§18), `procedure_operatore` and `procedure_schede` (§19) | this application only | this application | Part B |
 
 Binding rules:
 
@@ -221,7 +221,9 @@ Clearing a rating **deletes the document** — an unrated listing stores nothing
 | `at` | timestamp | When |
 | `details` | map | Small, type-specific payload (e.g. old/new rating value) |
 
-**Event vocabulary (v1, closed):** `rating_set`, `rating_changed`, `rating_cleared`, `thread_opened`, `thread_closed`, `thread_reopened`, `attachment_added`, `calendar_assigned`, `calendar_removed`, `listing_archived`, `listing_reactivated` (the last two are system events recorded when a snapshot rebuild observes the transition). Extending the vocabulary is additive; renaming or reusing a type is not. Events are never edited or deleted; no retention pruning in v1 (volumes are small — revisit only with evidence).
+**Event vocabulary (v1, closed):** `rating_set`, `rating_changed`, `rating_cleared`, `thread_opened`, `thread_closed`, `thread_reopened`, `attachment_added`, `calendar_assigned`, `calendar_removed`, `listing_archived`, `listing_reactivated` (the last two are system events recorded when a snapshot rebuild observes the transition); added 2026-10 for the procedure view (§19): `procedura_creata`, `procedura_modificata` (`details.campi`), `procedura_valutata` (`details.da`, `details.a`), `procedura_scheda_aggiornata` (`details.campi`).
+
+**Subject of an event.** `listing_id` is a listing id, or `proc-<procedure id>` for an event about a procedure of the "Procedure concorsuali" view (§19). Listing ids are numeric, so the prefix cannot collide; the same string is the procedure's chat thread id (§13). The listing timeline route refuses `proc-` subjects — a procedure's history is served only behind its view. Extending the vocabulary is additive; renaming or reusing a type is not. Events are never edited or deleted; no retention pruning in v1 (volumes are small — revisit only with evidence).
 
 ## 13. Chat
 
@@ -310,16 +312,18 @@ One document per Italian insolvency procedure, written by a **separate, independ
 
 ### 17.1 The join to `listings` (load-bearing)
 
-`procedure_concorsuali` is not geography-keyed like `omi_prices` — it is joined to a `listings` document **per-procedure**, the same tuple already load-bearing for blocco grouping (§8's bullet on `tipo_procedura`/`tribunale`/`numero`/`anno`), minus `tipo_procedura` (the two sources don't reliably agree on its wording, so it is excluded from the key — see `DOMAIN_RULES.md`):
+`procedure_concorsuali` is not geography-keyed like `omi_prices` — it is joined to a `listings` document **per-procedure**: court, number, year **and register**. The register is part of the key because the source publishes two lists (fallimenti `F`, liquidazioni giudiziali `LG`) numbered independently — "Fallimento 2/2022" and "Liquidazione giudiziale 2/2022" at the same court are unrelated companies (271 such collisions measured 2026-09-02). The listing's register is derived from the start of its `tipo_procedura` (`DOMAIN_RULES.md` §12); a listing of any other kind is never joined:
 
 ```
 listings.tribunale  (normalized the same way as procedure_concorsuali.tribunale.chiave)
    + listings.numero
    + listings.anno
+   + register(listings.tipo_procedura)      F | LG
        ⋈
 procedure_concorsuali.tribunale.chiave
    + procedure_concorsuali.rg.numero_base
    + procedure_concorsuali.rg.anno
+   + procedure_concorsuali.tipo_code        F | LG
 ```
 
 `rg.numero_base`, not `rg.numero`, is the correct field: a group-insolvency sub-procedure's `rg.numero` (e.g. `"29-1"`) carries a suffix `listings.numero` never has — only `rg.numero_base` (`"29"`) is directly comparable. The normalization function for `tribunale`/`tribunale.chiave` is specified once, in `DOMAIN_RULES.md`, and used on **both** sides of the join so PVP's occasionally fuller court-name spelling (`"Tribunale di VICENZA ex Tribunale di BASSANO DEL GRAPPA"`) and the source portal's abbreviation (`"Vicenza - ex Bassano"`) still match.
@@ -336,7 +340,7 @@ Both are legitimate, common, non-error states the UI must render as "not availab
 ### 17.3 Addendum to §8's read patterns
 
 - The full `procedure_concorsuali` collection, read as a lookup map keyed by the §17.1 join tuple — same shape as the `omi_prices` full-collection read, but **not scope-restricted** (a matching procedure is relevant to both `immobili` and `corporate` listings, unlike OMI which is real-estate-only).
-- **No independent cache-invalidation signal.** Unlike `listings`/`omi_prices`, there is no `meta` document for this collection, so it is refreshed exactly when a scope's snapshot rebuilds for any other reason (a `listings`/`omi_prices` change, or the max-age safety rebuild) — acceptable because the source data itself only changes when an operator manually re-runs the separate scraper's export/import cycle, on the order of days-to-weeks, not minutes.
+- **Invalidation signal: `meta/procedure_concorsuali.last_import_at`.** The import step writes it; when it changes, the cache rebuilds both scopes (the collection is relevant to both). The max-age safety rebuild covers the rest. (Before 2026-10 there was no such document and the collection was refreshed only when a scope rebuilt for another reason.)
 
 ## 18. Collection `bacheca` — announcements and changelog (Part B, added 2026-10)
 
@@ -354,3 +358,46 @@ Both are legitimate, common, non-error states the UI must render as "not availab
 | `updated_at` / `updated_by` | timestamp / user id, nullable | Null until the first edit |
 
 Written only by an administrator (`POST`/`PUT`/`DELETE /api/bacheca/...`), each write appended to `admin_events` as `bacheca_changed` with `details: { tipo, azione }`. Read by every signed-in account, whatever its views. Listed with an equality filter on `tipo` and sorted by `created_at` in memory — no composite index, the collection stays in the tens of documents.
+
+## 19. The "Procedure concorsuali" view — `procedure_operatore` and `procedure_schede` (Part B, added 2026-10)
+
+> Numbered last for the same append-only reason as §17.
+
+The view lists insolvency procedures from two sources: those in `procedure_concorsuali` (Part A, §17 — read-only here) and those an operator enters by hand. What operators say about either kind lives in this application's own collections, keyed by one shared **procedure id**:
+
+- `fc-<procedure_concorsuali document id>` for a Fallco procedure;
+- `op-<procedure_operatore document id>` for one entered by hand.
+
+The same id names the procedure's chat thread and history subject as `proc-<procedure id>` (§12, §13).
+
+**Collection `procedure_operatore`** — document id: auto. A procedure entered by hand (today the only source of concordati: the Fallco crawl does not read that list).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `tipo` | string | `liquidazione_giudiziale`, `concordato` or `fallimento` |
+| `tribunale` | string | As typed, 1–120 characters; normalized only for comparison (`DOMAIN_RULES.md` §12) |
+| `numero` | string | As written on the register (`"401"`, `"29-1"`), 1–20 characters |
+| `anno` | string | Four digits |
+| `nome` | string | 1–300 characters |
+| `codice_fiscale` | string, nullable | Upper-cased, at most 16 characters, not checksum-validated. **Personal data** when the debtor is a natural person |
+| `created_at` / `created_by` | timestamp / user id | Set once |
+| `updated_at` / `updated_by` | timestamp / user id, nullable | Null until the first edit |
+
+Two entries (or an entry and a listed Fallco procedure) with the same court, number, year and kind are refused (`409`): one procedure entered twice would split its questionnaire and its chat. Deleting an entry deletes its questionnaire; its history and chat stay, as a record of what was said.
+
+**Collection `procedure_schede`** — document id: the procedure id. The operator's verdict and questionnaire, for either kind of procedure. **Absent** means nobody has filled anything in — nothing is pre-created.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `valutazione` | string, nullable | `impossibile`, `ottimo_affare`, `da_monitorare`, `in_chiusura`, `da_evitare` — a different scale from listing ratings |
+| `relazione` | string, nullable | Is the curator's report on file: `si_aggiornata`, `si_non_aggiornata`, `no` (set by hand) |
+| `crediti_partecipazioni_interessanti` | string, nullable | `si`, `no`, `probabile_futuro` |
+| `giudizi_in_corso` | string, nullable | `si`, `no` |
+| `asset_interessanti` | string, nullable | `si`, `no`, `si_soci` |
+| `credito_privilegiato_cent`, `credito_ipotecario_cent`, `credito_prededuzione_cent`, `credito_chirografario_cent`, `cassa_cent` | integer, nullable | Amounts in **cents**, never negative; null = not answered (different from a declared zero) |
+| `attivo_min_cent`, `attivo_max_cent` | integer, nullable | Attivo da realizzare, cents; min ≤ max when both are set |
+| `attivita_svolta` | boolean, nullable | Was work done on it |
+| `valutato_da` | array of user ids | Who evaluated it, at most 20; always empty unless `attivita_svolta` is true (the server clears it) |
+| `updated_at` / `updated_by` | timestamp / user id | Last write |
+
+Every account holding the `procedure` view reads and writes both collections; there is no separate editor role. Both are read whole when the view's memo is rebuilt (after any write of the module, or when the listings snapshot rebuilds) — fine at the expected size of a few thousand documents; no index needed.
