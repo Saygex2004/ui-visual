@@ -4,10 +4,13 @@
  * tokens only. The DataTable/ subfolder has its own co-located stylesheet.
  * Loading/error states now go through the shared StatusDisplay primitive. */
 
-/* Landing — "Scegli una vista" (UI §2.2, Phase 13 hero layout): left-set
-   intro (update badge, hero h1, subtitle) over a responsive card grid.
-   `.shell-content` is a column flex container (app/shell.css), so `flex: 1`
-   claims the space below the app bar. */
+/* Hallmark · redesign: landing "Scegli una vista" · within design.md (Navy Ledger)
+ * pre-emit critique: P4 H5 E5 S4 R5 V4 · motion: lift + chevron nudge
+ * Landing — "Scegli una vista" (UI §2.2). Restyled 2026-10-28 in the
+   owner's "stile Apple" — design.md § Landing voice: a softer door into a
+   dense tool. Intro over a two-row grid: the auction areas as wide primary
+   cards, the other views as tool cards. `.shell-content` is a column flex
+   container (app/shell.css), so `flex: 1` claims the space below the bar. */
 .landing-screen {
   flex: 1;
   box-sizing: border-box;
@@ -19,11 +22,11 @@
 }
 
 .landing-intro {
-  max-width: 40rem;
+  max-width: 42rem;
 }
 
 .landing-updated-badge {
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-5);
   padding: var(--space-1) var(--space-3);
 }
 
@@ -35,25 +38,32 @@
 }
 
 .landing-title {
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: 800;
-  letter-spacing: -0.025em;
   margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .landing-subtitle {
   margin: 0;
-  font-size: var(--text-md);
-  line-height: 1.55;
-  color: var(--color-text-body);
+  max-width: 36rem;
+  font-size: var(--text-lg);
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--color-text-muted);
 }
 
+/* Six tracks: a primary card takes three, a tool card two — so two areas and
+   three tools make two full rows, and fewer cards still sit on the grid. */
 .landing-options {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18.75rem, 1fr));
-  gap: var(--space-4);
-  margin-top: var(--space-10);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin-top: var(--space-12);
 }
 
 /* An account with no views has no cards: nothing to keep a margin for. */
@@ -73,35 +83,55 @@
 }
 
 .landing-option {
+  position: relative;
+  grid-column: span 2;
   display: flex;
   flex-direction: column;
-  min-height: 11.25rem;
+  min-height: 13rem;
   padding: var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-card-edge);
+  border-radius: var(--radius-2xl);
   background: var(--color-surface);
+  box-shadow: var(--shadow-card);
   text-decoration: none;
   color: inherit;
-  transition:
-    border-color var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-base) var(--ease-out);
 }
 
-.landing-option:hover {
-  border-color: var(--color-accent);
-  box-shadow: var(--shadow-2);
-  transform: translateY(-2px);
+/* The hover elevation is its own layer, faded in: only opacity and
+   transform ever animate. */
+.landing-option::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--shadow-card-hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.landing-option-primary {
+  grid-column: span 3;
+  min-height: 15rem;
+  padding: var(--space-8);
+}
+
+a.landing-option:hover {
+  transform: translateY(-3px);
+}
+
+a.landing-option:hover::after {
+  opacity: 1;
+}
+
+a.landing-option:active {
+  transform: translateY(-1px) scale(0.99);
 }
 
 .landing-option:focus-visible {
-  border-color: var(--color-accent);
   outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.landing-option:active {
-  transform: translateY(0);
+  outline-offset: 3px;
 }
 
 .landing-option-top {
@@ -111,46 +141,34 @@
   gap: var(--space-3);
 }
 
-.landing-option-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.875rem;
-  height: 2.875rem;
-  border-radius: var(--radius-lg);
+.landing-option-emoji {
+  font-family: var(--font-emoji);
+  font-size: 2.75rem;
+  line-height: 1;
 }
 
-.landing-option-icon-immobili {
-  background: var(--color-accent-soft);
-  color: var(--color-accent-strong);
-}
-
-.landing-option-icon-crediti {
-  background: var(--color-success-soft);
-  color: var(--color-success-strong);
-}
-
-/* A soft/strong pair like the other two cards, NOT brand-fill/brand-strong:
-   in light mode both of those resolve to the same dark navy, so the icon was
-   navy on navy and effectively invisible. Only dark mode happened to work,
-   where the pair inverts. Amber also keeps the three cards distinguishable. */
-.landing-option-icon-pratiche {
-  background: var(--color-warning-soft);
-  color: var(--color-warning-strong);
+.landing-option-primary .landing-option-emoji {
+  font-size: 3.25rem;
 }
 
 .landing-option-title {
-  margin-top: var(--space-4);
+  margin-top: var(--space-5);
   font-family: var(--font-display);
-  font-size: var(--text-md);
+  font-size: var(--text-lg);
   font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--color-brand);
 }
 
+.landing-option-primary .landing-option-title {
+  font-size: var(--text-xl);
+  letter-spacing: -0.02em;
+}
+
 .landing-option-description {
-  margin-top: var(--space-1);
-  margin-bottom: var(--space-4);
-  font-size: var(--text-sm);
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-5);
+  font-size: var(--text-base);
   line-height: var(--leading-normal);
   color: var(--color-text-muted);
 }
@@ -161,23 +179,69 @@
   justify-content: space-between;
   gap: var(--space-3);
   margin-top: auto;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border-soft);
 }
 
 .landing-option-stat {
-  font-size: var(--text-xs);
-  color: var(--color-text-body);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .landing-option-cta {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-sm);
-  font-weight: 700;
+  gap: 2px;
+  font-size: var(--text-base);
+  font-weight: 600;
   color: var(--color-accent);
+  white-space: nowrap;
+}
+
+.landing-option-chevron {
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+a.landing-option:hover .landing-option-chevron {
+  transform: translateX(2px);
+}
+
+/* A view the account holds but cannot open while it is closed for work.
+   Still a card and still legible — "not now", not "not yours", which a
+   missing card would imply. Not a link: nothing to click, nothing to focus. */
+.landing-option-lavori {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.landing-option-lavori .landing-option-emoji {
+  filter: grayscale(1);
+}
+
+/* Tablet: two columns, every card the same width. */
+@media (max-width: 60rem) {
+  .landing-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .landing-option,
+  .landing-option-primary {
+    grid-column: span 1;
+  }
+}
+
+/* Phone: one column. */
+@media (max-width: 36rem) {
+  .landing-options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    margin-top: var(--space-8);
+  }
+
+  .landing-option,
+  .landing-option-primary {
+    min-height: 0;
+    padding: var(--space-6);
+  }
 }
 
 /* Area view shell. */
@@ -772,31 +836,4 @@
     margin-left: 0;
     width: 100%;
   }
-}
-
-/* A fourth hue, so the cards stay distinguishable at a glance — and a
-   soft/strong pair, never brand-fill on brand-strong, which resolves to
-   navy on navy in light mode. */
-.landing-option-icon-procedure {
-  background: var(--color-danger-soft);
-  color: var(--color-danger-strong);
-}
-
-.landing-option-icon-carta {
-  background: var(--color-success-soft);
-  color: var(--color-success-strong);
-}
-
-/* A view the account holds but cannot open while it is closed for work.
-   Deliberately still a card and still legible: it says "not now", not "not
-   yours", which a missing card would have implied. Not a link, so there is
-   nothing to click and nothing to focus. */
-.landing-option-lavori {
-  cursor: default;
-  opacity: 0.65;
-}
-
-.landing-option-lavori:hover {
-  transform: none;
-  box-shadow: none;
 }

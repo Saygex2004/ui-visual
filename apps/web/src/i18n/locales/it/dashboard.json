@@ -11,13 +11,17 @@
     "immobiliDescription": "Aste immobiliari, organizzate per cluster di rischio geografico.",
     "creditiTitle": "Cluster Crediti",
     "creditiDescription": "Aste di crediti ceduti, quote societarie, marchi e brevetti da procedure giudiziarie.",
-    "praticheTitle": "Pratiche cartacee",
-    "praticheDescription": "Richiesta, spedizione e tracciamento dei fascicoli cartacei.",
+    "titoli": {
+      "pratiche": "Pratiche cartacee",
+      "procedure": "Procedure concorsuali",
+      "carta": "Carta intestata"
+    },
+    "descrizioni": {
+      "pratiche": "Richiesta, spedizione e tracciamento dei fascicoli cartacei.",
+      "procedure": "Fallimenti, liquidazioni e concordati: valutazione, questionario e lotti in vendita.",
+      "carta": "Lettere, proposte e accettazioni sulla carta intestata del gruppo."
+    },
     "adminBadge": "Solo admin",
-    "cartaTitle": "Carta intestata",
-    "cartaDescription": "Lettere, proposte e accettazioni sulla carta intestata del gruppo.",
-    "procedureTitle": "Procedure concorsuali",
-    "procedureDescription": "Fallimenti, liquidazioni e concordati: valutazione, questionario e lotti in vendita.",
     "lavoriBadge": "In lavorazione",
     "lavoriDescrizione": "Temporaneamente non disponibile: ci stiamo lavorando. Riprova più tardi.",
     "nomeVista": {

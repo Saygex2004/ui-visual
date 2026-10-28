@@ -217,6 +217,27 @@ reverses the Phase 10 no-uppercase correction — see Notes.)
   screen.
 - Icons: one locked set (Lucide, `lucide-react`) — no per-surface icon-style
   drift, **no emoji as icons** (the FASE 10.5 emoji prefixes are superseded).
+  Two owner-requested exceptions, and only these: the verdict glyphs (rating
+  and procedure verdicts, 2026-08), and the **view cards on "Scegli una
+  vista"** (2026-10-28: 🏠 Cluster Immobiliari · 💰 Cluster Crediti ·
+  📩 Pratiche cartacee · 💼 Procedure concorsuali · 📑 Carta intestata),
+  rendered through `--font-emoji` so Apple devices show Apple's set.
+
+## Landing voice — "Scegli una vista" (2026-10-28, owner: "stile Apple")
+
+The one surface allowed a softer, consumer-grade voice — it is a door, not a
+workbench. Same tokens and family; what differs:
+
+- Two rows: the auction areas as **primary** cards (half width each), the
+  other views as **tool** cards (a third each) — five views fill two rows.
+- Cards are borderless on light paper and lifted by `--shadow-card` (two soft
+  layers); dark mode keeps a hairline `--color-card-edge` instead, since a
+  shadow does not read on dark paper. Radius `--radius-2xl`.
+- Large emoji (see Icons), no tinted icon tile; no divider above the footer;
+  "Apri ›" with a chevron.
+- Motion: hover lifts the card 3px and fades in `--shadow-card-hover` (an
+  opacity change on a pseudo-element, never an animated box-shadow); the
+  chevron nudges 2px. Nothing else moves.
 
 ## What every surface MUST share
 

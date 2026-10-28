@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-10-28",
+    "scope": "surface",
+    "macrostructure": "Workbench (unchanged) · landing: primary+tool card rows",
+    "theme": "Navy Ledger (design.md)",
+    "enrichment": "none — Apple emoji glyphs on view cards (owner request)",
+    "brief": "pvp-dashboard · 'Scegli una vista' in stile Apple"
+  },
+  {
     "date": "2026-07-30",
     "scope": "app",
     "macrostructure": "Workbench (data-dense + panel/form archetypes)",
