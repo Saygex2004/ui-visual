@@ -30,3 +30,29 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 }
+
+// Each view card plays its own scene on hover (design.md § Landing voice).
+// Asserted on the running animation, not on pixels: a renamed keyframe or a
+// lost selector would otherwise ship a card that silently does nothing.
+test('landing — each card animates on hover', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await loginAsAdmin(page);
+  await page.goto('/');
+  const scene = {
+    'Cluster Immobiliari': 'landing-casa',
+    'Cluster Crediti': 'landing-soldi',
+    'Pratiche cartacee': 'landing-posta',
+    'Procedure concorsuali': 'landing-valigetta',
+    'Carta intestata': 'landing-carta',
+  } as const;
+  for (const [nome, keyframes] of Object.entries(scene)) {
+    const card = page.getByRole('link', { name: new RegExp(nome) });
+    await card.hover();
+    await expect(card.locator('.landing-option-emoji')).toHaveCSS('animation-name', keyframes);
+    await page.waitForTimeout(250);
+    await page.screenshot({
+      path: `${SHOTS}/landing-hover-${keyframes}.png`,
+      clip: (await card.boundingBox()) ?? undefined,
+    });
+  }
+});

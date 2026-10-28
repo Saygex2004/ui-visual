@@ -1,10 +1,10 @@
 // "Scegli una vista" landing screen (UI §2.2; Phase 13 layout, restyled
 // 2026-10-28 in the owner's "stile Apple" — design.md § Landing voice):
-// last-update badge, hero heading + intro, then the views the account may
-// open. The auction areas come first as two wide primary cards; the other
+// announcements, last-update badge, then the views the account may open (the
+// title is for screen readers only; the cards speak for themselves). The auction areas come first as two wide primary cards; the other
 // views follow as tool cards — five views fill two rows. Each card: Apple
-// emoji, state pill, title, description, "Apri ›". Selecting a card enters
-// the view immediately — no confirmation step.
+// emoji, state pill, title, description, "Apri ›"; on hover each emoji plays
+// its own small animation. Selecting a card enters the view immediately.
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
@@ -58,7 +58,11 @@ function CardBody({
   return (
     <>
       <span className="landing-option-top">
-        <span className="landing-option-emoji" aria-hidden="true">
+        <span
+          className={`landing-option-emoji landing-option-emoji-${vista}`}
+          data-emoji={EMOJI_VISTA[vista]}
+          aria-hidden="true"
+        >
           {EMOJI_VISTA[vista]}
         </span>
         {badge}
@@ -141,16 +145,16 @@ export function LandingScreen() {
       <div className="landing-annunci">
         <AnnunciStrip />
       </div>
-      <div className="landing-intro">
-        {lastSuccess ? (
-          <Badge variant="accent" className="landing-updated-badge">
-            <span className="landing-updated-dot" aria-hidden="true" />
-            {t('landing.updatedBadge', { when: formatTimestamp(lastSuccess) })}
-          </Badge>
-        ) : null}
-        <h1 className="landing-title">{t('landing.title')}</h1>
-        <p className="landing-subtitle">{t('landing.subtitle')}</p>
-      </div>
+      {/* The page's title, for assistive technology only: the owner wanted
+          the cards to speak for themselves (2026-10-28), but a page without
+          a heading is a page a screen reader cannot announce. */}
+      <h1 className="ui-visually-hidden">{t('landing.title')}</h1>
+      {lastSuccess ? (
+        <Badge variant="accent" className="landing-updated-badge">
+          <span className="landing-updated-dot" aria-hidden="true" />
+          {t('landing.updatedBadge', { when: formatTimestamp(lastSuccess) })}
+        </Badge>
+      ) : null}
       <div className="landing-options">
         {AREAS.filter((area) => hasVista(conto, area.slug, stati)).map((area) => {
           const totalStored = snapshots[area.slug].data?.meta.total_stored;

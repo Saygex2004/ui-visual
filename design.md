@@ -235,9 +235,18 @@ workbench. Same tokens and family; what differs:
   shadow does not read on dark paper. Radius `--radius-2xl`.
 - Large emoji (see Icons), no tinted icon tile; no divider above the footer;
   "Apri ›" with a chevron.
-- Motion: hover lifts the card 3px and fades in `--shadow-card-hover` (an
-  opacity change on a pseudo-element, never an animated box-shadow); the
-  chevron nudges 2px. Nothing else moves.
+- No visible title or subtitle: the cards speak for themselves (owner,
+  2026-10-28). The `h1` stays, screen-reader-only (`.ui-visually-hidden`).
+- Motion — the one surface allowed to play: hover (and keyboard focus) lifts
+  the card 3px, fades in `--shadow-card-hover` on a pseudo-element, lights a
+  blurred halo of the emoji behind itself, and plays **one scene per view**,
+  once: 🏠 hops and lands, 💰 is shaken, 📩 dips as mail drops in, 💼 swings
+  from its handle, 📑 turns over. Transform/opacity only; the global
+  reduced-motion guard turns all of it off.
+- Announcements (`AnnunciStrip`) speak the same voice, as an iPhone
+  notification: a card with `--shadow-card`, a 📣 emoji tile, the title, the
+  date on the right. When there is news it drops in once and the megaphone
+  gives a single nudge; the admin's empty placeholder does not move.
 
 ## What every surface MUST share
 

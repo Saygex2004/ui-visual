@@ -5,11 +5,12 @@
  * Loading/error states now go through the shared StatusDisplay primitive. */
 
 /* Hallmark · redesign: landing "Scegli una vista" · within design.md (Navy Ledger)
- * pre-emit critique: P4 H5 E5 S4 R5 V4 · motion: lift + chevron nudge
+ * pre-emit critique: P4 H5 E5 S5 R4 V5 · motion: lift + halo + one scene per view
  * Landing — "Scegli una vista" (UI §2.2). Restyled 2026-10-28 in the
    owner's "stile Apple" — design.md § Landing voice: a softer door into a
-   dense tool. Intro over a two-row grid: the auction areas as wide primary
-   cards, the other views as tool cards. `.shell-content` is a column flex
+   dense tool. Announcements and the update badge over a two-row grid: the
+   auction areas as wide primary cards, the other views as tool cards. No
+   visible title — the cards speak for themselves. `.shell-content` is a column flex
    container (app/shell.css), so `flex: 1` claims the space below the bar. */
 .landing-screen {
   flex: 1;
@@ -21,12 +22,8 @@
   animation: pvp-fade var(--dur-base) var(--ease-out);
 }
 
-.landing-intro {
-  max-width: 42rem;
-}
-
 .landing-updated-badge {
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-6);
   padding: var(--space-1) var(--space-3);
 }
 
@@ -37,33 +34,12 @@
   background: var(--color-accent);
 }
 
-.landing-title {
-  margin: 0 0 var(--space-3);
-  font-family: var(--font-display);
-  font-size: var(--text-3xl);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-
-.landing-subtitle {
-  margin: 0;
-  max-width: 36rem;
-  font-size: var(--text-lg);
-  line-height: 1.45;
-  letter-spacing: -0.01em;
-  color: var(--color-text-muted);
-}
-
 /* Six tracks: a primary card takes three, a tool card two — so two areas and
    three tools make two full rows, and fewer cards still sit on the grid. */
 .landing-options {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--space-5);
-  margin-top: var(--space-12);
 }
 
 /* An account with no views has no cards: nothing to keep a margin for. */
@@ -142,9 +118,162 @@ a.landing-option:active {
 }
 
 .landing-option-emoji {
+  position: relative;
+  display: inline-block;
+  isolation: isolate; /* keeps the halo behind the glyph, above the card */
   font-family: var(--font-emoji);
   font-size: 2.75rem;
   line-height: 1;
+}
+
+/* The halo: the same glyph, blurred, behind itself — each view glows in its
+   own colours without a colour token per view. */
+.landing-option-emoji::before {
+  content: attr(data-emoji);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  filter: blur(14px) saturate(1.6);
+  opacity: 0;
+  transform: scale(0.8);
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+
+a.landing-option:hover .landing-option-emoji::before,
+a.landing-option:focus-visible .landing-option-emoji::before {
+  opacity: 0.55;
+  transform: scale(1.3);
+}
+
+/* One small scene per view, played once each time the pointer (or keyboard
+   focus) arrives. Transform only; the global reduced-motion guard in
+   tokens.css turns them off. */
+a.landing-option:hover .landing-option-emoji-immobili,
+a.landing-option:focus-visible .landing-option-emoji-immobili {
+  transform-origin: 50% 100%;
+  animation: landing-casa 0.8s var(--ease-out) both;
+}
+
+a.landing-option:hover .landing-option-emoji-crediti,
+a.landing-option:focus-visible .landing-option-emoji-crediti {
+  transform-origin: 50% 85%;
+  animation: landing-soldi 0.75s var(--ease-out) both;
+}
+
+a.landing-option:hover .landing-option-emoji-pratiche,
+a.landing-option:focus-visible .landing-option-emoji-pratiche {
+  animation: landing-posta 0.8s var(--ease-out) both;
+}
+
+a.landing-option:hover .landing-option-emoji-procedure,
+a.landing-option:focus-visible .landing-option-emoji-procedure {
+  transform-origin: 50% 8%;
+  animation: landing-valigetta 0.9s var(--ease-out) both;
+}
+
+a.landing-option:hover .landing-option-emoji-carta,
+a.landing-option:focus-visible .landing-option-emoji-carta {
+  animation: landing-carta 0.8s var(--ease-out) both;
+}
+
+/* 🏠 a hop: crouches, jumps, lands with a squash, settles. */
+@keyframes landing-casa {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  18% {
+    transform: translateY(0) scale(1.1, 0.88);
+  }
+  45% {
+    transform: translateY(-16px) scale(0.94, 1.07);
+  }
+  68% {
+    transform: translateY(0) scale(1.08, 0.92);
+  }
+  84% {
+    transform: translateY(-3px) scale(0.99, 1.01);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+/* 💰 a jingle: shaken like a full bag, from the bottom. */
+@keyframes landing-soldi {
+  0%,
+  100% {
+    transform: rotate(0) scale(1);
+  }
+  14% {
+    transform: rotate(-14deg) scale(1.08);
+  }
+  30% {
+    transform: rotate(12deg) scale(1.08);
+  }
+  46% {
+    transform: rotate(-9deg) scale(1.05);
+  }
+  62% {
+    transform: rotate(6deg) scale(1.02);
+  }
+  80% {
+    transform: rotate(-3deg) scale(1);
+  }
+}
+
+/* 📩 delivery: lifts, then dips as the mail drops in, twice. */
+@keyframes landing-posta {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  20% {
+    transform: translateY(-12px) rotate(-7deg);
+  }
+  42% {
+    transform: translateY(4px) rotate(2deg);
+  }
+  60% {
+    transform: translateY(-5px) rotate(-2deg);
+  }
+  78% {
+    transform: translateY(2px) rotate(0);
+  }
+}
+
+/* 💼 a swing, hanging from the handle. */
+@keyframes landing-valigetta {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  18% {
+    transform: rotate(16deg);
+  }
+  38% {
+    transform: rotate(-12deg);
+  }
+  58% {
+    transform: rotate(7deg);
+  }
+  78% {
+    transform: rotate(-3deg);
+  }
+}
+
+/* 📑 a page turn: one full flip, ending face up. */
+@keyframes landing-carta {
+  0% {
+    transform: perspective(24rem) rotateY(0) scale(1);
+  }
+  50% {
+    transform: perspective(24rem) rotateY(180deg) scale(1.1);
+  }
+  100% {
+    transform: perspective(24rem) rotateY(360deg) scale(1);
+  }
 }
 
 .landing-option-primary .landing-option-emoji {

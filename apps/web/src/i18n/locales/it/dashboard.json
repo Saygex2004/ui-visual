@@ -1,7 +1,6 @@
 {
   "landing": {
     "title": "Scegli una vista",
-    "subtitle": "Seleziona l'area di lavoro. I dati vengono aggiornati automaticamente in base alla pianificazione dello scraper.",
     "updatedBadge": "Aggiornato {{when}}",
     "activeBadge": "Attiva",
     "openCta": "Apri",
