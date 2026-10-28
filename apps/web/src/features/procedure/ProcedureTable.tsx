@@ -114,7 +114,7 @@ export function ProcedureTable({
       key: 'codice_fiscale',
       headerKey: 'columns.codiceFiscale',
       width: '160px',
-      render: (r) => <span className="procedure-cell-cf">{r.codice_fiscale ?? '—'}</span>,
+      render: (r) => r.codice_fiscale ?? '—',
     },
     {
       key: 'fonte',

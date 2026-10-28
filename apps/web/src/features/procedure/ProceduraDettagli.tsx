@@ -166,7 +166,7 @@ export function ProceduraDettagli({ dettaglio, onEdit, onDelete }: ProceduraDett
           </div>
           <div>
             <dt>{t('dati.codiceFiscale')}</dt>
-            <dd className="procedure-cell-cf">{formatText(procedura.codice_fiscale)}</dd>
+            <dd>{formatText(procedura.codice_fiscale)}</dd>
           </div>
           {operatore ? (
             <div>

@@ -25,12 +25,6 @@
   color: var(--color-text);
 }
 
-.procedure-cell-cf {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--text-xs);
-  letter-spacing: 0.02em;
-}
-
 /* Row marking by verdict, as the listing rows are marked by theirs. */
 .procedure-table .data-table-body-row[data-valutazione='ottimo_affare'] {
   border-left: 3px solid var(--color-success);
