@@ -72,6 +72,14 @@ export async function buildApp(config: Config, db?: Firestore): Promise<BuiltApp
     });
     await cache.init();
     cache.startPolling();
+    // New data is looked for inside requests, before anything is served:
+    // between requests Cloud Run leaves the timer above almost no CPU
+    // (SnapshotCache.pollIfDue). At most once per poll interval; a request
+    // that finds a change waits for the rebuild and gets the fresh data.
+    const cacheDaControllare = cache;
+    app.addHook('onRequest', async () => {
+      await cacheDaControllare.pollIfDue();
+    });
 
     const bucket = getBucket(config.PVPDASH_FIRESTORE_PROJECT_ID, config.PVPDASH_STORAGE_BUCKET);
     try {

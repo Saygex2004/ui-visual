@@ -65,6 +65,12 @@ export class SnapshotCache {
     procedure: null,
   };
   private timer: NodeJS.Timeout | undefined;
+  // When the meta docs were last checked, and the check in progress (if any)
+  // — see pollIfDue.
+  private lastPollAtMs = 0;
+  private polling: Promise<void> | undefined;
+  /** Every rebuild of either scope — see versionStamp. */
+  private ricostruzioni = 0;
 
   constructor(db: Firestore, opts: SnapshotCacheOptions) {
     this.db = db;
@@ -77,6 +83,7 @@ export class SnapshotCache {
   async init(): Promise<void> {
     for (const scope of SCOPES) await this.rebuild(scope);
     await this.refreshSignals();
+    this.lastPollAtMs = Date.now();
   }
 
   get(scope: Scope): AreaSnapshot | undefined {
@@ -153,9 +160,14 @@ export class SnapshotCache {
 
   /** Changes whenever either scope rebuilds — what the procedure view keys its
    *  own memo on, so it follows listings and Fallco imports with no poll of
-   *  its own. */
+   *  its own.
+   *
+   *  A rebuild counter, not the snapshots' content hash: that hash covers the
+   *  listings only, so an import that adds a procedure without changing any
+   *  listing (or only refreshes a debtor's details) left it unchanged — and
+   *  the procedure view kept serving the list from before the import. */
   versionStamp(): string {
-    return SCOPES.map((s) => this.states.get(s)?.snapshot.version ?? '-').join('|');
+    return String(this.ricostruzioni);
   }
 
   /** `cod_tipo_rito` values observed on active immobili listings but not in
@@ -193,6 +205,7 @@ export class SnapshotCache {
       builtAtMs: Date.now(),
       hasPrevious: true,
     });
+    this.ricostruzioni += 1;
     this.log.info({ scope, version: snapshot.version }, 'snapshot rebuilt');
     return snapshot;
   }
@@ -287,10 +300,42 @@ export class SnapshotCache {
     return [...toRebuild];
   }
 
+  /**
+   * Check the meta docs (and rebuild what changed) when a poll interval has
+   * passed since the last check. Meant to be AWAITED at the start of a
+   * request.
+   *
+   * On Cloud Run the CPU is throttled to almost nothing between requests, so
+   * the background timer below barely runs there: a scrape or a Fallco import
+   * stayed invisible until the next cold start. Found 2026-10-29: procedures
+   * imported at 15:51 were still missing at 16:00, the last rebuild being the
+   * 15:21 cold start. Inside a request is the only place this work gets CPU.
+   *
+   * One check at a time: a request arriving while one runs waits for it, and
+   * so is served the new data too. A failed check is logged and the current
+   * cache stays in service — never a failed request.
+   */
+  pollIfDue(): Promise<void> {
+    if (this.polling) return this.polling;
+    if (Date.now() - this.lastPollAtMs < this.pollMs) return Promise.resolve();
+    this.lastPollAtMs = Date.now();
+    this.polling = this.poll()
+      .then(() => undefined)
+      .catch((err: unknown) => {
+        this.log.error({ err }, 'meta poll failed; serving current cache');
+      })
+      .finally(() => {
+        this.polling = undefined;
+      });
+    return this.polling;
+  }
+
   startPolling(): void {
     if (this.timer) return;
+    // Still useful where the CPU is not throttled (local dev); it goes
+    // through the same gate as requests, so the two never poll twice.
     this.timer = setInterval(() => {
-      void this.poll();
+      void this.pollIfDue();
     }, this.pollMs);
     this.timer.unref?.();
   }
