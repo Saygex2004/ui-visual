@@ -193,6 +193,29 @@ export const AZIENDE: Azienda[] = [
     cf: '01112020803',
   },
   {
+    // Ricavata dalla carta intestata originale di Plenitude (accettazione
+    // cessione titoli Elisir): logo quadrato centrato, dati societari in calce.
+    id: 'plenitude',
+    nome: 'Plenitude S.p.A.',
+    nomeHeader: 'PLENITUDE S.P.A.',
+    logo: '/carta/logo-plenitude.png',
+    logoWidth: 500,
+    logoHeight: 500,
+    via: 'Corso Monforte, 15',
+    cap: '20122',
+    citta: 'Milano',
+    pec: 'plenitudesrl@legalmail.it',
+    email: '',
+    footerText:
+      'PLENITUDE S.P.A. | Corso Monforte 15, 20122 Milano | codice fiscale, partita IVA e numero iscrizione Registro Imprese Milano, Monza, Brianza, Lodi 11714590962 | REA MI-2620640 | capitale sociale 50.000 euro i.v. | PEC plenitudesrl@legalmail.it',
+    cf: '11714590962',
+    firmatario: {
+      nome: 'Gabriele Benedetto',
+      carica: "Presidente del Consiglio d'Amministrazione",
+      genere: 'M',
+    },
+  },
+  {
     id: 'rec-italy',
     nome: 'Rec Italy S.r.l.',
     nomeHeader: 'REC ITALY S.R.L.',
