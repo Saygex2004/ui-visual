@@ -3,6 +3,8 @@
 // first. The table marks it under the price, the "Asta" chooser narrows the
 // table to it, and its scheda lists the two earlier auctions. Screenshots in
 // both themes go to aste-shots/ for a visual check.
+// Named to sort after auth-flow.spec.ts, which must be the first to sign in
+// as the bootstrap admin (helpers.ts, loginAsAdmin).
 import { test, expect, type Page } from '@playwright/test';
 import { loginAsAdmin } from './helpers.js';
 

@@ -183,7 +183,7 @@ A lot that goes unsold is put up again, usually cheaper; the portal publishes ea
   - `ASDES` → **Deserta**; `SOSPE` → **Sospesa**; any other code is shown raw; no code → nothing (outcome not published).
   An earlier auction in a listing's history is re-auctioned by definition, so an award there always reads "Aggiudicata, poi riproposta".
 - **Table.** Under the price: "3ª asta · −44%" from the 2nd attempt on (no marker on a first auction); on an archived row, how that auction ended instead.
-- **Filters.** The cluster tables' "Asta" chooser keeps rows whose attempt number is at least 2, 3 or 4 (URL `asta`). The Archivio's "Esito" chooser keeps one of the states above, or "Senza esito" (URL `esito`: `venduto`, `riproposta`, `deserta`, `sospesa`, `nd`).
+- **Filters.** The cluster tables' "Asta" chooser keeps rows whose attempt number is at least 2, 3 or 4 (URL `asta`). The Archivio's "Esito" chooser keeps one of the states above, or "Senza esito" (URL `esito`: `venduto`, `riproposta`, `deserta`, `sospesa`, `nd`). The Archivio also has the "Asta" chooser, so "sold at the 3rd auction or later" is `esito=venduto&asta=3`.
 - **Scheda.** Under the price facts: the summary line, then each earlier auction (date linking to its own notice on the portal, base, minimum offer, outcome) and finally this one. Nothing is shown for a first auction.
 - **Procedure concorsuali view.** Each lot of a procedure carries the same mark as its row: the attempt on lots on sale, how it ended on archived ones.
 

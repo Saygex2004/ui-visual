@@ -24,7 +24,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog.js';
 import { Field } from '../../components/Field.js';
 import { REAL_ESTATE_CLUSTERS, type AreaSlug } from '@pvp/shared';
 import { useAreaSnapshot } from './hooks.js';
-import { resolveClusterSelector, type AreaSearch } from './urlState.js';
+import { resolveClusterSelector, type AreaSearch, type ClusterSelector } from './urlState.js';
 import { AreaHeader } from './AreaHeader.js';
 import { ClusterSelect } from './ClusterSelect.js';
 import { ClusterSection } from './ClusterSection.js';
@@ -49,8 +49,26 @@ const RESET_KEYS = [
   'max',
   'asta',
   'esito',
+  'origine',
+  'dal',
+  'al',
   'blocco',
 ] as const satisfies ReadonlyArray<keyof AreaSearch>;
+
+/** In a cluster the geography belongs to the drill-down, which "Reset
+ *  filtri" leaves alone; in the Archivio it is one of the toolbar's filters. */
+const GEO_KEYS = ['regione', 'capoluogo', 'provincia'] as const satisfies ReadonlyArray<
+  keyof AreaSearch
+>;
+
+/** Filters that exist only in the Archivio: dropped on the way to a cluster,
+ *  whose rows they would silently empty. */
+const ARCHIVE_ONLY: Partial<AreaSearch> = {
+  esito: undefined,
+  origine: undefined,
+  dal: undefined,
+  al: undefined,
+};
 
 type AreaDialog =
   | { kind: 'refreshReport'; moved: number; total: number }
@@ -79,13 +97,26 @@ export function AreaView() {
     });
   }
 
-  function resetFilters() {
+  function resetFilters(alsoGeo = false) {
     void navigate({
       search: (prev) => {
         const next = { ...prev };
         for (const key of RESET_KEYS) delete next[key];
+        if (alsoGeo) for (const key of GEO_KEYS) delete next[key];
         return next;
       },
+    });
+  }
+
+  /** Switching section keeps the filters both sides share. The geography
+   *  does not cross between the Archivio and a cluster: there it is a
+   *  toolbar filter, here the cluster's drill-down. */
+  function selectCluster(value: ClusterSelector, from: ClusterSelector) {
+    const crossing = (value === 'archivio') !== (from === 'archivio');
+    patch({
+      cluster: value,
+      ...(value === 'archivio' ? {} : ARCHIVE_ONLY),
+      ...(crossing ? { regione: undefined, capoluogo: undefined, provincia: undefined } : {}),
     });
   }
 
@@ -190,7 +221,7 @@ export function AreaView() {
             clusters={sessionMoves.clusters}
             value={resolvedCluster}
             archiveCount={archiveRows.length}
-            onChange={(value) => patch({ cluster: value })}
+            onChange={(value) => selectCluster(value, resolvedCluster)}
           />
         </Field>
         {hasGeography ? (
@@ -214,7 +245,7 @@ export function AreaView() {
           bloccoIndex={snapshot.blocco_index}
           search={search}
           onPatch={patch}
-          onReset={resetFilters}
+          onReset={() => resetFilters()}
           onIsolate={handleIsolate}
           onJump={handleJump}
         />
@@ -229,7 +260,7 @@ export function AreaView() {
           bloccoIndex={snapshot.blocco_index}
           search={search}
           onPatch={patch}
-          onReset={resetFilters}
+          onReset={() => resetFilters(true)}
           onIsolate={handleIsolate}
           onJump={handleJump}
           onSvuota={handleSvuota}

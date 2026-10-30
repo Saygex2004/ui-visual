@@ -34,7 +34,7 @@ TanStack Router, typed routes, **typed + validated search params** (Zod schemas 
 |---|---|---|
 | `/login` | Sign-in (UI §2.1) | `redirect` (the originally requested URL) |
 | `/` | Landing — *Scegli una vista* (UI §2.2) | — |
-| `/aste/:area` | Area view; `area` ∈ `immobili` \| `crediti` | `cluster` (local number or `archivio`), `tab` (`principali` \| `fallimenti`), `regione`, `capoluogo`, `provincia`, `q`, `tipo`, `procedura`, `disponibilita`, `tribunale`, `min`, `max`, `blocco`, `sort`, `dir` |
+| `/aste/:area` | Area view; `area` ∈ `immobili` \| `crediti` | `cluster` (local number or `archivio`), `tab` (`principali` \| `fallimenti`), `regione`, `capoluogo`, `provincia`, `q`, `tipo`, `procedura`, `disponibilita`, `tribunale`, `min`, `max`, `asta`, `blocco`, `sort`, `dir`; Archivio only: `esito`, `origine` (cluster key of origin), `dal`/`al` (sale-date range, YYYY-MM-DD, inclusive) — dropped when switching to a cluster |
 | `/aste/:area/lotto/:id` | Area view **with the workspace open** on listing `id` (UI §4.5) | area params **plus** `pannello` (`dettagli` \| `storico` \| `chat`) |
 | `/calendario` | Month view (UI §7.1) | `mese` (`YYYY-MM`) |
 | `/calendario/:date` | Day view (UI §7.2) | workspace params when opened from here |

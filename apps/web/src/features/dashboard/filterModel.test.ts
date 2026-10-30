@@ -222,3 +222,37 @@ describe('applyFilterModel — outcome on the Archivio (DOMAIN_RULES.md §14)', 
     expect(ids('nd')).toEqual(['nessuno']);
   });
 });
+
+describe('applyFilterModel — the Archivio filters (UI §9.1)', () => {
+  const rows = [
+    { ...row({ id: 'roma-giugno', data_vendita: '2026-06-10' }), cluster_key: 'blue_chip' },
+    {
+      ...row({ id: 'napoli-marzo', regione: 'Campania', provincia: 'Napoli', comune: 'Napoli' }),
+      data_vendita: '2026-03-05',
+      cluster_key: 'red',
+    },
+    { ...row({ id: 'senza-data', data_vendita: null }), cluster_key: 'blue_chip' },
+  ];
+  const ids = (patch: Partial<AreaSearch>) =>
+    applyFilterModel(rows, { ...baseSearch, cluster: 'archivio', ...patch }).rows.map((r) => r.id);
+
+  it('narrows to the cluster a row came from', () => {
+    expect(ids({ origine: 'red' })).toEqual(['napoli-marzo']);
+    expect(ids({ origine: 'blue_chip' })).toEqual(['roma-giugno', 'senza-data']);
+  });
+
+  it('keeps sales inside the date range, both ends included', () => {
+    expect(ids({ dal: '2026-06-10' })).toEqual(['roma-giugno']);
+    expect(ids({ al: '2026-06-10' })).toEqual(['roma-giugno', 'napoli-marzo']);
+    expect(ids({ dal: '2026-03-06', al: '2026-06-09' })).toEqual([]);
+  });
+
+  it('a row with no sale date never matches a date range', () => {
+    expect(ids({ dal: '2000-01-01' })).not.toContain('senza-data');
+  });
+
+  it('applies the region and province choosers', () => {
+    expect(ids({ regione: 'Campania' })).toEqual(['napoli-marzo']);
+    expect(ids({ provincia: 'Roma' })).toEqual(['roma-giugno', 'senza-data']);
+  });
+});

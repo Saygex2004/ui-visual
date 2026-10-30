@@ -9,8 +9,9 @@
 // other field pushes a normal history entry so browser back/forward walks
 // distinct filter states (UI §2.4). Column choosers are populated by the
 // caller from `distinctValues()` (filterModel.ts) over the table's full,
-// unfiltered rows — an omitted options array hides that chooser entirely
-// (the Archivio toolbar has no column choosers at all, UI §9.1).
+// unfiltered rows — an omitted options array hides that chooser entirely.
+// The Archivio (UI §9.1) adds its own: cluster of origin, Regione/Provincia
+// (in a cluster those come from the drill-down instead), sale-date range.
 import { useEffect, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RotateCw, Search } from 'lucide-react';
@@ -19,7 +20,7 @@ import { Button } from '../../../components/Button.js';
 import { Field } from '../../../components/Field.js';
 import { SelectField } from '../../../components/SelectField.js';
 import { Chip } from '../../../components/Chip.js';
-import { formatCurrency } from './formatting.js';
+import { formatCurrency, formatDate } from './formatting.js';
 import { ESITI_FILTRO, type AreaSearch } from '../urlState.js';
 import type { AreaTableKind } from './columns.js';
 
@@ -45,6 +46,18 @@ export interface ToolbarProps {
   /** The outcome chooser (DOMAIN_RULES.md §14) — on the Archivio, where
    *  auctions have ended. */
   showEsitoFilter?: boolean;
+  /** Archivio only: the clusters rows came from, as cluster key → label. */
+  origineOptions?: readonly ToolbarOption[];
+  /** Archivio only: geographic choosers (a cluster has the drill-down). */
+  regioneOptions?: readonly string[];
+  provinciaOptions?: readonly string[];
+  /** Archivio only: the "Venduta dal / al" sale-date range. */
+  showPeriodoFilter?: boolean;
+}
+
+export interface ToolbarOption {
+  value: string;
+  label: string;
 }
 
 /** The attempts the "Asta" chooser offers: from the 2nd, 3rd, 4th auction. */
@@ -63,7 +76,11 @@ interface ChipEntry {
   patch: Partial<AreaSearch>;
 }
 
-function activeChips(search: AreaSearch, showGeo: boolean): ChipEntry[] {
+function activeChips(
+  search: AreaSearch,
+  showGeo: boolean,
+  origineOptions: readonly ToolbarOption[] | undefined,
+): ChipEntry[] {
   const chips: ChipEntry[] = [];
   if (search.q)
     chips.push({ id: 'q', labelKey: 'toolbar.chip.q', value: search.q, patch: { q: undefined } });
@@ -109,6 +126,27 @@ function activeChips(search: AreaSearch, showGeo: boolean): ChipEntry[] {
       value: search.esito,
       valueKey: `toolbar.esitoOption.${search.esito}`,
       patch: { esito: undefined },
+    });
+  if (search.origine)
+    chips.push({
+      id: 'origine',
+      labelKey: 'toolbar.chip.origine',
+      value: origineOptions?.find((o) => o.value === search.origine)?.label ?? search.origine,
+      patch: { origine: undefined },
+    });
+  if (search.dal)
+    chips.push({
+      id: 'dal',
+      labelKey: 'toolbar.chip.dal',
+      value: formatDate(search.dal),
+      patch: { dal: undefined },
+    });
+  if (search.al)
+    chips.push({
+      id: 'al',
+      labelKey: 'toolbar.chip.al',
+      value: formatDate(search.al),
+      patch: { al: undefined },
     });
   if (search.min != null)
     chips.push({
@@ -171,6 +209,10 @@ export function Toolbar({
   showGeoChips = false,
   showAstaFilter = false,
   showEsitoFilter = false,
+  origineOptions,
+  regioneOptions,
+  provinciaOptions,
+  showPeriodoFilter = false,
 }: ToolbarProps) {
   const { t } = useTranslation('dashboard');
   const [qDraft, setQDraft] = useState(search.q ?? '');
@@ -190,7 +232,7 @@ export function Toolbar({
     return () => clearTimeout(handle);
   }, [qDraft, search.q, onPatch]);
 
-  const chips = activeChips(search, showGeoChips);
+  const chips = activeChips(search, showGeoChips, origineOptions);
 
   return (
     <div className="dashboard-toolbar">
@@ -210,6 +252,65 @@ export function Toolbar({
             />
           </span>
         </Field>
+
+        {origineOptions ? (
+          <SelectField
+            label={t('toolbar.origineLabel')}
+            id="toolbar-origine"
+            fieldClassName="dashboard-toolbar-select"
+            value={search.origine ?? ''}
+            onChange={(e) => onPatch({ origine: toOptional(e.target.value) })}
+          >
+            <option value="">{t('toolbar.allOption')}</option>
+            {origineOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </SelectField>
+        ) : null}
+
+        {regioneOptions ? (
+          <SelectField
+            label={t('toolbar.regioneLabel')}
+            id="toolbar-regione"
+            fieldClassName="dashboard-toolbar-select"
+            value={search.regione ?? ''}
+            onChange={(e) =>
+              onPatch({
+                regione: toOptional(e.target.value),
+                provincia: undefined,
+                capoluogo: undefined,
+              })
+            }
+          >
+            <option value="">{t('toolbar.allFemOption')}</option>
+            {regioneOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </SelectField>
+        ) : null}
+
+        {provinciaOptions ? (
+          <SelectField
+            label={t('toolbar.provinciaLabel')}
+            id="toolbar-provincia"
+            fieldClassName="dashboard-toolbar-select"
+            value={search.provincia ?? ''}
+            onChange={(e) =>
+              onPatch({ provincia: toOptional(e.target.value), capoluogo: undefined })
+            }
+          >
+            <option value="">{t('toolbar.allFemOption')}</option>
+            {provinciaOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </SelectField>
+        ) : null}
 
         {tipoOptions ? (
           <SelectField
@@ -319,36 +420,73 @@ export function Toolbar({
           </SelectField>
         ) : null}
 
-        <Field
-          label={t('toolbar.minLabel')}
-          htmlFor="toolbar-min"
-          className="dashboard-toolbar-number"
-        >
-          <input
-            id="toolbar-min"
-            type="number"
-            min={0}
-            value={search.min ?? ''}
-            onChange={(e) =>
-              onPatch({ min: e.target.value === '' ? undefined : Number(e.target.value) })
-            }
-          />
-        </Field>
-        <Field
-          label={t('toolbar.maxLabel')}
-          htmlFor="toolbar-max"
-          className="dashboard-toolbar-number"
-        >
-          <input
-            id="toolbar-max"
-            type="number"
-            min={0}
-            value={search.max ?? ''}
-            onChange={(e) =>
-              onPatch({ max: e.target.value === '' ? undefined : Number(e.target.value) })
-            }
-          />
-        </Field>
+        {showPeriodoFilter ? (
+          <div className="dashboard-toolbar-pair">
+            <Field
+              label={t('toolbar.dalLabel')}
+              htmlFor="toolbar-dal"
+              className="dashboard-toolbar-date"
+            >
+              <TextInput
+                id="toolbar-dal"
+                type="date"
+                value={search.dal ?? ''}
+                max={search.al}
+                onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                  onPatch({ dal: toOptional(e.target.value) })
+                }
+              />
+            </Field>
+            <Field
+              label={t('toolbar.alLabel')}
+              htmlFor="toolbar-al"
+              className="dashboard-toolbar-date"
+            >
+              <TextInput
+                id="toolbar-al"
+                type="date"
+                value={search.al ?? ''}
+                min={search.dal}
+                onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                  onPatch({ al: toOptional(e.target.value) })
+                }
+              />
+            </Field>
+          </div>
+        ) : null}
+
+        <div className="dashboard-toolbar-pair">
+          <Field
+            label={t('toolbar.minLabel')}
+            htmlFor="toolbar-min"
+            className="dashboard-toolbar-number"
+          >
+            <input
+              id="toolbar-min"
+              type="number"
+              min={0}
+              value={search.min ?? ''}
+              onChange={(e) =>
+                onPatch({ min: e.target.value === '' ? undefined : Number(e.target.value) })
+              }
+            />
+          </Field>
+          <Field
+            label={t('toolbar.maxLabel')}
+            htmlFor="toolbar-max"
+            className="dashboard-toolbar-number"
+          >
+            <input
+              id="toolbar-max"
+              type="number"
+              min={0}
+              value={search.max ?? ''}
+              onChange={(e) =>
+                onPatch({ max: e.target.value === '' ? undefined : Number(e.target.value) })
+              }
+            />
+          </Field>
+        </div>
       </div>
 
       <div className="dashboard-toolbar-footer">

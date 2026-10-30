@@ -7,7 +7,7 @@
 // `provincia`/`blocco` are reserved here (typed, round-trip-safe) but have no
 // reading/writing UI control until Phase 5.
 import { z } from 'zod';
-import { OCCUPANCY_LABELS } from '@pvp/shared';
+import { OCCUPANCY_LABELS, calendarDate } from '@pvp/shared';
 
 /** The Archivio's "Esito" chooser: the outcome states, plus "no outcome". */
 export const ESITI_FILTRO = ['venduto', 'riproposta', 'deserta', 'sospesa', 'nd'] as const;
@@ -47,6 +47,11 @@ export const areaSearchSchema = z.object({
   // Archivio only: how the auction ended (DOMAIN_RULES.md §14), or `nd` for
   // lots whose outcome the portal has not published.
   esito: z.enum(ESITI_FILTRO).optional().catch(undefined),
+  // Archivio only: the cluster a row came from (its `cluster_key`), and the
+  // sale-date range, both ends inclusive, as YYYY-MM-DD.
+  origine: z.string().optional().catch(undefined),
+  dal: calendarDate.optional().catch(undefined),
+  al: calendarDate.optional().catch(undefined),
   sort: z.enum(SORT_KEYS).optional().catch(undefined),
   dir: z.enum(SORT_DIRS).catch('asc'),
   // Reserved for Phase 5 (drill-down + blocco isolation) — round-trip-typed,

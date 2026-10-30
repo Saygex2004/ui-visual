@@ -74,6 +74,13 @@ describe('areaSearchSchema', () => {
     expect(areaSearchSchema.parse({ esito: 'regalato' }).esito).toBeUndefined();
   });
 
+  it('reads the sale-date range, dropping a malformed date', () => {
+    const parsed = areaSearchSchema.parse({ dal: '2026-01-01', al: '30/06/2026' });
+    expect(parsed.dal).toBe('2026-01-01');
+    expect(parsed.al).toBeUndefined();
+    expect(areaSearchSchema.parse({ origine: 'red' }).origine).toBe('red');
+  });
+
   it('falls back dir to asc on an unrecognized value', () => {
     expect(areaSearchSchema.parse({ dir: 'sideways' }).dir).toBe('asc');
   });

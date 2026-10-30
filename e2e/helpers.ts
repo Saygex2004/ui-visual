@@ -22,10 +22,12 @@ export async function openUserMenuItem(
   await page.getByRole('menuitem', { name: itemName }).click();
 }
 
-/** Picks a cluster (or "Archivio") from the selector toolbar's combobox. */
+/** Picks a cluster (or "Archivio") from the selector toolbar's combobox.
+ *  Options are looked up in its listbox: the Archivio's own "Provenienza"
+ *  chooser lists the clusters too. */
 export async function selectCluster(page: Page, optionName: RegExp | string): Promise<void> {
   await page.getByRole('combobox', { name: 'Cluster' }).click();
-  await page.getByRole('option', { name: optionName }).click();
+  await page.getByRole('listbox').getByRole('option', { name: optionName }).click();
 }
 
 /** Picks a region (including "Tutte le regioni") from the region combobox. */

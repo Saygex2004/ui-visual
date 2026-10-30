@@ -2,9 +2,10 @@
 // URL state (urlState.ts) — the toolbar, the live count, and the table all
 // read the SAME derived result, never their own local state. AND-composition
 // of every active filter, including the cluster-wide geographic selection
-// (UI §3.2). `includeGeo: false` (Archivio, UI §9.1) skips regione/capoluogo/
-// provincia — the archive mixes clusters/regions and lists no geographic
-// filter of its own.
+// (UI §3.2). `includeGeo: false` skips regione/capoluogo/provincia. The
+// Archivio (UI §9.1) applies them like a cluster does, from its own Regione/
+// Provincia choosers, plus two filters only it has: the cluster a row came
+// from (`origine`) and the sale-date range (`dal`/`al`).
 import {
   compareValore,
   compareData,
@@ -73,6 +74,15 @@ export function applyFilterModel<T extends ListingRow>(
       return false;
     }
     if (search.blocco && row.blocco_key !== search.blocco) return false;
+    // Archive rows carry the cluster they came from; other rows never match
+    // an origin filter.
+    if (search.origine && (row as { cluster_key?: string }).cluster_key !== search.origine) {
+      return false;
+    }
+    // ISO dates compare as strings; like a value bound, a date range never
+    // matches a row whose sale date is unknown.
+    if (search.dal && (row.data_vendita == null || row.data_vendita < search.dal)) return false;
+    if (search.al && (row.data_vendita == null || row.data_vendita > search.al)) return false;
     if (includeGeo) {
       if (search.regione && row.regione !== search.regione) return false;
       // Mutually exclusive by construction (DrillDown never sets both), but

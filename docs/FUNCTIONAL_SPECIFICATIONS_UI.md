@@ -344,7 +344,15 @@ Each area has its own **Archivio** section holding two kinds of rows:
 1. **Permanent archive** — listings marked archived because they disappeared from the source's active list (including listings dropped by a narrowed extraction-category selection, §8.2). These are delivered to the client and shown permanently, so a listing seen yesterday is still findable today; they are marked as genuinely withdrawn.
 2. **Same-session moves** — still-active listings whose sale date has merely passed, moved in by §9.2 for the current session only.
 
-The archive table has its own free-text search, value-range filter, reset, and sorting, plus a per-row **Cluster** column showing origin (the archive mixes clusters). Ratings work on archived rows exactly as elsewhere. When the archive is empty, it says so.
+The archive table has its own toolbar and sorting, plus a per-row **Cluster** column showing origin (the archive mixes clusters). The toolbar offers:
+
+- the cluster tables' filters: free-text search, type, procedure type, occupancy (real estate), court, auction attempt ("dalla 2ª asta"…), value range;
+- **Provenienza** — the cluster a row came from;
+- **Regione** and **Provincia** (real estate only) — there is no geographic drill-down in the archive, so these are toolbar filters here; choosing a region narrows the provinces offered to that region's;
+- **Esito** — how the auction ended (DOMAIN_RULES.md §14);
+- **Vendita dal / al** — the sale-date range, both ends included; a row with no sale date never matches it.
+
+All of them combine with logical **AND**, appear as removable chips, and are cleared by *Reset filtri* (the region and province included). The archive-only filters (Provenienza, Esito, the date range) are dropped when switching to a cluster, and the geography does not carry between the archive and a cluster in either direction. Ratings work on archived rows exactly as elsewhere. When the archive is empty, it says so.
 
 ### 9.2 *Aggiorna alla data odierna*
 

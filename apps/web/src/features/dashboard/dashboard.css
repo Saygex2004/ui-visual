@@ -894,6 +894,29 @@ a.landing-option:hover .landing-option-chevron {
   flex: 0 1 7.5rem;
 }
 
+/* The two ends of a range ("da/a", "dal/al") wrap as one. */
+.dashboard-toolbar-pair {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+/* Archivio: sale-date range (UI §9.1). */
+.dashboard-toolbar-date {
+  flex: 0 1 9.5rem;
+  min-width: 8.5rem;
+}
+
+.dashboard-toolbar-date .ui-text-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* The native picker icon follows the page theme, not the OS one. */
+:root[data-theme='dark'] .dashboard-toolbar-date .ui-text-input {
+  color-scheme: dark;
+}
+
 .dashboard-toolbar-number input {
   height: 2.5rem;
   width: 100%;
@@ -964,5 +987,23 @@ a.landing-option:hover .landing-option-chevron {
   .dashboard-toolbar-count {
     margin-left: 0;
     width: 100%;
+  }
+
+  /* Two choosers per row instead of a long single column. */
+  .dashboard-toolbar-select {
+    flex: 1 1 calc(50% - var(--space-3) / 2);
+    min-width: 0;
+  }
+
+  /* A range takes the full row; its two ends stack when too narrow. */
+  .dashboard-toolbar-pair {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+
+  .dashboard-toolbar-pair > .dashboard-toolbar-number,
+  .dashboard-toolbar-pair > .dashboard-toolbar-date {
+    flex: 1 1 8rem;
+    min-width: 0;
   }
 }

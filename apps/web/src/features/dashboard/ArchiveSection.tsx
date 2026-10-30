@@ -1,11 +1,12 @@
 // Archivio section (UI §9.1): the per-area archive from the snapshot's
 // archive rows plus same-session past-sale moves (§9.2), reusing the same
-// generic table with the Cluster-of-origin column added. Its own reduced
-// toolbar (search, value range, reset, sort — explicitly NO column choosers,
-// and no geographic filter either per UI §9.1) — no bucket split, one flat
-// table. The empty-state message is about the COMBINED row set being empty,
-// never about the current filter narrowing it to zero (that's `table.empty`,
-// same as any other table).
+// generic table with the Cluster-of-origin column added. Its toolbar has the
+// cluster tables' choosers (tipo, procedura, disponibilità, tribunale, asta),
+// plus filters only the archive needs: cluster of origin, Regione/Provincia
+// (there is no drill-down here), outcome, sale-date range (UI §9.1) — no
+// bucket split, one flat table. The empty-state message is about the
+// COMBINED row set being empty, never about the current filter narrowing it
+// to zero (that's `table.empty`, same as any other table).
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Archive, Trash2 } from 'lucide-react';
@@ -18,8 +19,8 @@ import type {
   ThreadListItem,
 } from '@pvp/shared';
 import type { AreaSearch, SortKey } from './urlState.js';
-import { applyFilterModel } from './filterModel.js';
-import { Toolbar } from './DataTable/Toolbar.js';
+import { applyFilterModel, distinctValues } from './filterModel.js';
+import { Toolbar, type ToolbarOption } from './DataTable/Toolbar.js';
 import { DataTable } from './DataTable/DataTable.js';
 import { getColumns, type AreaTableKind, type ColumnContext } from './DataTable/columns.js';
 import type { RatingsMap } from '../ratings/join.js';
@@ -57,10 +58,31 @@ export function ArchiveSection({
 }: ArchiveSectionProps) {
   const { t } = useTranslation('dashboard');
   const columns = useMemo(() => getColumns(areaKind, { showClusterColumn: true }), [areaKind]);
-  const filtered = useMemo(
-    () => applyFilterModel(rows, search, { includeGeo: false }),
-    [rows, search],
+  const filtered = useMemo(() => applyFilterModel(rows, search), [rows, search]);
+
+  // Choosers list only values present in the whole archive, never just the
+  // filtered rows, so picking one never makes the others disappear.
+  const tipoOptions = useMemo(() => distinctValues(rows, 'tipo_bene'), [rows]);
+  const proceduraOptions = useMemo(() => distinctValues(rows, 'tipo_procedura'), [rows]);
+  const disponibilitaOptions = useMemo(() => distinctValues(rows, 'disponibilita'), [rows]);
+  const tribunaleOptions = useMemo(() => distinctValues(rows, 'tribunale'), [rows]);
+  const regioneOptions = useMemo(() => distinctValues(rows, 'regione'), [rows]);
+  // Provinces of the chosen region only, once one is chosen.
+  const provinciaOptions = useMemo(
+    () =>
+      distinctValues(
+        search.regione ? rows.filter((r) => r.regione === search.regione) : rows,
+        'provincia',
+      ),
+    [rows, search.regione],
   );
+  const origineOptions: ToolbarOption[] = useMemo(() => {
+    const present = new Set(rows.map((r) => r.cluster_key));
+    return clusters
+      .filter((c) => present.has(c.key))
+      .map((c) => ({ value: c.key, label: `${c.number} · ${t(`cluster.name.${c.key}`)}` }));
+  }, [rows, clusters, t]);
+  const isRealEstate = areaKind === 'real_estate';
   const columnContext: ColumnContext = useMemo(
     () => ({
       bloccoIndex,
@@ -105,7 +127,17 @@ export function ArchiveSection({
         onReset={onReset}
         visibleCount={filtered.visibleCount}
         totalCount={filtered.totalCount}
+        origineOptions={origineOptions}
+        regioneOptions={isRealEstate ? regioneOptions : undefined}
+        provinciaOptions={isRealEstate ? provinciaOptions : undefined}
+        tipoOptions={tipoOptions}
+        proceduraOptions={proceduraOptions}
+        disponibilitaOptions={disponibilitaOptions}
+        tribunaleOptions={tribunaleOptions}
+        showGeoChips
+        showAstaFilter
         showEsitoFilter
+        showPeriodoFilter
       />
       <DataTable
         rows={filtered.rows}
