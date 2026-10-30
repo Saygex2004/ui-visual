@@ -19,5 +19,8 @@ export function toTableRow(row: CalendarRow): TableRow {
     archived_at: null,
     band: priceBand(row.valore_richiesto),
     has_procedura_concorsuale: false,
+    esperimento: 1,
+    ribasso: null,
+    cod_esito: null,
   };
 }

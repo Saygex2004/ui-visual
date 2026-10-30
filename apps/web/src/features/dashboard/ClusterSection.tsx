@@ -153,6 +153,7 @@ export function ClusterSection({
           disponibilitaOptions={disponibilitaOptions}
           tribunaleOptions={tribunaleOptions}
           showGeoChips
+          showAstaFilter
         />
         <TabsPanel value="principali">
           <DataTable

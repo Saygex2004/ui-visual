@@ -39,7 +39,13 @@ export interface ToolbarProps {
   /** Chips for regione/capoluogo/provincia — only where the geographic
    *  filters actually apply (not the Archivio, UI §9.1). */
   showGeoChips?: boolean;
+  /** The repeated-auction chooser (DOMAIN_RULES.md §14) — on the cluster
+   *  tables, where the next auction is still to come. */
+  showAstaFilter?: boolean;
 }
+
+/** The attempts the "Asta" chooser offers: from the 2nd, 3rd, 4th auction. */
+export const ASTA_OPTIONS = [2, 3, 4] as const;
 
 function toOptional(value: string): string | undefined {
   return value === '' ? undefined : value;
@@ -83,6 +89,13 @@ function activeChips(search: AreaSearch, showGeo: boolean): ChipEntry[] {
       labelKey: 'toolbar.chip.tribunale',
       value: search.tribunale,
       patch: { tribunale: undefined },
+    });
+  if (search.asta != null)
+    chips.push({
+      id: 'asta',
+      labelKey: 'toolbar.chip.asta',
+      value: `≥ ${search.asta}ª`,
+      patch: { asta: undefined },
     });
   if (search.min != null)
     chips.push({
@@ -143,6 +156,7 @@ export function Toolbar({
   disponibilitaOptions,
   tribunaleOptions,
   showGeoChips = false,
+  showAstaFilter = false,
 }: ToolbarProps) {
   const { t } = useTranslation('dashboard');
   const [qDraft, setQDraft] = useState(search.q ?? '');
@@ -250,6 +264,25 @@ export function Toolbar({
             {tribunaleOptions.map((opt) => (
               <option key={opt} value={opt}>
                 {opt}
+              </option>
+            ))}
+          </SelectField>
+        ) : null}
+
+        {showAstaFilter ? (
+          <SelectField
+            label={t('toolbar.astaLabel')}
+            id="toolbar-asta"
+            fieldClassName="dashboard-toolbar-select"
+            value={search.asta != null ? String(search.asta) : ''}
+            onChange={(e) =>
+              onPatch({ asta: e.target.value === '' ? undefined : Number(e.target.value) })
+            }
+          >
+            <option value="">{t('toolbar.astaAll')}</option>
+            {ASTA_OPTIONS.map((n) => (
+              <option key={n} value={String(n)}>
+                {t('toolbar.astaDalla', { n })}
               </option>
             ))}
           </SelectField>

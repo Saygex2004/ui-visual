@@ -63,6 +63,12 @@ describe('areaSearchSchema', () => {
     expect(result).toMatchObject({ min: 1000, max: 2000 });
   });
 
+  it('reads the repeated-auction filter, dropping a nonsense attempt', () => {
+    expect(areaSearchSchema.parse({ asta: '3' }).asta).toBe(3);
+    expect(areaSearchSchema.parse({ asta: '1' }).asta).toBeUndefined(); // every lot is at least the 1st
+    expect(areaSearchSchema.parse({ asta: 'terza' }).asta).toBeUndefined();
+  });
+
   it('falls back dir to asc on an unrecognized value', () => {
     expect(areaSearchSchema.parse({ dir: 'sideways' }).dir).toBe('asc');
   });

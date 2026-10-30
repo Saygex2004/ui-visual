@@ -60,6 +60,11 @@ One document per auction lot ever seen by the scraper. Documents are **never del
 | `link` | string | no | Public URL of the listing on the portal |
 | `disponibilita` | string | no | Single representative occupancy label (§3.2) |
 | `descrizione` | string | no (may be empty) | Full free-text lot description, verbatim from the portal |
+| `id_procedura` | integer | yes | The portal's own procedure id (added 2026-10; absent on older documents) |
+| `codice_lotto` | string | yes | The lot code as the delegate typed it (added 2026-10) |
+| `offerta_minima` | number | yes | Minimum admissible offer in euro (added 2026-10) |
+| `cod_esito` | string | yes | The auction's published outcome: `ASDES` deserted, `AGGIU` awarded, `SOSPE` suspended, other codes possible. Always `null` on an active listing; the scraper copies it onto the archived listing once the portal publishes it (added 2026-10) |
+| `aste_precedenti` | list of objects | no (may be empty; absent on older documents) | Earlier auctions of the same lot, oldest first, each `{id, data_vendita, valore_richiesto, offerta_minima, cod_esito}` — self-contained, most of them were never stored as listings. Built by the scraper (its `DATA_MODEL.md` §3.6); read by `DOMAIN_RULES.md` §14 (added 2026-10) |
 | `archived_at` | timestamp | yes | When the scraper observed the listing gone from the active list; `null` while active (§3.3) |
 | `first_seen_at` | timestamp | no | When the scraper first stored the listing |
 | `last_seen_at` | timestamp | no | Most recent scraper run that saw the listing active |

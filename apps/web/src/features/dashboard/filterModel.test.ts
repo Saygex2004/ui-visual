@@ -25,6 +25,9 @@ function row(overrides: Partial<ListingRow>): ListingRow {
     blocco_key: null,
     archived_at: null,
     has_procedura_concorsuale: false,
+    esperimento: 1,
+    ribasso: null,
+    cod_esito: null,
     ...overrides,
   };
 }
@@ -176,5 +179,24 @@ describe('distinctValues', () => {
   it('excludes null values', () => {
     const rows: ListingRow[] = [row({ tribunale: null }), row({ tribunale: 'Tribunale di Bari' })];
     expect(distinctValues(rows, 'tribunale')).toEqual(['Tribunale di Bari']);
+  });
+});
+
+describe('applyFilterModel — repeated auctions (DOMAIN_RULES.md §14)', () => {
+  const rows = [
+    row({ id: 'prima', esperimento: 1 }),
+    row({ id: 'seconda', esperimento: 2 }),
+    row({ id: 'terza', esperimento: 3 }),
+    row({ id: 'quinta', esperimento: 5 }),
+  ];
+
+  it('keeps lots from the chosen attempt on', () => {
+    const result = applyFilterModel(rows, { ...baseSearch, asta: 3 });
+    expect(result.rows.map((r) => r.id)).toEqual(['terza', 'quinta']);
+    expect(result.totalCount).toBe(4);
+  });
+
+  it('keeps every lot when no attempt is chosen', () => {
+    expect(applyFilterModel(rows, baseSearch).visibleCount).toBe(4);
   });
 });

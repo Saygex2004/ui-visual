@@ -23,6 +23,7 @@ import { ProceduraConcorsualeFacts } from '../dashboard/ProceduraConcorsualeFact
 import type { ListingSearch } from '../dashboard/urlState.js';
 import { RelatedLots } from './RelatedLots.js';
 import { DocumentiPanel } from './DocumentiPanel.js';
+import { AstePrecedentiPanel } from './AstePrecedentiPanel.js';
 
 export function DettagliTab({
   detail,
@@ -83,6 +84,12 @@ export function DettagliTab({
           <dt>{t('details.valoreRichiesto')}</dt>
           <dd>{formatCurrency(detail.valore_richiesto)}</dd>
         </div>
+        {detail.offerta_minima != null && detail.offerta_minima > 0 ? (
+          <div>
+            <dt>{t('details.offertaMinima')}</dt>
+            <dd>{formatCurrency(detail.offerta_minima)}</dd>
+          </div>
+        ) : null}
         <div>
           <dt>{t('details.dataPubblicazione')}</dt>
           <dd>{formatDate(detail.data_pubblicazione)}</dd>
@@ -98,6 +105,14 @@ export function DettagliTab({
           </div>
         ) : null}
       </dl>
+
+      {/* Next to the price facts: how many times this lot has already gone
+          unsold is part of reading its price. */}
+      <AstePrecedentiPanel
+        precedenti={detail.aste_precedenti}
+        valoreRichiesto={detail.valore_richiesto}
+        dataVendita={detail.data_vendita}
+      />
 
       <div className="workspace-description">
         <h3>{t('details.descrizioneTitle')}</h3>

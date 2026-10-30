@@ -21,3 +21,4 @@ export * from './procedure.js';
 export { sanitizeRichText, extractPlainText } from './richtext.js';
 export * from './viste.js';
 export * from './citazioneMail.js';
+export * from './asteRipetute.js';

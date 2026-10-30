@@ -20,7 +20,8 @@
     "dataVendita": "Data vendita",
     "disponibilita": "Disponibilità",
     "descrizioneTitle": "Descrizione",
-    "goToListing": "Vai all'annuncio"
+    "goToListing": "Vai all'annuncio",
+    "offertaMinima": "Offerta minima"
   },
   "relatedLots": {
     "title_one": "Lotto correlato (1)",
@@ -61,5 +62,14 @@
       "stima": "Stima",
       "provvedimento": "Provvedimento"
     }
+  },
+  "aste": {
+    "title": "Aste precedenti",
+    "esperimento": "{{n}}ª asta",
+    "ribasso": "base scesa del {{pct}}% dalla prima ({{da}} → {{a}})",
+    "minima": "min. {{valore}}",
+    "esitoNonPubblicato": "esito non pubblicato",
+    "questa": "questa asta",
+    "apriPvp": "Apri l’annuncio di quell’asta sul PVP"
   }
 }

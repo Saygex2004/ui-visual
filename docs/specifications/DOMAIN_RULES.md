@@ -171,6 +171,18 @@ Active lots are ordered by sale date, soonest first; archived ones latest first.
 
 **Duplicates.** A hand entry whose key equals a listed procedure's (Fallco or another hand entry) is refused, pointing at the existing one.
 
+## 14. Repeated auctions (`DATA_MODEL.md` §3.1 `aste_precedenti`)
+
+A lot that goes unsold is put up again, usually cheaper; the portal publishes each attempt as an unrelated sale. The scraper ties them together and stores, on each listing, its earlier auctions oldest first. The dashboard reads that list as follows:
+
+- **Attempt number** (`esperimento`): `1 +` the earlier auctions whose outcome is not `SOSPE`. A suspended auction was postponed, not held; an auction with no recorded outcome (older ones) counts. A listing without the field is a first auction.
+- **Cut** (`ribasso`): `1 − valore_richiesto / ` the **first** auction's `valore_richiesto`, as a fraction; `null` without earlier auctions or when either price is missing or zero (credits are often at 0). Under half a percent either way reads as no cut.
+- **Table.** Under the price: "3ª asta · −44%" from the 2nd attempt on (no marker on a first auction); on an archived row, the auction's own outcome ("Deserta", "Aggiudicata", "Sospesa") instead.
+- **Filter.** The cluster tables' "Asta" chooser keeps rows whose attempt number is at least 2, 3 or 4 (URL `asta`).
+- **Scheda.** Under the price facts: the summary line, then each earlier auction (date linking to its own notice on the portal, base, minimum offer, outcome) and finally this one. Nothing is shown for a first auction.
+
+The rule is deliberately not "25% per attempt": art. 591 c.p.c. allows *up to* a quarter, and insolvency sales follow their own programme — in the data a cut of 20% is common and 10–15% frequent. The attempt number comes from the portal's history, never from the price.
+
 ## Appendix A (informative) — Procedural-category catalog
 
 The full rito-code catalog observed on real-estate listings, with the four-group presentation the admin panel renders as grouped checkboxes (UI §8.2). The **default selection** — in effect when `settings/extraction_categories` is absent — is the "base" insolvency set:

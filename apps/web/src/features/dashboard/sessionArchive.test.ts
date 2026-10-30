@@ -25,6 +25,9 @@ function row(overrides: Partial<ListingRow>): ListingRow {
     blocco_key: null,
     archived_at: null,
     has_procedura_concorsuale: false,
+    esperimento: 1,
+    ribasso: null,
+    cod_esito: null,
     ...overrides,
   };
 }

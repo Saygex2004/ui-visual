@@ -37,6 +37,9 @@ export const areaSearchSchema = z.object({
   tribunale: z.string().optional().catch(undefined),
   min: z.coerce.number().nonnegative().optional().catch(undefined),
   max: z.coerce.number().nonnegative().optional().catch(undefined),
+  // Repeated auctions only (DOMAIN_RULES.md §14): the lowest attempt shown,
+  // e.g. 3 = "dalla 3ª asta". Values the toolbar offers: 2, 3, 4.
+  asta: z.coerce.number().int().min(2).max(10).optional().catch(undefined),
   sort: z.enum(SORT_KEYS).optional().catch(undefined),
   dir: z.enum(SORT_DIRS).catch('asc'),
   // Reserved for Phase 5 (drill-down + blocco isolation) — round-trip-typed,

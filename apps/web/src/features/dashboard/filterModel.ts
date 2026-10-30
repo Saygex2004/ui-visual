@@ -62,6 +62,7 @@ export function applyFilterModel<T extends ListingRow>(
     if (search.max != null && (row.valore_richiesto == null || row.valore_richiesto > search.max)) {
       return false;
     }
+    if (search.asta != null && row.esperimento < search.asta) return false;
     if (search.blocco && row.blocco_key !== search.blocco) return false;
     if (includeGeo) {
       if (search.regione && row.regione !== search.regione) return false;

@@ -86,6 +86,8 @@ export function buildSyntheticListings(count: number, seed: string): Listing[] {
       // Attachments are detail-only (never in ListingRow), so they add
       // nothing to the snapshot size this fixture exists to measure.
       allegati: [],
+      // Rows carry only the attempt number and cut derived from this.
+      aste_precedenti: [],
       archived_at: archived ? '2026-05-01T00:00:00.000Z' : null,
       first_seen_at: '2026-01-01T00:00:00.000Z',
       last_seen_at: '2026-01-01T00:00:00.000Z',

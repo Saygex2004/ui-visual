@@ -4,6 +4,8 @@ import {
   priceBand,
   bloccoKey,
   hasProceduraConcorsuale,
+  numeroEsperimento,
+  ribassoDallaPrima,
   type Listing,
   type ListingRow,
   type OmiPrice,
@@ -44,6 +46,9 @@ export function toListingRow(
       // so without it a concordato borrows a fallimento's company.
       tipo_procedura: listing.tipo_procedura,
     }),
+    esperimento: numeroEsperimento(listing.aste_precedenti),
+    ribasso: ribassoDallaPrima(listing.valore_richiesto, listing.aste_precedenti),
+    cod_esito: listing.cod_esito ?? null,
   };
 }
 

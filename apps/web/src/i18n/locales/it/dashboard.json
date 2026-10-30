@@ -168,6 +168,12 @@
       "id": "ID",
       "valutazione": "Valutazione",
       "actions": "Azioni"
+    },
+    "asta": {
+      "label": "{{n}}ª asta",
+      "labelRibasso": "{{n}}ª asta · −{{pct}}%",
+      "title": "{{n}}ª asta: il lotto è già andato all’asta senza essere venduto",
+      "titleRibasso": "{{n}}ª asta: base scesa del {{pct}}% rispetto alla prima"
     }
   },
   "toolbar": {
@@ -196,8 +202,12 @@
       "regione": "Regione",
       "capoluogo": "Capoluogo",
       "provincia": "Provincia",
-      "blocco": "Blocco"
-    }
+      "blocco": "Blocco",
+      "asta": "Asta"
+    },
+    "astaLabel": "Asta",
+    "astaAll": "Tutte",
+    "astaDalla": "Dalla {{n}}ª"
   },
   "occupancy": {
     "libero": "Libero",
@@ -206,5 +216,10 @@
     "in_liberazione": "In corso di liberazione",
     "parzialmente_occupato": "Parzialmente occupato",
     "non_specificato": "Non specificato"
+  },
+  "esito": {
+    "ASDES": "Deserta",
+    "AGGIU": "Aggiudicata",
+    "SOSPE": "Sospesa"
   }
 }

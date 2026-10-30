@@ -3,7 +3,7 @@
 // OMI context (§9), current rating, thread summary, and header facts.
 import { z } from 'zod';
 import { PriceBandSchema, OmiEntrySchema, ProceduraConcorsualeEntrySchema } from './snapshot.js';
-import { AllegatoSchema } from '../partA/listing.js';
+import { AllegatoSchema, AstaPrecedenteSchema } from '../partA/listing.js';
 import { RatingSchema } from '../partB/ratings.js';
 
 export const ClassificationSchema = z.object({
@@ -55,6 +55,11 @@ export const ListingDetailSchema = z.object({
   // Detail-only by design: the documents are for reading a single lot, and
   // keeping them out of ListingRow leaves the snapshot payload untouched.
   allegati: z.array(AllegatoSchema).default([]),
+  // The lot's history (DATA_MODEL.md §3.6); detail-only like the documents,
+  // the table rows carry just the attempt number and the cut.
+  offerta_minima: z.number().nullable().default(null),
+  cod_esito: z.string().nullable().default(null),
+  aste_precedenti: z.array(AstaPrecedenteSchema).default([]),
   archived_at: z.string().nullable(),
 
   classification: ClassificationSchema,

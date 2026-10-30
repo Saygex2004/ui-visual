@@ -45,6 +45,14 @@ export const ListingRowSchema = z.object({
    *  concorsuale exists, regardless of whether its debtor detail has been
    *  read yet. The actual facts are workspace-detail-only. */
   has_procedura_concorsuale: z.boolean(),
+  /** Which attempt this auction is (DOMAIN_RULES.md §14): 1 for a first
+   *  auction. Defaulted so a client never trips over an older server. */
+  esperimento: z.number().int().min(1).default(1),
+  /** Cut from the first auction's base price, as a fraction (0.44 = 44%
+   *  less); null when there is no earlier auction or a price is unknown. */
+  ribasso: z.number().nullable().default(null),
+  /** The published outcome — on archived rows, once the portal has it. */
+  cod_esito: z.string().nullable().default(null),
 });
 
 /** Procedura concorsuale display entry (DOMAIN_RULES.md §12); the workspace

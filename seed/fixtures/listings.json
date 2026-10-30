@@ -549,6 +549,25 @@
         "dimensione": 93184,
         "url": "https://resource-pvp.giustizia.it/allegati/1030/PROVV.%20DI%20NOMINA%20NOTAIO.pdf?versionId=seed-4"
       }
+    ],
+    "offerta_minima": 150000,
+    "id_procedura": 999030,
+    "codice_lotto": "LOTTO UNICO",
+    "aste_precedenti": [
+      {
+        "id": 4529009,
+        "data_vendita": "2026-03-04",
+        "valore_richiesto": 355000,
+        "offerta_minima": 266250,
+        "cod_esito": "ASDES"
+      },
+      {
+        "id": 4589838,
+        "data_vendita": "2026-06-20",
+        "valore_richiesto": 266250,
+        "offerta_minima": 199687.5,
+        "cod_esito": "ASDES"
+      }
     ]
   },
   {
@@ -705,7 +724,8 @@
     "first_seen_at": "2026-07-01T08:00:00.000Z",
     "last_seen_at": "2026-07-01T08:00:00.000Z",
     "content_hash": "hash-1050",
-    "allegati": []
+    "allegati": [],
+    "cod_esito": "ASDES"
   },
   {
     "id": 1051,

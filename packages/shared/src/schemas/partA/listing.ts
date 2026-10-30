@@ -19,6 +19,20 @@ export const AllegatoSchema = z
   })
   .passthrough();
 
+/** An earlier auction of the same lot (DATA_MODEL.md §3.6). Self-contained:
+ *  most of these sales were never stored as listings. */
+export const AstaPrecedenteSchema = z
+  .object({
+    id: z.number().int(),
+    data_vendita: calendarDate.nullable(),
+    valore_richiesto: z.number().nullable(),
+    offerta_minima: z.number().nullable(),
+    // ASDES deserta, AGGIU aggiudicata, SOSPE sospesa; null for older
+    // auctions whose outcome the portal never recorded.
+    cod_esito: z.string().nullable(),
+  })
+  .passthrough();
+
 export const ListingSchema = z
   .object({
     id: z.number().int(),
@@ -50,6 +64,15 @@ export const ListingSchema = z
       .enum(['crediti', 'partecipazioni', 'marchi_brevetti'])
       .nullable()
       .optional(),
+    // The lot's history (DATA_MODEL.md §3.6), added 2026-10: absent on
+    // listings written before then, hence optional/defaulted.
+    id_procedura: z.number().int().nullable().optional(),
+    codice_lotto: z.string().nullable().optional(),
+    offerta_minima: z.number().nullable().optional(),
+    // Published by the portal after the auction; copied onto archived
+    // listings later, so always null while a listing is active.
+    cod_esito: z.string().nullable().optional(),
+    aste_precedenti: z.array(AstaPrecedenteSchema).default([]),
     archived_at: instant.nullable(),
     first_seen_at: instant,
     last_seen_at: instant,
@@ -58,4 +81,5 @@ export const ListingSchema = z
   .passthrough();
 
 export type Allegato = z.infer<typeof AllegatoSchema>;
+export type AstaPrecedente = z.infer<typeof AstaPrecedenteSchema>;
 export type Listing = z.infer<typeof ListingSchema>;

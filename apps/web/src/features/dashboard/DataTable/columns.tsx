@@ -12,6 +12,7 @@ import type { SortKey } from '../urlState.js';
 import { OccupancyIndicator } from './OccupancyIndicator.js';
 import { BloccoBadge } from './BloccoBadge.js';
 import { ProceduraConcorsualeIndicator } from './ProceduraConcorsualeIndicator.js';
+import { AstaIndicator } from './AstaIndicator.js';
 import { RatingControl, RatingDot } from '../../ratings/RatingControl.js';
 import type { RatingsMap } from '../../ratings/join.js';
 import {
@@ -175,7 +176,15 @@ const VALORE: ColumnDef = {
   width: '124px',
   align: 'right',
   render: (row) => (
-    <span className="data-table-valore">{formatCurrency(row.valore_richiesto)}</span>
+    <span className="data-table-valore-cell">
+      <span className="data-table-valore">{formatCurrency(row.valore_richiesto)}</span>
+      <AstaIndicator
+        esperimento={row.esperimento}
+        ribasso={row.ribasso}
+        codEsito={row.cod_esito}
+        archived={row.archived_at != null}
+      />
+    </span>
   ),
 };
 

@@ -26,6 +26,7 @@ function baseListing(overrides: Partial<Listing> = {}): Listing {
     disponibilita: 'Libero',
     descrizione: '',
     allegati: [],
+    aste_precedenti: [],
     archived_at: null,
     first_seen_at: '2026-01-01T00:00:00.000Z',
     last_seen_at: '2026-01-01T00:00:00.000Z',
@@ -150,5 +151,49 @@ describe('toOmiEntry (DOMAIN_RULES.md section 9)', () => {
       error: 'boom',
     };
     expect(toOmiEntry(doc).available).toBe(false);
+  });
+});
+
+describe('toListingRow — repeated auctions (DOMAIN_RULES.md section 14)', () => {
+  // Tribunale di Alessandria 240/2024: deserted twice, now at its third.
+  const precedenti = [
+    {
+      id: 4529009,
+      data_vendita: '2026-06-04',
+      valore_richiesto: 37294.24,
+      offerta_minima: 27970.68,
+      cod_esito: 'ASDES',
+    },
+    {
+      id: 4589838,
+      data_vendita: '2026-10-20',
+      valore_richiesto: 27970.68,
+      offerta_minima: 20978.01,
+      cod_esito: 'ASDES',
+    },
+  ];
+
+  it('carries the attempt number and the cut from the first auction', () => {
+    const row = toListingRow(
+      baseListing({ valore_richiesto: 20978.01, aste_precedenti: precedenti }),
+      NO_PROCEDURE,
+    );
+    expect(row.esperimento).toBe(3);
+    expect(row.ribasso).toBeCloseTo(0.4375, 4);
+    expect(row.cod_esito).toBeNull();
+  });
+
+  it('a first auction, or a listing written before the history existed', () => {
+    const row = toListingRow(baseListing(), NO_PROCEDURE);
+    expect(row.esperimento).toBe(1);
+    expect(row.ribasso).toBeNull();
+  });
+
+  it('an archived listing shows its published outcome', () => {
+    const row = toListingRow(
+      baseListing({ archived_at: '2026-10-21T06:00:00.000Z', cod_esito: 'ASDES' }),
+      NO_PROCEDURE,
+    );
+    expect(row.cod_esito).toBe('ASDES');
   });
 });

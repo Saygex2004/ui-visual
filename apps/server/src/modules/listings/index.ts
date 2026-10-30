@@ -106,6 +106,9 @@ export function registerListingsModule(app: FastifyInstance, deps: ListingsModul
       disponibilita: listing.disponibilita,
       descrizione: listing.descrizione, // full, untruncated (UI §4.5)
       allegati: listing.allegati ?? [],
+      offerta_minima: listing.offerta_minima ?? null,
+      cod_esito: listing.cod_esito ?? null,
+      aste_precedenti: listing.aste_precedenti ?? [],
       archived_at: listing.archived_at,
       classification: {
         area: classification.area,
