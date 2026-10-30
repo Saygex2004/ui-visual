@@ -22,5 +22,6 @@ export function toTableRow(row: CalendarRow): TableRow {
     esperimento: 1,
     ribasso: null,
     cod_esito: null,
+    riproposto: false,
   };
 }

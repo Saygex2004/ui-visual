@@ -44,6 +44,10 @@ function lottoDaRiga(
     provincia: row.provincia,
     valore_richiesto: row.valore_richiesto,
     data_vendita: row.data_vendita,
+    esperimento: row.esperimento,
+    ribasso: row.ribasso,
+    cod_esito: row.cod_esito,
+    riproposto: row.riproposto,
   };
 }
 

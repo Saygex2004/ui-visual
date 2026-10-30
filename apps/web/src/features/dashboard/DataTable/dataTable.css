@@ -157,11 +157,13 @@ th.data-table-cell {
   color: var(--color-text-muted);
 }
 
-.asta-esito--aggiu {
+.asta-esito--venduto {
   color: var(--color-success-strong);
+  font-weight: 700;
 }
 
-.asta-esito--sospe {
+.asta-esito--riproposta,
+.asta-esito--sospesa {
   color: var(--color-warning-strong);
 }
 

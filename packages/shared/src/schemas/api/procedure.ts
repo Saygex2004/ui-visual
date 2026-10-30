@@ -56,6 +56,11 @@ export const LottoProceduraSchema = z.object({
   provincia: z.string().nullable(),
   valore_richiesto: z.number().nullable(),
   data_vendita: z.string().nullable(),
+  // Repeated auctions and outcome (DOMAIN_RULES.md §14), as on table rows.
+  esperimento: z.number().int().min(1).default(1),
+  ribasso: z.number().nullable().default(null),
+  cod_esito: z.string().nullable().default(null),
+  riproposto: z.boolean().default(false),
 });
 
 export const ProceduraDetailSchema = z.object({

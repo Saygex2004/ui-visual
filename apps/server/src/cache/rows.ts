@@ -18,6 +18,8 @@ export const DESCRIZIONE_EXCERPT_MAX = 200;
 export function toListingRow(
   listing: Listing,
   proceduraByKey: Readonly<Record<string, ProceduraConcorsualeDoc>>,
+  /** Sales some listing names among its earlier auctions (idsRiproposti). */
+  riproposti: ReadonlySet<string> = new Set(),
 ): ListingRow {
   return {
     id: String(listing.id),
@@ -49,6 +51,7 @@ export function toListingRow(
     esperimento: numeroEsperimento(listing.aste_precedenti),
     ribasso: ribassoDallaPrima(listing.valore_richiesto, listing.aste_precedenti),
     cod_esito: listing.cod_esito ?? null,
+    riproposto: riproposti.has(String(listing.id)),
   };
 }
 

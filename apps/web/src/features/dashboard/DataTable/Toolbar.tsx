@@ -20,7 +20,7 @@ import { Field } from '../../../components/Field.js';
 import { SelectField } from '../../../components/SelectField.js';
 import { Chip } from '../../../components/Chip.js';
 import { formatCurrency } from './formatting.js';
-import type { AreaSearch } from '../urlState.js';
+import { ESITI_FILTRO, type AreaSearch } from '../urlState.js';
 import type { AreaTableKind } from './columns.js';
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -42,6 +42,9 @@ export interface ToolbarProps {
   /** The repeated-auction chooser (DOMAIN_RULES.md §14) — on the cluster
    *  tables, where the next auction is still to come. */
   showAstaFilter?: boolean;
+  /** The outcome chooser (DOMAIN_RULES.md §14) — on the Archivio, where
+   *  auctions have ended. */
+  showEsitoFilter?: boolean;
 }
 
 /** The attempts the "Asta" chooser offers: from the 2nd, 3rd, 4th auction. */
@@ -55,6 +58,8 @@ interface ChipEntry {
   id: string;
   labelKey: string;
   value: string;
+  /** Translated in place of `value` when set. */
+  valueKey?: string;
   patch: Partial<AreaSearch>;
 }
 
@@ -96,6 +101,14 @@ function activeChips(search: AreaSearch, showGeo: boolean): ChipEntry[] {
       labelKey: 'toolbar.chip.asta',
       value: `≥ ${search.asta}ª`,
       patch: { asta: undefined },
+    });
+  if (search.esito)
+    chips.push({
+      id: 'esito',
+      labelKey: 'toolbar.chip.esito',
+      value: search.esito,
+      valueKey: `toolbar.esitoOption.${search.esito}`,
+      patch: { esito: undefined },
     });
   if (search.min != null)
     chips.push({
@@ -157,6 +170,7 @@ export function Toolbar({
   tribunaleOptions,
   showGeoChips = false,
   showAstaFilter = false,
+  showEsitoFilter = false,
 }: ToolbarProps) {
   const { t } = useTranslation('dashboard');
   const [qDraft, setQDraft] = useState(search.q ?? '');
@@ -288,6 +302,23 @@ export function Toolbar({
           </SelectField>
         ) : null}
 
+        {showEsitoFilter ? (
+          <SelectField
+            label={t('toolbar.esitoLabel')}
+            id="toolbar-esito"
+            fieldClassName="dashboard-toolbar-select"
+            value={search.esito ?? ''}
+            onChange={(e) => onPatch({ esito: toOptional(e.target.value) as AreaSearch['esito'] })}
+          >
+            <option value="">{t('toolbar.esitoAll')}</option>
+            {ESITI_FILTRO.map((esito) => (
+              <option key={esito} value={esito}>
+                {t(`toolbar.esitoOption.${esito}`)}
+              </option>
+            ))}
+          </SelectField>
+        ) : null}
+
         <Field
           label={t('toolbar.minLabel')}
           htmlFor="toolbar-min"
@@ -328,7 +359,7 @@ export function Toolbar({
                 <Chip
                   key={chip.id}
                   chipKey={t(chip.labelKey)}
-                  value={chip.value}
+                  value={chip.valueKey ? t(chip.valueKey) : chip.value}
                   removeLabel={t('toolbar.chipRemove', { name: t(chip.labelKey) })}
                   onRemove={() => onPatch(chip.patch)}
                 />

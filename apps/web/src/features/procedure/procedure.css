@@ -132,9 +132,19 @@ a.procedure-lotto-link:focus-visible {
   outline-offset: 2px;
 }
 
+.procedure-lotto-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .procedure-lotto-tipo {
   font-weight: 600;
   color: var(--color-text);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .procedure-lotto-meta {

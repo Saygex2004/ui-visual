@@ -9,6 +9,10 @@
 import { z } from 'zod';
 import { OCCUPANCY_LABELS } from '@pvp/shared';
 
+/** The Archivio's "Esito" chooser: the outcome states, plus "no outcome". */
+export const ESITI_FILTRO = ['venduto', 'riproposta', 'deserta', 'sospesa', 'nd'] as const;
+export type EsitoFiltro = (typeof ESITI_FILTRO)[number];
+
 export const SORT_KEYS = ['blocco', 'valore', 'pubblicazione', 'vendita'] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 
@@ -40,6 +44,9 @@ export const areaSearchSchema = z.object({
   // Repeated auctions only (DOMAIN_RULES.md §14): the lowest attempt shown,
   // e.g. 3 = "dalla 3ª asta". Values the toolbar offers: 2, 3, 4.
   asta: z.coerce.number().int().min(2).max(10).optional().catch(undefined),
+  // Archivio only: how the auction ended (DOMAIN_RULES.md §14), or `nd` for
+  // lots whose outcome the portal has not published.
+  esito: z.enum(ESITI_FILTRO).optional().catch(undefined),
   sort: z.enum(SORT_KEYS).optional().catch(undefined),
   dir: z.enum(SORT_DIRS).catch('asc'),
   // Reserved for Phase 5 (drill-down + blocco isolation) — round-trip-typed,

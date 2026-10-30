@@ -105,6 +105,7 @@ export function ArchiveSection({
         onReset={onReset}
         visibleCount={filtered.visibleCount}
         totalCount={filtered.totalCount}
+        showEsitoFilter
       />
       <DataTable
         rows={filtered.rows}

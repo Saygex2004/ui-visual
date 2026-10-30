@@ -203,11 +203,21 @@
       "capoluogo": "Capoluogo",
       "provincia": "Provincia",
       "blocco": "Blocco",
-      "asta": "Asta"
+      "asta": "Asta",
+      "esito": "Esito"
     },
     "astaLabel": "Asta",
     "astaAll": "Tutte",
-    "astaDalla": "Dalla {{n}}ª"
+    "astaDalla": "Dalla {{n}}ª",
+    "esitoLabel": "Esito",
+    "esitoAll": "Tutti",
+    "esitoOption": {
+      "venduto": "Venduti",
+      "riproposta": "Aggiudicati, poi riproposti",
+      "deserta": "Deserti",
+      "sospesa": "Sospesi",
+      "nd": "Senza esito"
+    }
   },
   "occupancy": {
     "libero": "Libero",
@@ -218,8 +228,9 @@
     "non_specificato": "Non specificato"
   },
   "esito": {
-    "ASDES": "Deserta",
-    "AGGIU": "Aggiudicata",
-    "SOSPE": "Sospesa"
+    "venduto": "Venduto",
+    "riproposta": "Aggiudicata, poi riproposta",
+    "deserta": "Deserta",
+    "sospesa": "Sospesa"
   }
 }

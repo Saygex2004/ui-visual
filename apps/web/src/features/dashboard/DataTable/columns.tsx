@@ -182,6 +182,7 @@ const VALORE: ColumnDef = {
         esperimento={row.esperimento}
         ribasso={row.ribasso}
         codEsito={row.cod_esito}
+        riproposto={row.riproposto}
         archived={row.archived_at != null}
       />
     </span>

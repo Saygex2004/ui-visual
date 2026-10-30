@@ -189,6 +189,16 @@ describe('toListingRow — repeated auctions (DOMAIN_RULES.md section 14)', () =
     expect(row.ribasso).toBeNull();
   });
 
+  it('knows a lot came back to auction when another listing names it', () => {
+    const listing = baseListing({
+      id: 4589838,
+      archived_at: '2026-10-21T06:00:00.000Z',
+      cod_esito: 'AGGIU',
+    });
+    expect(toListingRow(listing, NO_PROCEDURE, new Set(['4589838'])).riproposto).toBe(true);
+    expect(toListingRow(listing, NO_PROCEDURE).riproposto).toBe(false);
+  });
+
   it('an archived listing shows its published outcome', () => {
     const row = toListingRow(
       baseListing({ archived_at: '2026-10-21T06:00:00.000Z', cod_esito: 'ASDES' }),

@@ -28,6 +28,7 @@ function row(overrides: Partial<ListingRow>): ListingRow {
     esperimento: 1,
     ribasso: null,
     cod_esito: null,
+    riproposto: false,
     ...overrides,
   };
 }
@@ -198,5 +199,26 @@ describe('applyFilterModel — repeated auctions (DOMAIN_RULES.md §14)', () => 
 
   it('keeps every lot when no attempt is chosen', () => {
     expect(applyFilterModel(rows, baseSearch).visibleCount).toBe(4);
+  });
+});
+
+describe('applyFilterModel — outcome on the Archivio (DOMAIN_RULES.md §14)', () => {
+  const rows = [
+    row({ id: 'venduto', cod_esito: 'AGGIU', riproposto: false }),
+    row({ id: 'riproposto', cod_esito: 'AGGIU', riproposto: true }),
+    row({ id: 'deserta', cod_esito: 'ASDES' }),
+    row({ id: 'nessuno', cod_esito: null }),
+  ];
+  const ids = (esito: AreaSearch['esito']) =>
+    applyFilterModel(rows, { ...baseSearch, esito }).rows.map((r) => r.id);
+
+  it('a sale is an award whose lot never came back', () => {
+    expect(ids('venduto')).toEqual(['venduto']);
+    expect(ids('riproposta')).toEqual(['riproposto']);
+  });
+
+  it('keeps deserted auctions, or lots with no published outcome', () => {
+    expect(ids('deserta')).toEqual(['deserta']);
+    expect(ids('nd')).toEqual(['nessuno']);
   });
 });

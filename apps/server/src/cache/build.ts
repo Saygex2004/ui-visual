@@ -13,6 +13,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import {
   classifyListing,
   groupBlocchi,
+  idsRiproposti,
   mapRefreshMetadata,
   REAL_ESTATE_CLUSTERS,
   CREDITS_CLUSTERS,
@@ -94,6 +95,9 @@ export function assembleSnapshot(
     ]),
   );
 
+  // Lots that came back to auction after a sale: an award there was no sale.
+  const riproposti = idsRiproposti([...active, ...archived]);
+
   const summariesById = new Map<string, BloccoSibling>();
   const unrecognizedCodes = new Set<string>();
   let excludedCount = 0;
@@ -120,12 +124,12 @@ export function assembleSnapshot(
       continue;
     }
     const block = blocks.get(clusterKey);
-    if (block) block.buckets[bucket].push(toListingRow(listing, proceduraMap));
+    if (block) block.buckets[bucket].push(toListingRow(listing, proceduraMap, riproposti));
   }
 
   // Archive rows carry their cluster-of-origin (the archive mixes clusters).
   const archive: ArchiveRow[] = archived.map((listing) => {
-    const row: ListingRow = toListingRow(listing, proceduraMap);
+    const row: ListingRow = toListingRow(listing, proceduraMap, riproposti);
     return { ...row, cluster_key: classifyListing(listing).clusterKey };
   });
 

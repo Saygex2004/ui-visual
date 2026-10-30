@@ -38,12 +38,14 @@ const PRECEDENTI = [
 ];
 const ATTIVO = '1055';
 const ARCHIVIATO = '1050';
+const AGGIUDICATO = '1051';
 
 interface RowLike {
   id: string;
   esperimento: number;
   ribasso: number | null;
   cod_esito: string | null;
+  riproposto: boolean;
 }
 interface SnapshotLike {
   clusters: { buckets: { principali: RowLike[]; fallimenti: RowLike[] } }[];
@@ -70,6 +72,20 @@ describe('repeated auctions (HTTP, over the emulator)', () => {
       aste_precedenti: PRECEDENTI,
     });
     await listings.doc(ARCHIVIATO).update({ cod_esito: 'ASDES' });
+    // 1051 was awarded, but 1040 names it among its earlier auctions: the
+    // buyer did not complete and the lot came back.
+    await listings.doc(AGGIUDICATO).update({ cod_esito: 'AGGIU' });
+    await listings.doc('1040').update({
+      aste_precedenti: [
+        {
+          id: Number(AGGIUDICATO),
+          data_vendita: '2026-05-01',
+          valore_richiesto: 200000,
+          offerta_minima: 150000,
+          cod_esito: 'AGGIU',
+        },
+      ],
+    });
     ({ app, cache } = await buildApp(loadConfig(TEST_ENV), testDb()));
     cookie = await loginAs(app, 'admin', 'AdminPass123!');
   }, 30_000);
@@ -104,6 +120,31 @@ describe('repeated auctions (HTTP, over the emulator)', () => {
   it('an archived row shows its published outcome', async () => {
     const riga = (await snapshot()).archive.find((r) => r.id === ARCHIVIATO);
     expect(riga?.cod_esito).toBe('ASDES');
+  });
+
+  it('an award followed by a new auction of the lot is marked as re-auctioned, not sold', async () => {
+    const archivio = (await snapshot()).archive;
+    expect(archivio.find((r) => r.id === AGGIUDICATO)).toMatchObject({
+      cod_esito: 'AGGIU',
+      riproposto: true,
+    });
+    expect(archivio.find((r) => r.id === ARCHIVIATO)?.riproposto).toBe(false);
+  });
+
+  it("a procedure's lots carry the same marks as their rows", async () => {
+    const get = (id: string) =>
+      app.inject({ method: 'GET', url: `/api/procedure/${id}`, headers: { cookie } });
+    // Liquidazione giudiziale 77/2022 Roma sells 1030, at its 3rd auction in the seed.
+    const roma = (await get('fc-seedRoma77Bb')).json().dettaglio;
+    expect(roma.lotti_attivi.find((l: { id: string }) => l.id === '1030')).toMatchObject({
+      esperimento: 3,
+      cod_esito: null,
+    });
+    // Fallimento 55/2023 Bari sold 1050 before: deserted.
+    const bari = (await get('fc-seedBari55Aa')).json().dettaglio;
+    expect(bari.lotti_passati).toEqual([
+      expect.objectContaining({ id: ARCHIVIATO, cod_esito: 'ASDES', riproposto: false }),
+    ]);
   });
 
   it('the detail carries the earlier auctions whole, oldest first, and the minimum offer', async () => {

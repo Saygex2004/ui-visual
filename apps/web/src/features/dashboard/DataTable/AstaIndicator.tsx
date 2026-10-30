@@ -1,15 +1,20 @@
 // Repeated-auction marker under the price (DOMAIN_RULES.md §14): "3ª asta ·
 // −44%" once a lot has been to auction before, the cut measured from its
-// first auction. On an archived row it shows the auction's own published
-// outcome instead. A first auction shows nothing — most lots are, and a
-// marker on every row would stop meaning anything.
+// first auction. On an archived lot it shows how that auction ended instead:
+// Venduto, Deserta, Sospesa — or "Aggiudicata, poi riproposta" when the lot
+// came back to auction after the award. A first auction shows nothing: most
+// lots are, and a marker on every row would stop meaning anything.
+//
+// Used by the area tables and by the procedure view's lot lists.
 import { useTranslation } from 'react-i18next';
-import { etichettaEsito } from '@pvp/shared';
+import { statoEsito, type StatoEsito } from '@pvp/shared';
+import './dataTable.css';
 
 export interface AstaIndicatorProps {
   esperimento: number;
   ribasso: number | null;
   codEsito: string | null;
+  riproposto: boolean;
   archived: boolean;
 }
 
@@ -20,16 +25,27 @@ export function percentualeRibasso(ribasso: number | null): number | null {
   return pct > 0 ? pct : null;
 }
 
-export function AstaIndicator({ esperimento, ribasso, codEsito, archived }: AstaIndicatorProps) {
+/** An outcome as the dashboard words it; `altro` keeps the raw code. */
+export function EsitoLabel({ stato, codEsito }: { stato: StatoEsito; codEsito: string }) {
+  const { t } = useTranslation('dashboard');
+  return (
+    <span className={`asta-esito asta-esito--${stato}`}>
+      {stato === 'altro' ? codEsito : t(`esito.${stato}`)}
+    </span>
+  );
+}
+
+export function AstaIndicator({
+  esperimento,
+  ribasso,
+  codEsito,
+  riproposto,
+  archived,
+}: AstaIndicatorProps) {
   const { t } = useTranslation('dashboard');
 
-  if (archived && codEsito) {
-    return (
-      <span className={`asta-esito asta-esito--${codEsito.toLowerCase()}`}>
-        {t(`esito.${codEsito}`, { defaultValue: etichettaEsito(codEsito) ?? codEsito })}
-      </span>
-    );
-  }
+  const stato = archived ? statoEsito(codEsito, riproposto) : null;
+  if (stato && codEsito) return <EsitoLabel stato={stato} codEsito={codEsito} />;
   if (esperimento < 2) return null;
 
   const pct = percentualeRibasso(ribasso);

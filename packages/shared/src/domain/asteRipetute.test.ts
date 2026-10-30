@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { etichettaEsito, numeroEsperimento, ribassoDallaPrima } from './asteRipetute.js';
+import {
+  etichettaEsito,
+  idsRiproposti,
+  numeroEsperimento,
+  ribassoDallaPrima,
+  statoEsito,
+} from './asteRipetute.js';
 
 // Tribunale di Alessandria 240/2024: deserted on 4 June and 20 October 2026,
 // now at its third auction from the previous minimum offer.
@@ -47,5 +53,30 @@ describe('etichettaEsito', () => {
     expect(etichettaEsito('SOSPE')).toBe('sospesa');
     expect(etichettaEsito('REVOC')).toBe('REVOC');
     expect(etichettaEsito(null)).toBeNull();
+  });
+});
+
+describe('statoEsito', () => {
+  it('an award is a sale only if the lot never came back', () => {
+    expect(statoEsito('AGGIU', false)).toBe('venduto');
+    expect(statoEsito('AGGIU', true)).toBe('riproposta');
+  });
+
+  it('names the other outcomes, and has none without a code', () => {
+    expect(statoEsito('ASDES', false)).toBe('deserta');
+    expect(statoEsito('SOSPE', true)).toBe('sospesa');
+    expect(statoEsito('REVOC', false)).toBe('altro');
+    expect(statoEsito(null, false)).toBeNull();
+  });
+});
+
+describe('idsRiproposti', () => {
+  it('collects every earlier auction named by any listing', () => {
+    const ids = idsRiproposti([
+      { aste_precedenti: ALESSANDRIA },
+      { aste_precedenti: [] },
+      { aste_precedenti: undefined },
+    ]);
+    expect([...ids].sort()).toEqual(['4529009', '4589838']);
   });
 });

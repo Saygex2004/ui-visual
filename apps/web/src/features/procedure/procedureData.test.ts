@@ -119,6 +119,10 @@ describe('ripartisciLotti', () => {
     provincia: null,
     valore_richiesto: null,
     data_vendita,
+    esperimento: 1,
+    ribasso: null,
+    cod_esito: null,
+    riproposto: false,
   });
 
   it('moves a lot whose sale date has passed to "vendeva", like the clusters do', () => {

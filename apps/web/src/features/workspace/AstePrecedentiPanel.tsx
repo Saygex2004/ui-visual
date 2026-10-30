@@ -8,16 +8,9 @@
 // the documents and OMI panels.
 import { useTranslation } from 'react-i18next';
 import { ExternalLink } from 'lucide-react';
-import {
-  etichettaEsito,
-  numeroEsperimento,
-  ribassoDallaPrima,
-  type AstaPrecedente,
-} from '@pvp/shared';
+import { numeroEsperimento, ribassoDallaPrima, statoEsito, type AstaPrecedente } from '@pvp/shared';
 import { formatCurrency, formatDate } from '../dashboard/DataTable/formatting.js';
-import { percentualeRibasso } from '../dashboard/DataTable/AstaIndicator.js';
-// The outcome colours (.asta-esito) are shared with the table's marker.
-import '../dashboard/DataTable/dataTable.css';
+import { EsitoLabel, percentualeRibasso } from '../dashboard/DataTable/AstaIndicator.js';
 
 /** The portal's public page of a sale — the same address the scraper
  *  stores as `link` for listings (PVP_API.md §7). */
@@ -78,15 +71,13 @@ export function AstePrecedentiPanel({
                 ? t('aste.minima', { valore: formatCurrency(asta.offerta_minima) })
                 : null}
             </span>
-            <span
-              className={`asta-esito${asta.cod_esito ? ` asta-esito--${asta.cod_esito.toLowerCase()}` : ''}`}
-            >
-              {asta.cod_esito
-                ? t(`dashboard:esito.${asta.cod_esito}`, {
-                    defaultValue: etichettaEsito(asta.cod_esito) ?? asta.cod_esito,
-                  })
-                : t('aste.esitoNonPubblicato')}
-            </span>
+            {/* An earlier auction was by definition followed by this one:
+                an award there is "aggiudicata, poi riproposta", never sold. */}
+            {asta.cod_esito ? (
+              <EsitoLabel stato={statoEsito(asta.cod_esito, true)!} codEsito={asta.cod_esito} />
+            ) : (
+              <span className="asta-esito">{t('aste.esitoNonPubblicato')}</span>
+            )}
           </li>
         ))}
         <li className="aste-item aste-item--questa">

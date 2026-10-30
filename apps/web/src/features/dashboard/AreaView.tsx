@@ -48,6 +48,7 @@ const RESET_KEYS = [
   'min',
   'max',
   'asta',
+  'esito',
   'blocco',
 ] as const satisfies ReadonlyArray<keyof AreaSearch>;
 

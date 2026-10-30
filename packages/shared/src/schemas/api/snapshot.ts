@@ -53,6 +53,9 @@ export const ListingRowSchema = z.object({
   ribasso: z.number().nullable().default(null),
   /** The published outcome — on archived rows, once the portal has it. */
   cod_esito: z.string().nullable().default(null),
+  /** The lot came back to auction after this sale (another listing names it
+   *  among its earlier auctions): an award here did not end in a sale. */
+  riproposto: z.boolean().default(false),
 });
 
 /** Procedura concorsuale display entry (DOMAIN_RULES.md §12); the workspace

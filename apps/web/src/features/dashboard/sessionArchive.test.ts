@@ -28,6 +28,7 @@ function row(overrides: Partial<ListingRow>): ListingRow {
     esperimento: 1,
     ribasso: null,
     cod_esito: null,
+    riproposto: false,
     ...overrides,
   };
 }

@@ -177,9 +177,15 @@ A lot that goes unsold is put up again, usually cheaper; the portal publishes ea
 
 - **Attempt number** (`esperimento`): `1 +` the earlier auctions whose outcome is not `SOSPE`. A suspended auction was postponed, not held; an auction with no recorded outcome (older ones) counts. A listing without the field is a first auction.
 - **Cut** (`ribasso`): `1 − valore_richiesto / ` the **first** auction's `valore_richiesto`, as a fraction; `null` without earlier auctions or when either price is missing or zero (credits are often at 0). Under half a percent either way reads as no cut.
-- **Table.** Under the price: "3ª asta · −44%" from the 2nd attempt on (no marker on a first auction); on an archived row, the auction's own outcome ("Deserta", "Aggiudicata", "Sospesa") instead.
-- **Filter.** The cluster tables' "Asta" chooser keeps rows whose attempt number is at least 2, 3 or 4 (URL `asta`).
+- **How an auction ended** (`statoEsito`), from `cod_esito` and whether the lot came back to auction afterwards (`riproposto`: some listing, active or archived, names this sale among its earlier auctions):
+  - `AGGIU` and not re-auctioned → **Venduto** — the only state that means the lot was sold;
+  - `AGGIU` and re-auctioned → **Aggiudicata, poi riproposta** — the buyer did not complete;
+  - `ASDES` → **Deserta**; `SOSPE` → **Sospesa**; any other code is shown raw; no code → nothing (outcome not published).
+  An earlier auction in a listing's history is re-auctioned by definition, so an award there always reads "Aggiudicata, poi riproposta".
+- **Table.** Under the price: "3ª asta · −44%" from the 2nd attempt on (no marker on a first auction); on an archived row, how that auction ended instead.
+- **Filters.** The cluster tables' "Asta" chooser keeps rows whose attempt number is at least 2, 3 or 4 (URL `asta`). The Archivio's "Esito" chooser keeps one of the states above, or "Senza esito" (URL `esito`: `venduto`, `riproposta`, `deserta`, `sospesa`, `nd`).
 - **Scheda.** Under the price facts: the summary line, then each earlier auction (date linking to its own notice on the portal, base, minimum offer, outcome) and finally this one. Nothing is shown for a first auction.
+- **Procedure concorsuali view.** Each lot of a procedure carries the same mark as its row: the attempt on lots on sale, how it ended on archived ones.
 
 The rule is deliberately not "25% per attempt": art. 591 c.p.c. allows *up to* a quarter, and insolvency sales follow their own programme — in the data a cut of 20% is common and 10–15% frequent. The attempt number comes from the portal's history, never from the price.
 

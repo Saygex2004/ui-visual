@@ -5,7 +5,13 @@
 // (UI §3.2). `includeGeo: false` (Archivio, UI §9.1) skips regione/capoluogo/
 // provincia — the archive mixes clusters/regions and lists no geographic
 // filter of its own.
-import { compareValore, compareData, compareBloccoKey, type ListingRow } from '@pvp/shared';
+import {
+  compareValore,
+  compareData,
+  compareBloccoKey,
+  statoEsito,
+  type ListingRow,
+} from '@pvp/shared';
 import type { AreaSearch, SortKey } from './urlState.js';
 
 const COMPARATORS: Record<SortKey, (a: ListingRow, b: ListingRow) => number> = {
@@ -63,6 +69,9 @@ export function applyFilterModel<T extends ListingRow>(
       return false;
     }
     if (search.asta != null && row.esperimento < search.asta) return false;
+    if (search.esito && (statoEsito(row.cod_esito, row.riproposto) ?? 'nd') !== search.esito) {
+      return false;
+    }
     if (search.blocco && row.blocco_key !== search.blocco) return false;
     if (includeGeo) {
       if (search.regione && row.regione !== search.regione) return false;

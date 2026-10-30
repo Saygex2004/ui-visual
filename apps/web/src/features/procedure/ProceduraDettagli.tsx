@@ -28,6 +28,7 @@ import { translateApiError } from '../../lib/translateApiError.js';
 import { usePatchScheda } from './hooks.js';
 import { ripartisciLotti } from './procedureData.js';
 import { todayIso } from '../dashboard/sessionArchive.js';
+import { AstaIndicator } from '../dashboard/DataTable/AstaIndicator.js';
 import { ValutazioneControl } from './Valutazione.js';
 import { Questionario } from './Questionario.js';
 
@@ -45,7 +46,18 @@ function Lotti({ titolo, lotti }: { titolo: string; lotti: readonly LottoProcedu
           {lotti.map((l) => {
             const testo = (
               <>
-                <span className="procedure-lotto-tipo">{formatText(l.tipo_bene)}</span>
+                <span className="procedure-lotto-head">
+                  <span className="procedure-lotto-tipo">{formatText(l.tipo_bene)}</span>
+                  {/* Same marks as the lot's own row: "3ª asta · −44%" while
+                      on sale, how it ended once archived (§14). */}
+                  <AstaIndicator
+                    esperimento={l.esperimento}
+                    ribasso={l.ribasso}
+                    codEsito={l.cod_esito}
+                    riproposto={l.riproposto}
+                    archived={l.cluster === 'archivio'}
+                  />
+                </span>
                 <span className="procedure-lotto-meta">
                   {formatComuneProvincia(l.comune, l.provincia)}
                   {' · '}

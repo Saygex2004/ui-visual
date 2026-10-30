@@ -136,6 +136,11 @@ export interface LottoSorgente {
   provincia: string | null;
   valore_richiesto: number | null;
   data_vendita: string | null;
+  /** Repeated auctions and outcome (§14), from the lot's table row. */
+  esperimento?: number;
+  ribasso?: number | null;
+  cod_esito?: string | null;
+  riproposto?: boolean;
 }
 
 export interface LottoVista {
@@ -148,6 +153,10 @@ export interface LottoVista {
   provincia: string | null;
   valore_richiesto: number | null;
   data_vendita: string | null;
+  esperimento: number;
+  ribasso: number | null;
+  cod_esito: string | null;
+  riproposto: boolean;
 }
 
 export interface ProceduraOperatoreSorgente {
@@ -197,6 +206,10 @@ function toLottoVista(l: LottoSorgente): LottoVista {
     provincia: l.provincia,
     valore_richiesto: l.valore_richiesto,
     data_vendita: l.data_vendita,
+    esperimento: l.esperimento ?? 1,
+    ribasso: l.ribasso ?? null,
+    cod_esito: l.cod_esito ?? null,
+    riproposto: l.riproposto ?? false,
   };
 }
 

@@ -66,3 +66,36 @@ for (const theme of ['light', 'dark'] as const) {
     await pannello.screenshot({ path: `aste-shots/03-pannello-${theme}.png` });
   });
 }
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`outcomes in the Archivio and marks in the procedure view — ${theme}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-09-15T10:00:00'));
+    await loginAsAdmin(page);
+    await page.evaluate((t) => localStorage.setItem('pvpdash.theme', t), theme);
+
+    // The Archivio's "Esito" chooser keeps the sold lot: 1051, awarded.
+    await page.goto('/aste/immobili?cluster=archivio');
+    await page.getByLabel('Esito').selectOption('venduto');
+    await expect(page).toHaveURL(/esito=venduto/);
+    const venduto = page.locator('.asta-esito--venduto', { hasText: 'Venduto' });
+    await expect(venduto).toHaveCount(1);
+    await page
+      .locator('tr.data-table-body-row', { has: venduto })
+      .screenshot({ path: `aste-shots/04-archivio-venduto-${theme}.png` });
+
+    // Roma 77/2022 sells 1030, at its third auction.
+    await page.goto('/procedure?procedura=fc-seedRoma77Bb&pannello=dettagli');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.locator('.asta-indicator', { hasText: '3ª asta · −44%' })).toBeVisible();
+    const lotti = dialog.locator('.procedure-lotti').first();
+    await lotti.scrollIntoViewIfNeeded();
+    await lotti.screenshot({ path: `aste-shots/05-procedura-vende-${theme}.png` });
+
+    // Bari 55/2023 sold 1050 before: deserted.
+    await page.goto('/procedure?procedura=fc-seedBari55Aa&pannello=dettagli');
+    const passati = page.getByRole('dialog').locator('.procedure-lotti').nth(1);
+    await expect(passati.locator('.asta-esito--deserta', { hasText: 'Deserta' })).toBeVisible();
+    await passati.scrollIntoViewIfNeeded();
+    await passati.screenshot({ path: `aste-shots/06-procedura-vendeva-${theme}.png` });
+  });
+}

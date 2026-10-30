@@ -69,6 +69,11 @@ describe('areaSearchSchema', () => {
     expect(areaSearchSchema.parse({ asta: 'terza' }).asta).toBeUndefined();
   });
 
+  it('reads the outcome filter, dropping an unknown one', () => {
+    expect(areaSearchSchema.parse({ esito: 'venduto' }).esito).toBe('venduto');
+    expect(areaSearchSchema.parse({ esito: 'regalato' }).esito).toBeUndefined();
+  });
+
   it('falls back dir to asc on an unrecognized value', () => {
     expect(areaSearchSchema.parse({ dir: 'sideways' }).dir).toBe('asc');
   });

@@ -48,3 +48,34 @@ export function etichettaEsito(codEsito: string | null | undefined): string | nu
   if (!codEsito) return null;
   return (ESITI as Record<string, string>)[codEsito] ?? codEsito;
 }
+
+/** What an auction's outcome means for the lot (DOMAIN_RULES.md §14):
+ *  - `venduto`: awarded, and the lot never came back to auction;
+ *  - `riproposta`: awarded, but the lot was auctioned again afterwards —
+ *    the buyer did not complete, so it was not sold after all;
+ *  - `deserta`, `sospesa`; `altro` for a code the dashboard doesn't know. */
+export const STATI_ESITO = ['venduto', 'riproposta', 'deserta', 'sospesa', 'altro'] as const;
+export type StatoEsito = (typeof STATI_ESITO)[number];
+
+export function statoEsito(
+  codEsito: string | null | undefined,
+  riproposto: boolean,
+): StatoEsito | null {
+  if (!codEsito) return null;
+  if (codEsito === 'AGGIU') return riproposto ? 'riproposta' : 'venduto';
+  if (codEsito === 'ASDES') return 'deserta';
+  if (codEsito === 'SOSPE') return 'sospesa';
+  return 'altro';
+}
+
+/** Ids (as strings) of every sale that some listing names among its earlier
+ *  auctions: those lots went back to auction after that sale. */
+export function idsRiproposti(
+  listings: Iterable<{ aste_precedenti?: readonly { id: number }[] | null }>,
+): Set<string> {
+  const out = new Set<string>();
+  for (const listing of listings) {
+    for (const asta of listing.aste_precedenti ?? []) out.add(String(asta.id));
+  }
+  return out;
+}
