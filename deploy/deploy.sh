@@ -108,6 +108,10 @@ deploy_server() {
   # Senza, quella rotta risponde 404: una rotta pubblica che accetta scritture
   # non deve stare in piedi senza protezione.
   secrets="${secrets},PVPDASH_INBOUND_SECRET=PVPDASH_INBOUND_SECRET:latest"
+  # InfoCamere AIWS (relazione del curatore): utenza Telemaco abilitata AIWSTI.
+  # I due segreti li crea l'utente (la password non passa mai da chi deploya).
+  secrets="${secrets},PVPDASH_AIWS_USERNAME=PVPDASH_AIWS_USERNAME:latest"
+  secrets="${secrets},PVPDASH_AIWS_PASSWORD=PVPDASH_AIWS_PASSWORD:latest"
   if [ "${WITH_BOOTSTRAP}" = "1" ]; then
     secrets="${secrets},PVPDASH_BOOTSTRAP_ADMIN_PASSWORD=PVPDASH_BOOTSTRAP_ADMIN_PASSWORD:latest"
   fi

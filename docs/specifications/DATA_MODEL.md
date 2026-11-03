@@ -226,7 +226,7 @@ Clearing a rating **deletes the document** — an unrated listing stores nothing
 | `at` | timestamp | When |
 | `details` | map | Small, type-specific payload (e.g. old/new rating value) |
 
-**Event vocabulary (v1, closed):** `rating_set`, `rating_changed`, `rating_cleared`, `thread_opened`, `thread_closed`, `thread_reopened`, `attachment_added`, `calendar_assigned`, `calendar_removed`, `listing_archived`, `listing_reactivated` (the last two are system events recorded when a snapshot rebuild observes the transition); added 2026-10 for the procedure view (§19): `procedura_creata`, `procedura_modificata` (`details.campi`), `procedura_valutata` (`details.da`, `details.a`), `procedura_scheda_aggiornata` (`details.campi`).
+**Event vocabulary (v1, closed):** `rating_set`, `rating_changed`, `rating_cleared`, `thread_opened`, `thread_closed`, `thread_reopened`, `attachment_added`, `calendar_assigned`, `calendar_removed`, `listing_archived`, `listing_reactivated` (the last two are system events recorded when a snapshot rebuild observes the transition); added 2026-10 for the procedure view (§19): `procedura_creata`, `procedura_modificata` (`details.campi`), `procedura_valutata` (`details.da`, `details.a`), `procedura_scheda_aggiornata` (`details.campi`). Added 2026-11 for the curator's report (§20): `relazione_cercata` (`details.esito`, `details.data_deposito`), `relazione_richiesta` and `relazione_scaricata` (`details.kdoc`, `details.data_deposito`; the last one is system-observed, `actor_id` null).
 
 **Subject of an event.** `listing_id` is a listing id, or `proc-<procedure id>` for an event about a procedure of the "Procedure concorsuali" view (§19). Listing ids are numeric, so the prefix cannot collide; the same string is the procedure's chat thread id (§13). The listing timeline route refuses `proc-` subjects — a procedure's history is served only behind its view. Extending the vocabulary is additive; renaming or reusing a type is not. Events are never edited or deleted; no retention pruning in v1 (volumes are small — revisit only with evidence).
 
@@ -406,3 +406,24 @@ Two entries (or an entry and a listed Fallco procedure) with the same court, num
 | `updated_at` / `updated_by` | timestamp / user id | Last write |
 
 Every account holding the `procedure` view reads and writes both collections; there is no separate editor role. Both are read whole when the view's memo is rebuilt (after any write of the module, or when the listings snapshot rebuilds) — fine at the expected size of a few thousand documents; no index needed.
+
+## 20. The curator's report from InfoCamere — `procedure_relazioni` (Part B, added 2026-11)
+
+> Numbered last for the same append-only reason as §17.
+
+For a procedure of the view (§19), the newest act with the configured code (`PVPDASH_AIWS_COD_ATTO`, default `A15` "Altro documento" — where curators file their reports) that the debtor company filed with the Registro Imprese, read through InfoCamere's AIWS web services (`DOMAIN_RULES.md` §15). Every AIWS call is paid on the Telemaco account, so what was found and what was bought is kept.
+
+**Collection `procedure_relazioni`** — document id: the procedure id (`fc-…` / `op-…`). **Absent** = nobody has looked it up.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `ricerca` | map, nullable | The last lookup: `at`, `by` (user id), `identificativo` (`codice_fiscale` \| `partita_iva`), `esito` (`trovato` \| `nessun_atto`), `atto` (the newest act, or null), `totale` (acts with the code), `id_richiesta` (AIWS lookup id, for the 150-second discount) |
+| `documenti` | map: InfoCamere document key → map | Every act whose PDF was asked for: `kdoc`, `atto` (copy of the act), `stato` (`in_preparazione` \| `pronto` \| `errore`), `lotto` (AIWS batch name), `richiesto_at` / `richiesto_by`, `controllato_at`, `pronto_at`, `storage_path`, `bytes`, `errore` |
+| `in_corso` | map, nullable | `{ at, by }` — a reservation held during one paid call (2 minutes at most), so a double click cannot pay twice |
+
+An **act** (`atto`) is `{ kdoc, codice, descrizione, data_deposito, data_atto, protocollo }`: `kdoc` is AIWS's `KDocFisico` (what a document request takes); `data_deposito` is when the act was filed — the date the operator sees before deciding to buy the PDF; dates are `YYYY-MM-DD`.
+
+**The PDF** lives in the private Storage bucket at `procedure-relazioni/{procedure id}/{kdoc}.pdf` (Storage rules deny every direct access). Unlike chat attachments (§14) it never gets a signed URL: the API reads it and serves it to a signed-in account holding the `procedure` view, and nothing else.
+
+Every account holding the `procedure` view reads the collection and may trigger the paid calls; the history (§12) records who did.
+

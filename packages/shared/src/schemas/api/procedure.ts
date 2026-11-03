@@ -13,6 +13,11 @@ import {
   TipoProceduraSchema,
   ValutazioneProceduraSchema,
 } from '../partB/procedure.js';
+import {
+  DocumentoRelazioneSchema,
+  IDENTIFICATIVI_RELAZIONE,
+  RicercaRelazioneSchema,
+} from '../partB/relazioneCuratore.js';
 import { ProceduraConcorsualeEntrySchema } from './snapshot.js';
 
 export const FonteProceduraSchema = z.enum(FONTI_PROCEDURA);
@@ -92,3 +97,36 @@ export type ProceduraDetailResponse = z.infer<typeof ProceduraDetailResponseSche
 export type CreateProceduraOperatoreRequest = z.infer<typeof CreateProceduraOperatoreRequestSchema>;
 export type UpdateProceduraOperatoreRequest = z.infer<typeof UpdateProceduraOperatoreRequestSchema>;
 export type PatchSchedaProceduraRequest = z.infer<typeof PatchSchedaProceduraRequestSchema>;
+
+// ---- the curator's report from InfoCamere (API_CONTRACT.md §12.3) ----
+
+/** What the scheda shows. `by` ids come with their usernames resolved; the
+ *  Storage path never leaves the server — the PDF is fetched from
+ *  `GET /procedure/:id/relazione/pdf`. */
+export const RelazioneCuratoreViewSchema = z.object({
+  /** False until the InfoCamere credentials are configured: the block is hidden. */
+  abilitata: z.boolean(),
+  /** How the company can be looked up; null when the procedure has neither a
+   *  codice fiscale nor a partita IVA. */
+  identificativo: z.enum(IDENTIFICATIVI_RELAZIONE).nullable(),
+  cod_atto: z.string(),
+  ricerca: RicercaRelazioneSchema.extend({ by_nome: z.string().nullable() }).nullable(),
+  documenti: z.array(
+    DocumentoRelazioneSchema.omit({ storage_path: true, lotto: true }).extend({
+      richiesto_by_nome: z.string().nullable(),
+    }),
+  ),
+  in_corso: z.boolean(),
+});
+
+export const RelazioneCuratoreResponseSchema = z.object({ relazione: RelazioneCuratoreViewSchema });
+
+export const RichiediDocumentoRelazioneRequestSchema = z.object({
+  kdoc: z.string().trim().min(1).max(32),
+});
+
+export type RelazioneCuratoreView = z.infer<typeof RelazioneCuratoreViewSchema>;
+export type RelazioneCuratoreResponse = z.infer<typeof RelazioneCuratoreResponseSchema>;
+export type RichiediDocumentoRelazioneRequest = z.infer<
+  typeof RichiediDocumentoRelazioneRequestSchema
+>;

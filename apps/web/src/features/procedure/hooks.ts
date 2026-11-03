@@ -7,6 +7,7 @@ import type {
   CreateProceduraOperatoreRequest,
   PatchSchedaProceduraRequest,
   ProceduraDetailResponse,
+  RelazioneCuratoreResponse,
   UpdateProceduraOperatoreRequest,
 } from '@pvp/shared';
 import * as procedureApi from './api.js';
@@ -74,5 +75,41 @@ export function usePatchScheda(id: string) {
   return useMutation({
     mutationFn: (body: PatchSchedaProceduraRequest) => procedureApi.patchScheda(id, body),
     onSuccess: (res) => dopoScrittura(queryClient, res),
+  });
+}
+
+// ---- the curator's report ----
+
+export const relazioneQueryKey = (id: string) => ['procedure', 'relazione', id] as const;
+
+/** While a PDF is being prepared, the server is asked every 30 seconds — each
+ *  ask lets it check InfoCamere once and store the PDF when it is there. */
+export function useRelazione(id: string) {
+  return useQuery({
+    queryKey: relazioneQueryKey(id),
+    queryFn: () => procedureApi.fetchRelazione(id),
+    refetchInterval: (q) =>
+      q.state.data?.relazione.documenti.some((d) => d.stato === 'in_preparazione') ? 30_000 : false,
+  });
+}
+
+function dopoRelazione(queryClient: QueryClient, id: string, res: RelazioneCuratoreResponse) {
+  queryClient.setQueryData(relazioneQueryKey(id), res);
+  void queryClient.invalidateQueries({ queryKey: proceduraActivityQueryKey(id) });
+}
+
+export function useCercaRelazione(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => procedureApi.cercaRelazione(id),
+    onSuccess: (res) => dopoRelazione(queryClient, id, res),
+  });
+}
+
+export function useRichiediRelazione(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (kdoc: string) => procedureApi.richiediRelazione(id, kdoc),
+    onSuccess: (res) => dopoRelazione(queryClient, id, res),
   });
 }

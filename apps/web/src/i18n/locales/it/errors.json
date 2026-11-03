@@ -28,6 +28,21 @@
   "procedure": {
     "duplicata": "Questa procedura è già in elenco.",
     "soloOperatore": "Le procedure di Fallco non si modificano: si aggiornano con l'import.",
-    "attivoMinMax": "L'attivo minimo non può superare il massimo."
+    "attivoMinMax": "L'attivo minimo non può superare il massimo.",
+    "relazione": {
+      "nonConfigurata": "Il collegamento a InfoCamere non è configurato.",
+      "senzaIdentificativo": "Manca il codice fiscale o la partita IVA del debitore.",
+      "inCorso": "Una richiesta a InfoCamere per questa procedura è già in corso: attendi qualche secondo.",
+      "ricercaDaRifare": "L'atto non corrisponde all'ultima ricerca: verifica di nuovo prima di scaricare.",
+      "credenziali": "InfoCamere ha rifiutato le credenziali: vanno aggiornate.",
+      "credito": "Credito Telemaco insufficiente: ricarica il conto e riprova.",
+      "non_abilitato": "L'utenza InfoCamere non è abilitata a questo servizio (profilo AIWSTI).",
+      "richiesta_errata": "InfoCamere ha rifiutato la richiesta.",
+      "scaduto": "La richiesta a InfoCamere è scaduta: rifai la ricerca.",
+      "limite": "Troppe richieste a InfoCamere: riprova tra poco.",
+      "timeout": "InfoCamere non ha risposto in tempo: riprova.",
+      "indisponibile": "InfoCamere non è raggiungibile in questo momento: riprova più tardi.",
+      "formato": "La risposta di InfoCamere non è stata riconosciuta. È stata registrata per la correzione."
+    }
   }
 }

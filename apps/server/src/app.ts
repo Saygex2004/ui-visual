@@ -21,6 +21,8 @@ import { registerCartaModule } from './modules/carta/index.js';
 import { registerBachecaModule } from './modules/bacheca/index.js';
 import { registerProcedureModule } from './modules/procedure/index.js';
 import { ProcedureService } from './modules/procedure/service.js';
+import { registerRelazioneRoutes } from './modules/procedure/relazione.js';
+import { createAiwsClient, type AiwsClient } from './integrations/aiws/client.js';
 import { registerRatingsModule } from './modules/ratings/index.js';
 import { registerActivityModule } from './modules/activity/index.js';
 import { registerChatModule } from './modules/chat/index.js';
@@ -53,7 +55,17 @@ export interface BuiltApp {
   cache: SnapshotCache | null;
 }
 
-export async function buildApp(config: Config, db?: Firestore): Promise<BuiltApp> {
+export interface BuildAppDeps {
+  /** InfoCamere client override — tests pass a fake (or null to switch the
+   *  feature off); absent = built from the config. */
+  aiws?: AiwsClient | null;
+}
+
+export async function buildApp(
+  config: Config,
+  db?: Firestore,
+  deps: BuildAppDeps = {},
+): Promise<BuiltApp> {
   const app = Fastify({
     logger: buildLoggerOptions(config),
     genReqId: () => crypto.randomUUID(),
@@ -93,6 +105,21 @@ export async function buildApp(config: Config, db?: Firestore): Promise<BuiltApp
     }
 
     const primedCache = cache;
+    // InfoCamere AIWS: off (and hidden in the scheda) until both credentials
+    // are configured. Tests inject a fake through `deps.aiws`.
+    const aiws =
+      deps.aiws !== undefined
+        ? deps.aiws
+        : config.PVPDASH_AIWS_USERNAME && config.PVPDASH_AIWS_PASSWORD
+          ? createAiwsClient({
+              baseUrl: config.PVPDASH_AIWS_BASE_URL,
+              username: config.PVPDASH_AIWS_USERNAME,
+              password: config.PVPDASH_AIWS_PASSWORD,
+              codAtto: config.PVPDASH_AIWS_COD_ATTO,
+              timeoutMs: config.PVPDASH_AIWS_TIMEOUT_SECONDS * 1000,
+              log: app.log,
+            })
+          : null;
     // Shared between the guard that reads the switches and the route that
     // writes them, so a change is visible to this instance immediately
     // instead of waiting out the cache window.
@@ -121,6 +148,14 @@ export async function buildApp(config: Config, db?: Firestore): Promise<BuiltApp
         registerCartaModule(instance, { db });
         registerBachecaModule(instance, { db });
         registerProcedureModule(instance, { db, cache: primedCache, service: procedure });
+        registerRelazioneRoutes(instance, {
+          db,
+          cache: primedCache,
+          service: procedure,
+          bucket,
+          aiws: aiws ?? null,
+          codAtto: config.PVPDASH_AIWS_COD_ATTO,
+        });
         registerPraticheModule(instance, {
           db,
           slack: {

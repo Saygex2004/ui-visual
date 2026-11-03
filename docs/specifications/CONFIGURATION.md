@@ -27,6 +27,10 @@
 | `PVPDASH_MESSAGE_MAX_CHARS` (`4000`) | int | Rich-text message length limit (plain-text extraction counted). |
 | `PVPDASH_CALENDAR_DAILY_TARGET` (`18`) | int | Automatic daily assignment size (UI §7.3). |
 | `PVPDASH_LOG_LEVEL` (`info`) | enum | pino level. |
+| `PVPDASH_AIWS_USERNAME`, `PVPDASH_AIWS_PASSWORD` (unset) | secret | InfoCamere AIWS: the Telemaco account enabled for the AIWSTI profile (Secret Manager; created by the account holder, never handled by whoever deploys). Either unset = the curator's-report feature is off (`DATA_MODEL.md` §20). |
+| `PVPDASH_AIWS_BASE_URL` (`https://aiws.infocamere.it/aiws/rest/`) | url | AIWS base. The e2e tests point it at `e2e/fake-aiws.ts`. |
+| `PVPDASH_AIWS_COD_ATTO` (`A15`) | string | The act code looked up ("Altro documento"). |
+| `PVPDASH_AIWS_TIMEOUT_SECONDS` (`60`) | int | Per-call timeout. |
 
 ## 3. Emulator / test environment
 

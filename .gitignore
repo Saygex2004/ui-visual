@@ -40,3 +40,6 @@ e2e/.auth/
 
 # Screenshot di lavoro (verifiche visive locali), non fanno parte del progetto
 *-shots/
+
+# AIWS probe output (InfoCamere responses, may hold personal data)
+apps/server/scripts/aiws-out/

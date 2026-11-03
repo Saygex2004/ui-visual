@@ -30,3 +30,4 @@ export * as visteStatiRepo from './visteStati.js';
 export * as bachecaRepo from './bacheca.js';
 export * as procedureOperatoreRepo from './procedureOperatore.js';
 export * as procedureSchedeRepo from './procedureSchede.js';
+export * as procedureRelazioniRepo from './procedureRelazioni.js';

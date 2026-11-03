@@ -7,6 +7,12 @@ import { ErrorEnvelopeSchema } from '@pvp/shared';
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 
+/** An API URL for the browser to open by itself (a PDF in a new tab): same
+ *  origin, so the session cookie goes with it — nothing reachable without it. */
+export function apiUrl(path: string): string {
+  return `${API_BASE}${path}`;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly key: string;

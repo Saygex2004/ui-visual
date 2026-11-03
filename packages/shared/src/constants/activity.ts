@@ -19,6 +19,11 @@ export const ACTIVITY_EVENT_TYPES = [
   'procedura_modificata',
   'procedura_valutata',
   'procedura_scheda_aggiornata',
+  // The curator's report from InfoCamere (DATA_MODEL.md §20): a paid lookup,
+  // a paid document request, and the PDF arriving (a system event).
+  'relazione_cercata',
+  'relazione_richiesta',
+  'relazione_scaricata',
 ] as const;
 
 export type ActivityEventType = (typeof ACTIVITY_EVENT_TYPES)[number];

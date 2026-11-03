@@ -189,6 +189,20 @@ A lot that goes unsold is put up again, usually cheaper; the portal publishes ea
 
 The rule is deliberately not "25% per attempt": art. 591 c.p.c. allows *up to* a quarter, and insolvency sales follow their own programme — in the data a cut of 20% is common and 10–15% frequent. The attempt number comes from the portal's history, never from the price.
 
+## 15. The curator's report from InfoCamere (`DATA_MODEL.md` §20)
+
+**What is fetched.** The newest act with code `A15` ("Altro documento", configurable) that the procedure's debtor filed with the Registro Imprese — where curators and liquidators file their reports. Newest = latest filing date, then latest act date.
+
+**How the company is found.** By the procedure's codice fiscale (11 digits for a company, 16 characters for a person); failing that, a Fallco procedure's partita IVA. Neither → the lookup is not offered (the scheda says what is missing).
+
+**Two paid steps, each confirmed.** The lookup (one AIWS act search) shows the act and its filing date; only then may the operator buy the PDF (one AIWS document). The document request carries the lookup's id, so a purchase within 150 seconds of the lookup gets the lookup discounted. InfoCamere prepares the PDF asynchronously — minutes to a day; the scheda shows it as "in preparazione" and the server stores it as soon as it is ready (an AIWS batch lives about two weeks; past that the request is marked failed and can be repeated).
+
+**Never paid twice.** A PDF already bought (or on its way) is never asked for again; a lookup repeated within 60 seconds answers with the previous one; a reservation stops two overlapping paid calls on the same procedure.
+
+**Who.** Every account with the `procedure` view; the history records each lookup, request and arrival.
+
+**Privacy.** The PDF is served only through the API to a signed-in account with the view — no public or signed link. Logs carry AIWS paths and statuses, never the tax code, the credentials or the act's values; an unrecognised answer is logged as its value-free outline.
+
 ## Appendix A (informative) — Procedural-category catalog
 
 The full rito-code catalog observed on real-estate listings, with the four-group presentation the admin panel renders as grouped checkboxes (UI §8.2). The **default selection** — in effect when `settings/extraction_categories` is absent — is the "base" insolvency set:

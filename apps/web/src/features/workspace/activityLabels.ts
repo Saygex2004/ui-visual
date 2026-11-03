@@ -6,6 +6,12 @@
 // key-resolution helper).
 import type { ActivityEventView } from '@pvp/shared';
 
+/** `aaaa-mm-gg` as `gg/mm/aaaa`; anything else as a dash. */
+function giorno(v: unknown): string {
+  const m = typeof v === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(v) : null;
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '—';
+}
+
 export interface ActivityLabel {
   key: string;
   params: Record<string, string>;
@@ -83,6 +89,23 @@ export function activityLabelFor(
       return {
         key: 'activity.event.procedura_scheda_aggiornata',
         params: { campi: campi(d.campi, procedura?.campo ?? String) },
+      };
+    case 'relazione_cercata':
+      return d.esito === 'trovato'
+        ? {
+            key: 'activity.event.relazione_cercata_trovato',
+            params: { data: giorno(d.data_deposito) },
+          }
+        : { key: 'activity.event.relazione_cercata_nessun_atto', params: {} };
+    case 'relazione_richiesta':
+      return {
+        key: 'activity.event.relazione_richiesta',
+        params: { data: giorno(d.data_deposito) },
+      };
+    case 'relazione_scaricata':
+      return {
+        key: 'activity.event.relazione_scaricata',
+        params: { data: giorno(d.data_deposito) },
       };
   }
 }

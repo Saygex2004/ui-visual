@@ -72,6 +72,17 @@ const ConfigSchema = z.object({
    *  che accetta scritture non deve stare in piedi senza protezione. */
   PVPDASH_INBOUND_SECRET: vuotoComeAssente(z.string().min(24)),
 
+  // InfoCamere AIWS (CONFIGURATION.md §2): the curator's report of a procedure,
+  // read from the Registro Imprese. Username and password are the Telemaco
+  // account enabled for AIWSTI, from Secret Manager. Either one absent = the
+  // feature is off and the scheda does not show it. Every call is paid.
+  PVPDASH_AIWS_USERNAME: vuotoComeAssente(z.string().min(1)),
+  PVPDASH_AIWS_PASSWORD: vuotoComeAssente(z.string().min(1)),
+  PVPDASH_AIWS_BASE_URL: z.string().url().default('https://aiws.infocamere.it/aiws/rest/'),
+  /** The act code looked up: A15, "Altro documento", where the report is filed. */
+  PVPDASH_AIWS_COD_ATTO: z.string().trim().min(1).max(6).default('A15'),
+  PVPDASH_AIWS_TIMEOUT_SECONDS: z.coerce.number().int().positive().default(60),
+
   PVPDASH_LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),

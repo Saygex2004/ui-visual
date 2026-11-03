@@ -45,7 +45,18 @@ export default defineConfig({
         PVPDASH_SEED: '1',
         PVPDASH_ENV: 'development',
         PVPDASH_LOG_LEVEL: 'warn',
+        // "Relazione del curatore" talks to the stand-in below, never to
+        // InfoCamere (every real call is paid).
+        PVPDASH_AIWS_USERNAME: 'e2e',
+        PVPDASH_AIWS_PASSWORD: 'e2e',
+        PVPDASH_AIWS_BASE_URL: 'http://127.0.0.1:8099/aiws/rest/',
       },
+    },
+    {
+      command: 'pnpm --filter @pvp/server exec tsx ../../e2e/fake-aiws.ts',
+      url: 'http://127.0.0.1:8099/healthz',
+      reuseExistingServer: false,
+      timeout: 30_000,
     },
     {
       command: 'pnpm --filter @pvp/web dev',

@@ -31,6 +31,7 @@ import { todayIso } from '../dashboard/sessionArchive.js';
 import { AstaIndicator } from '../dashboard/DataTable/AstaIndicator.js';
 import { ValutazioneControl } from './Valutazione.js';
 import { Questionario } from './Questionario.js';
+import { RelazioneCuratore } from './RelazioneCuratore.js';
 
 function Lotti({ titolo, lotti }: { titolo: string; lotti: readonly LottoProcedura[] }) {
   const { t } = useTranslation('procedure');
@@ -156,6 +157,8 @@ export function ProceduraDettagli({ dettaglio, onEdit, onDelete }: ProceduraDett
         ))}
       </SelectField>
       {erroreRapido ? <StatusDisplay variant="error" message={erroreRapido} /> : null}
+
+      <RelazioneCuratore proceduraId={procedura.id} />
 
       <div>
         <h3 className="procedure-section-title">{t('dati.title')}</h3>

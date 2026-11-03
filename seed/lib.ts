@@ -87,6 +87,7 @@ export const TOP_LEVEL_COLLECTIONS = [
   // them between tests.
   'procedure_operatore',
   'procedure_schede',
+  'procedure_relazioni',
 ] as const;
 
 export function connectDb(projectId: string): Firestore {

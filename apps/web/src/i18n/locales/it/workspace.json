@@ -48,7 +48,11 @@
       "procedura_creata": "ha inserito la procedura",
       "procedura_modificata": "ha modificato: {{campi}}",
       "procedura_valutata": "ha cambiato la valutazione: {{from}} → {{to}}",
-      "procedura_scheda_aggiornata": "ha aggiornato il questionario: {{campi}}"
+      "procedura_scheda_aggiornata": "ha aggiornato il questionario: {{campi}}",
+      "relazione_cercata_trovato": "ha cercato la relazione su InfoCamere: ultimo atto depositato il {{data}}",
+      "relazione_cercata_nessun_atto": "ha cercato la relazione su InfoCamere: nessun atto depositato",
+      "relazione_richiesta": "ha richiesto il PDF della relazione depositata il {{data}}",
+      "relazione_scaricata": "ha ricevuto da InfoCamere il PDF della relazione depositata il {{data}}"
     }
   },
   "documenti": {

@@ -186,5 +186,35 @@
   "errors": {
     "duplicata": "Questa procedura è già in elenco.",
     "apriEsistente": "Apri quella esistente"
+  },
+  "relazioneCuratore": {
+    "title": "Relazione del curatore (Registro Imprese)",
+    "cerca": "Recupera la relazione",
+    "cercaDiNuovo": "Verifica di nuovo",
+    "ultimoAtto": "Ultimo atto {{codice}} – {{descrizione}} – depositato il {{data}}",
+    "senzaDescrizione": "Altro documento",
+    "nessunAtto": "Nessun atto {{codice}} depositato al Registro Imprese.",
+    "altriAtti_one": "Ce n'è anche {{count}} più vecchio.",
+    "altriAtti_other": "Ce ne sono anche {{count}} più vecchi.",
+    "verificato": "Verificato il {{data}} da {{nome}}",
+    "scarica": "Scarica il PDF (a pagamento)",
+    "apri": "Apri la relazione del {{data}}",
+    "inPreparazione": "In preparazione presso InfoCamere (richiesta il {{data}} da {{nome}}). Può volerci da qualche minuto al giorno dopo: la scheda si aggiorna da sola.",
+    "erroreDocumento": "InfoCamere non ha consegnato il PDF. Puoi richiederlo di nuovo.",
+    "senzaIdentificativo": "Per cercare la relazione serve il codice fiscale o la partita IVA del debitore.",
+    "inCorso": "Richiesta a InfoCamere in corso…",
+    "precedenti": "Relazioni scaricate in precedenza",
+    "erroreGenerico": "Non è stato possibile contattare InfoCamere.",
+    "annulla": "Annulla",
+    "confermaRicerca": {
+      "title": "Cercare la relazione su InfoCamere?",
+      "description": "La ricerca dell'ultimo atto {{codice}} è a pagamento sul conto Telemaco. Dopo vedrai la data di deposito e deciderai se scaricare il PDF.",
+      "confirm": "Cerca (a pagamento)"
+    },
+    "confermaDocumento": {
+      "title": "Scaricare la relazione?",
+      "description": "Il PDF dell'atto depositato il {{data}} è a pagamento sul conto Telemaco. Una volta scaricato resta nella scheda e si riapre senza costi.",
+      "confirm": "Scarica (a pagamento)"
+    }
   }
 }
