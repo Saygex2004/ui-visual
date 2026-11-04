@@ -16,6 +16,7 @@ import {
 import {
   DocumentoRelazioneSchema,
   IDENTIFICATIVI_RELAZIONE,
+  RelazioneCaricataSchema,
   RicercaRelazioneSchema,
 } from '../partB/relazioneCuratore.js';
 import { ProceduraConcorsualeEntrySchema } from './snapshot.js';
@@ -104,7 +105,8 @@ export type PatchSchedaProceduraRequest = z.infer<typeof PatchSchedaProceduraReq
  *  Storage path never leaves the server — the PDF is fetched from
  *  `GET /procedure/:id/relazione/pdf`. */
 export const RelazioneCuratoreViewSchema = z.object({
-  /** False until the InfoCamere credentials are configured: the block is hidden. */
+  /** InfoCamere lookups are possible (credentials configured). Uploading by
+   *  hand works either way. */
   abilitata: z.boolean(),
   /** How the company can be looked up; null when the procedure has neither a
    *  codice fiscale nor a partita IVA. */
@@ -114,6 +116,12 @@ export const RelazioneCuratoreViewSchema = z.object({
   documenti: z.array(
     DocumentoRelazioneSchema.omit({ storage_path: true, lotto: true }).extend({
       richiesto_by_nome: z.string().nullable(),
+    }),
+  ),
+  /** Reports uploaded by hand, newest report date first. */
+  caricate: z.array(
+    RelazioneCaricataSchema.omit({ storage_path: true }).extend({
+      caricata_by_nome: z.string().nullable(),
     }),
   ),
   in_corso: z.boolean(),

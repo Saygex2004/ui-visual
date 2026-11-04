@@ -12,6 +12,7 @@
 //
 // Every call to InfoCamere is awaited inside its request: Cloud Run truncates
 // work left running after the response.
+import { randomUUID } from 'node:crypto';
 import type { Firestore } from 'firebase-admin/firestore';
 import type { FastifyInstance } from 'fastify';
 import {
@@ -39,6 +40,8 @@ export interface RelazioneDeps {
   /** Null when the credentials are not configured: the feature is off. */
   aiws: AiwsClient | null;
   codAtto: string;
+  /** Largest report an operator may upload. */
+  maxBytes: number;
 }
 
 const vistaProcedure = { config: { auth: { vista: 'procedure' as const } } };
@@ -67,11 +70,27 @@ function erroreApi(err: AiwsError): ApiError {
   return new ApiError(status, `errors.procedure.relazione.${err.codice}`);
 }
 
+const oggi = () => new Date().toISOString().slice(0, 10);
+
+/** `relazione_<procedure name>_<report date>.pdf`, safe on every system: no
+ *  accents, no characters a file system refuses, spaces as underscores. */
+export function nomeFileRelazione(nomeProcedura: string, data: string | null): string {
+  const pulito = nomeProcedura
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9.&'()-]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, '_')
+    .slice(0, 120)
+    .replace(/[._-]+$/, '');
+  return `relazione_${pulito || 'procedura'}_${data ?? 'senza-data'}.pdf`;
+}
+
 const percorsoPdf = (proceduraId: string, kdoc: string) =>
   `procedure-relazioni/${proceduraId}/${kdoc.replace(/[^A-Za-z0-9_-]/g, '_')}.pdf`;
 
 export function registerRelazioneRoutes(app: FastifyInstance, deps: RelazioneDeps): void {
-  const { db, cache, service, bucket, aiws, codAtto } = deps;
+  const { db, cache, service, bucket, aiws, codAtto, maxBytes } = deps;
 
   /** The procedure must exist in the view; its company's identifier, if any. */
   async function identifica(
@@ -105,6 +124,9 @@ export function registerRelazioneRoutes(app: FastifyInstance, deps: RelazioneDep
         ...d,
         richiesto_by_nome: nome(d.richiesto_by),
       }));
+    const caricate = Object.values(stato.caricate)
+      .sort((a, b) => b.data_relazione.localeCompare(a.data_relazione))
+      .map(({ storage_path: _p, ...c }) => ({ ...c, caricata_by_nome: nome(c.caricata_by) }));
     const prenotato =
       stato.in_corso !== null &&
       Date.now() - Date.parse(stato.in_corso.at) < procedureRelazioniRepo.PRENOTAZIONE_MS;
@@ -115,6 +137,7 @@ export function registerRelazioneRoutes(app: FastifyInstance, deps: RelazioneDep
         cod_atto: codAtto,
         ricerca: stato.ricerca ? { ...stato.ricerca, by_nome: nome(stato.ricerca.by) } : null,
         documenti,
+        caricate,
         in_corso: prenotato,
       },
     };
@@ -314,29 +337,133 @@ export function registerRelazioneRoutes(app: FastifyInstance, deps: RelazioneDep
     },
   );
 
-  app.get<{ Params: { id: string }; Querystring: { kdoc?: string } }>(
-    '/procedure/:id/relazione/pdf',
+  /** The procedure's name, for the file name; the procedure must be listed. */
+  async function nomeProcedura(id: string): Promise<string> {
+    const riga = (await service.vista()).perId.get(id);
+    if (!riga || !parseIdProcedura(id)) throw new ApiError(404, 'errors.common.notFound');
+    return riga.nome;
+  }
+
+  app.post<{ Params: { id: string }; Querystring: { data?: string } }>(
+    '/procedure/:id/relazione/caricate',
     vistaProcedure,
     async (req, reply) => {
       const { id } = req.params;
-      if (!parseIdProcedura(id)) throw new ApiError(404, 'errors.common.notFound');
-      const stato = await procedureRelazioniRepo.get(db, id);
-      const doc = req.query.kdoc ? stato.documenti[req.query.kdoc] : undefined;
-      if (!doc || doc.stato !== 'pronto' || !doc.storage_path) {
-        throw new ApiError(404, 'errors.common.notFound');
+      await nomeProcedura(id);
+      const identificativo = await identifica(id);
+      const data = req.query.data ?? '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || Number.isNaN(Date.parse(data)) || data > oggi()) {
+        throw new ApiError(400, 'errors.procedure.relazione.dataNonValida');
       }
-      const [contenuto] = await bucket.file(doc.storage_path).download();
-      app.log.info(
-        { proceduraId: id, kdoc: doc.kdoc, userId: req.user!.id },
-        'relazione: PDF opened',
-      );
-      const nomeFile = `relazione-${doc.atto.data_deposito ?? doc.kdoc}.pdf`;
-      return reply
-        .header('Content-Type', 'application/pdf')
-        .header('Content-Disposition', `inline; filename="${nomeFile}"`)
-        .header('Cache-Control', 'private, no-store')
-        .header('X-Content-Type-Options', 'nosniff')
-        .send(contenuto);
+      const file = await req.file({ limits: { files: 1, fileSize: maxBytes } });
+      if (!file) throw new ApiError(400, 'errors.common.validation');
+      let contenuto: Buffer;
+      try {
+        contenuto = await file.toBuffer();
+      } catch (err) {
+        if (err instanceof app.multipartErrors.RequestFileTooLargeError) {
+          throw new ApiError(413, 'errors.procedure.relazione.troppoGrande', { maxBytes });
+        }
+        throw err;
+      }
+      if (file.file.truncated) {
+        throw new ApiError(413, 'errors.procedure.relazione.troppoGrande', { maxBytes });
+      }
+      // A PDF by its content, not by what the browser claims.
+      if (contenuto.subarray(0, 4).toString('latin1') !== '%PDF') {
+        throw new ApiError(415, 'errors.procedure.relazione.soloPdf');
+      }
+
+      const cid = randomUUID();
+      const storagePath = `procedure-relazioni/${id}/caricate/${cid}.pdf`;
+      await bucket.file(storagePath).save(contenuto, {
+        contentType: 'application/pdf',
+        resumable: false,
+        metadata: { cacheControl: 'private, no-store' },
+      });
+      await procedureRelazioniRepo.aggiungiCaricata(db, id, {
+        id: cid,
+        data_relazione: data,
+        nome_file: (file.filename || 'relazione.pdf').slice(0, 200),
+        caricata_at: new Date(),
+        caricata_by: req.user!.id,
+        storage_path: storagePath,
+        bytes: contenuto.length,
+      });
+      await activityRepo.appendEvent(db, {
+        listing_id: soggettoProcedura(id),
+        type: 'relazione_caricata',
+        actor_id: req.user!.id,
+        details: { data_relazione: data },
+      });
+      reply.code(201);
+      return vista(await procedureRelazioniRepo.get(db, id), identificativo?.tipo ?? null);
     },
   );
+
+  app.delete<{ Params: { id: string; cid: string } }>(
+    '/procedure/:id/relazione/caricate/:cid',
+    vistaProcedure,
+    async (req) => {
+      const { id, cid } = req.params;
+      await nomeProcedura(id);
+      const rimossa = await procedureRelazioniRepo.rimuoviCaricata(db, id, cid);
+      if (!rimossa) throw new ApiError(404, 'errors.common.notFound');
+      await bucket
+        .file(rimossa.storage_path)
+        .delete({ ignoreNotFound: true })
+        .catch((err: unknown) =>
+          app.log.warn({ err, proceduraId: id }, 'relazione: stored PDF not removed'),
+        );
+      await activityRepo.appendEvent(db, {
+        listing_id: soggettoProcedura(id),
+        type: 'relazione_rimossa',
+        actor_id: req.user!.id,
+        details: { data_relazione: rimossa.data_relazione },
+      });
+      return vista(await procedureRelazioniRepo.get(db, id), (await identifica(id))?.tipo ?? null);
+    },
+  );
+
+  /** A stored report: `?kdoc=` one from InfoCamere, `?caricata=` one uploaded
+   *  by hand. Opened in the browser's viewer; `?scarica=1` asks the browser to
+   *  save it. Either way the file is named relazione_<procedura>_<data>.pdf. */
+  app.get<{
+    Params: { id: string };
+    Querystring: { kdoc?: string; caricata?: string; scarica?: string };
+  }>('/procedure/:id/relazione/pdf', vistaProcedure, async (req, reply) => {
+    const { id } = req.params;
+    const nome = await nomeProcedura(id);
+    const stato = await procedureRelazioniRepo.get(db, id);
+    let percorso: string | null = null;
+    let data: string | null = null;
+    if (req.query.kdoc) {
+      const doc = stato.documenti[req.query.kdoc];
+      if (doc?.stato === 'pronto' && doc.storage_path) {
+        percorso = doc.storage_path;
+        data = doc.atto.data_atto ?? doc.atto.data_deposito;
+      }
+    } else if (req.query.caricata) {
+      const caricata = stato.caricate[req.query.caricata];
+      if (caricata) {
+        percorso = caricata.storage_path;
+        data = caricata.data_relazione;
+      }
+    }
+    if (!percorso) throw new ApiError(404, 'errors.common.notFound');
+
+    const [contenuto] = await bucket.file(percorso).download();
+    app.log.info({ proceduraId: id, userId: req.user!.id }, 'relazione: PDF opened');
+    const nomeFile = nomeFileRelazione(nome, data);
+    const modo = req.query.scarica === '1' ? 'attachment' : 'inline';
+    return reply
+      .header('Content-Type', 'application/pdf')
+      .header(
+        'Content-Disposition',
+        `${modo}; filename="${nomeFile}"; filename*=UTF-8''${encodeURIComponent(nomeFile)}`,
+      )
+      .header('Cache-Control', 'private, no-store')
+      .header('X-Content-Type-Options', 'nosniff')
+      .send(contenuto);
+  });
 }

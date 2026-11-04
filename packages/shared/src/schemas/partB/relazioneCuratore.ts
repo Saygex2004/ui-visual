@@ -5,6 +5,7 @@
 //     act code (A15, "Altro documento") — when, by whom, and the newest act;
 //   - `documenti`: every act whose PDF was asked for, by InfoCamere document
 //     key, so a PDF already paid for is never paid for again;
+//   - `caricate`: reports an operator uploaded by hand;
 //   - `in_corso`: a short-lived reservation, so a double click cannot pay twice.
 // The PDF itself lives in the private Storage bucket and is only ever served
 // through the API behind the session — there is no public or signed link.
@@ -58,15 +59,31 @@ export const DocumentoRelazioneSchema = z.object({
   errore: z.string().nullable(),
 });
 
+/** A report an operator uploaded by hand (a PDF they got elsewhere — the PEC
+ *  of the procedure, the curator, Fallco). Same private bucket, same access. */
+export const RelazioneCaricataSchema = z.object({
+  id: z.string(),
+  /** The date of the report, as the operator states it. */
+  data_relazione: calendarDate,
+  /** The uploaded file's own name, kept for reference only. */
+  nome_file: z.string(),
+  caricata_at: instant,
+  caricata_by: z.string(),
+  storage_path: z.string(),
+  bytes: z.number().int().nonnegative(),
+});
+
 export const RelazioneCuratoreSchema = z.object({
   procedura_id: z.string(),
   ricerca: RicercaRelazioneSchema.nullable().default(null),
   documenti: z.record(z.string(), DocumentoRelazioneSchema).default({}),
+  caricate: z.record(z.string(), RelazioneCaricataSchema).default({}),
   in_corso: z.object({ at: instant, by: z.string() }).nullable().default(null),
 });
 
 export type AttoRelazione = z.infer<typeof AttoRelazioneSchema>;
 export type RicercaRelazione = z.infer<typeof RicercaRelazioneSchema>;
 export type DocumentoRelazione = z.infer<typeof DocumentoRelazioneSchema>;
+export type RelazioneCaricata = z.infer<typeof RelazioneCaricataSchema>;
 export type RelazioneCuratore = z.infer<typeof RelazioneCuratoreSchema>;
 export type IdentificativoRelazione = (typeof IDENTIFICATIVI_RELAZIONE)[number];

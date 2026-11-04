@@ -201,6 +201,10 @@ The rule is deliberately not "25% per attempt": art. 591 c.p.c. allows *up to* a
 
 **Never paid twice.** A PDF already bought (or on its way) is never asked for again; a lookup repeated within 60 seconds answers with the previous one; a reservation stops two overlapping paid calls on the same procedure.
 
+**Uploaded by hand.** An operator may add a report they obtained elsewhere (the procedure's PEC, the curator, Fallco): a PDF (checked by content) with the report's date, not in the future. It joins the same list, newest report first; uploaded ones can be removed (after a confirmation, recorded in the history).
+
+**File names.** Every report, opened or saved, is named `relazione_<procedure name>_<report date>.pdf` — accents dropped, characters a file system refuses removed, spaces as underscores, date `AAAA-MM-GG` so files sort by date. For InfoCamere reports the date is the act's own, else its filing date.
+
 **Who.** Every account with the `procedure` view; the history records each lookup, request and arrival.
 
 **Privacy.** The PDF is served only through the API to a signed-in account with the view — no public or signed link. Logs carry AIWS paths and statuses, never the tax code, the credentials or the act's values; an unrecognised answer is logged as its value-free outline.

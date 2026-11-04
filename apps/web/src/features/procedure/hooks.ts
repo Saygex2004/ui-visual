@@ -113,3 +113,20 @@ export function useRichiediRelazione(id: string) {
     onSuccess: (res) => dopoRelazione(queryClient, id, res),
   });
 }
+
+export function useCaricaRelazione(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ file, data }: { file: File; data: string }) =>
+      procedureApi.caricaRelazione(id, file, data),
+    onSuccess: (res) => dopoRelazione(queryClient, id, res),
+  });
+}
+
+export function useRimuoviRelazione(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (caricata: string) => procedureApi.rimuoviRelazione(id, caricata),
+    onSuccess: (res) => dopoRelazione(queryClient, id, res),
+  });
+}

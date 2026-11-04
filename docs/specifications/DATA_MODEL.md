@@ -422,11 +422,12 @@ For a procedure of the view (§19), the newest act with the configured code (`PV
 |---|---|---|
 | `ricerca` | map, nullable | The last lookup: `at`, `by` (user id), `identificativo` (`codice_fiscale` \| `partita_iva`), `esito` (`trovato` \| `nessun_atto`), `atto` (the newest act, or null), `totale` (acts with the code), `id_richiesta` (AIWS lookup id, for the 150-second discount) |
 | `documenti` | map: InfoCamere document key → map | Every act whose PDF was asked for: `kdoc`, `atto` (copy of the act), `stato` (`in_preparazione` \| `pronto` \| `errore`), `lotto` (AIWS batch name), `richiesto_at` / `richiesto_by`, `controllato_at`, `pronto_at`, `storage_path`, `bytes`, `errore` |
+| `caricate` | map: generated id → map | Reports an operator uploaded by hand (added 2026-11): `id`, `data_relazione` (the report's date, as stated), `nome_file` (the uploaded name, for reference), `caricata_at` / `caricata_by`, `storage_path` (`procedure-relazioni/{procedure id}/caricate/{id}.pdf`), `bytes` |
 | `in_corso` | map, nullable | `{ at, by }` — a reservation held during one paid call (2 minutes at most), so a double click cannot pay twice |
 
 An **act** (`atto`) is `{ kdoc, codice, descrizione, data_deposito, data_atto, protocollo }`: `kdoc` is AIWS's `KDocFisico` (what a document request takes); `data_deposito` is when the act was filed — the date the operator sees before deciding to buy the PDF; dates are `YYYY-MM-DD`.
 
-**The PDF** lives in the private Storage bucket at `procedure-relazioni/{procedure id}/{kdoc}.pdf` (Storage rules deny every direct access). Unlike chat attachments (§14) it never gets a signed URL: the API reads it and serves it to a signed-in account holding the `procedure` view, and nothing else.
+**The PDFs** live in the private Storage bucket — `procedure-relazioni/{procedure id}/{kdoc}.pdf` from InfoCamere, `…/caricate/{id}.pdf` uploaded by hand — (Storage rules deny every direct access). Unlike chat attachments (§14) it never gets a signed URL: the API reads it and serves it to a signed-in account holding the `procedure` view, and nothing else.
 
 Every account holding the `procedure` view reads the collection and may trigger the paid calls; the history (§12) records who did.
 

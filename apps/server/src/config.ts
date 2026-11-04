@@ -82,6 +82,9 @@ const ConfigSchema = z.object({
   /** The act code looked up: A15, "Altro documento", where the report is filed. */
   PVPDASH_AIWS_COD_ATTO: z.string().trim().min(1).max(6).default('A15'),
   PVPDASH_AIWS_TIMEOUT_SECONDS: z.coerce.number().int().positive().default(60),
+  /** Largest curator's report an operator may upload (Cloud Run takes 32 MB
+   *  per request, so keep below that). */
+  PVPDASH_RELAZIONE_MAX_MB: z.coerce.number().int().positive().max(30).default(25),
 
   PVPDASH_LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])

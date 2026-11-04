@@ -24,6 +24,9 @@ export const ACTIVITY_EVENT_TYPES = [
   'relazione_cercata',
   'relazione_richiesta',
   'relazione_scaricata',
+  // A report uploaded by hand, and one removed (DATA_MODEL.md §20).
+  'relazione_caricata',
+  'relazione_rimossa',
 ] as const;
 
 export type ActivityEventType = (typeof ACTIVITY_EVENT_TYPES)[number];

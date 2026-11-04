@@ -64,7 +64,35 @@ export function richiediRelazione(id: string, kdoc: string): Promise<RelazioneCu
   return api.post<RelazioneCuratoreResponse>(`${relazione(id)}/documento`, { kdoc });
 }
 
-/** Opened in a new tab; served only to a signed-in account with the view. */
-export function urlPdfRelazione(id: string, kdoc: string): string {
-  return apiUrl(`${relazione(id)}/pdf?kdoc=${encodeURIComponent(kdoc)}`);
+/** A stored report: one fetched from InfoCamere, or one uploaded by hand. */
+export type RifRelazione = { kdoc: string } | { caricata: string };
+
+/** Opened in a new tab (or saved, with `scarica`); served only to a signed-in
+ *  account with the view, named relazione_<procedura>_<data>.pdf. */
+export function urlPdfRelazione(id: string, rif: RifRelazione, scarica = false): string {
+  const q =
+    'kdoc' in rif
+      ? `kdoc=${encodeURIComponent(rif.kdoc)}`
+      : `caricata=${encodeURIComponent(rif.caricata)}`;
+  return apiUrl(`${relazione(id)}/pdf?${q}${scarica ? '&scarica=1' : ''}`);
+}
+
+/** Uploads a report by hand, with the date the operator states for it. */
+export function caricaRelazione(
+  id: string,
+  file: File,
+  data: string,
+): Promise<RelazioneCuratoreResponse> {
+  const form = new FormData();
+  form.append('file', file);
+  return api.upload<RelazioneCuratoreResponse>(
+    `${relazione(id)}/caricate?data=${encodeURIComponent(data)}`,
+    form,
+  );
+}
+
+export function rimuoviRelazione(id: string, caricata: string): Promise<RelazioneCuratoreResponse> {
+  return api.delete<RelazioneCuratoreResponse>(
+    `${relazione(id)}/caricate/${encodeURIComponent(caricata)}`,
+  );
 }

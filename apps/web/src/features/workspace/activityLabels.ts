@@ -102,6 +102,16 @@ export function activityLabelFor(
         key: 'activity.event.relazione_richiesta',
         params: { data: giorno(d.data_deposito) },
       };
+    case 'relazione_caricata':
+      return {
+        key: 'activity.event.relazione_caricata',
+        params: { data: giorno(d.data_relazione) },
+      };
+    case 'relazione_rimossa':
+      return {
+        key: 'activity.event.relazione_rimossa',
+        params: { data: giorno(d.data_relazione) },
+      };
     case 'relazione_scaricata':
       return {
         key: 'activity.event.relazione_scaricata',

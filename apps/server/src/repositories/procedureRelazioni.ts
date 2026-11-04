@@ -1,10 +1,11 @@
 // Repository — `procedure_relazioni` (Part B, DATA_MODEL.md §20). The curator's
-// report fetched from InfoCamere, one document per procedure, keyed by the
-// procedure id. Absent = nobody has looked it up.
-import type { Firestore } from 'firebase-admin/firestore';
+// report fetched from InfoCamere or uploaded by hand, one document per
+// procedure, keyed by the procedure id. Absent = nobody has looked it up.
+import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import {
   RelazioneCuratoreSchema,
   type DocumentoRelazione,
+  type RelazioneCaricata,
   type RelazioneCuratore,
   type RicercaRelazione,
 } from '@pvp/shared';
@@ -17,7 +18,7 @@ const COLLECTION = 'procedure_relazioni';
 export const PRENOTAZIONE_MS = 2 * 60_000;
 
 function vuota(proceduraId: string): RelazioneCuratore {
-  return { procedura_id: proceduraId, ricerca: null, documenti: {}, in_corso: null };
+  return { procedura_id: proceduraId, ricerca: null, documenti: {}, caricate: {}, in_corso: null };
 }
 
 function parse(id: string, data: unknown): RelazioneCuratore {
@@ -86,5 +87,33 @@ export async function salvaDocumento(
   await ref.update({
     [`documenti.${documento.kdoc}`]: documento,
     ...(opts.rilascia ? { in_corso: null } : {}),
+  });
+}
+
+/** Adds one report uploaded by hand. */
+export async function aggiungiCaricata(
+  db: Firestore,
+  proceduraId: string,
+  caricata: Omit<RelazioneCaricata, 'caricata_at'> & { caricata_at: Date },
+): Promise<void> {
+  const ref = db.collection(COLLECTION).doc(proceduraId);
+  await ref.set({ caricate: { [caricata.id]: caricata } }, { merge: true });
+}
+
+/** Removes one report uploaded by hand; the entry as it was, or null when
+ *  there was none. */
+export async function rimuoviCaricata(
+  db: Firestore,
+  proceduraId: string,
+  id: string,
+): Promise<RelazioneCaricata | null> {
+  const ref = db.collection(COLLECTION).doc(proceduraId);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return null;
+    const caricata = parse(proceduraId, snap.data()).caricate[id];
+    if (!caricata) return null;
+    tx.update(ref, { [`caricate.${id}`]: FieldValue.delete() });
+    return caricata;
   });
 }

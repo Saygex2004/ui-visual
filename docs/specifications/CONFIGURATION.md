@@ -31,6 +31,7 @@
 | `PVPDASH_AIWS_BASE_URL` (`https://aiws.infocamere.it/aiws/rest/`) | url | AIWS base. The e2e tests point it at `e2e/fake-aiws.ts`. |
 | `PVPDASH_AIWS_COD_ATTO` (`A15`) | string | The act code looked up ("Altro documento"). |
 | `PVPDASH_AIWS_TIMEOUT_SECONDS` (`60`) | int | Per-call timeout. |
+| `PVPDASH_RELAZIONE_MAX_MB` (`25`, at most 30) | int | Largest curator's report an operator may upload (Cloud Run accepts 32 MB per request). |
 
 ## 3. Emulator / test environment
 

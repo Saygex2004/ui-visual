@@ -42,7 +42,10 @@
       "limite": "Troppe richieste a InfoCamere: riprova tra poco.",
       "timeout": "InfoCamere non ha risposto in tempo: riprova.",
       "indisponibile": "InfoCamere non è raggiungibile in questo momento: riprova più tardi.",
-      "formato": "La risposta di InfoCamere non è stata riconosciuta. È stata registrata per la correzione."
+      "formato": "La risposta di InfoCamere non è stata riconosciuta. È stata registrata per la correzione.",
+      "soloPdf": "Si possono caricare solo file PDF.",
+      "troppoGrande": "Il file è troppo grande (massimo 25 MB).",
+      "dataNonValida": "Indica la data della relazione (non nel futuro)."
     },
     "chiusuraFutura": "La data di chiusura non può essere nel futuro."
   }

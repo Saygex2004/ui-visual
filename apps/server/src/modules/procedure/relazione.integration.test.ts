@@ -12,6 +12,7 @@ import { reseed, testDb } from '../../testSupport/emulator.js';
 import { loginAs } from '../../testSupport/auth.js';
 import { usersRepo } from '../../repositories/index.js';
 import { AiwsError, type AiwsClient, type RisultatoLotto } from '../../integrations/aiws/client.js';
+import { nomeFileRelazione } from './relazione.js';
 
 const TEST_ENV = {
   PVPDASH_FIRESTORE_PROJECT_ID: 'demo-pvp-dashboard',
@@ -199,6 +200,97 @@ describe('procedure — relazione del curatore (HTTP, over the emulators)', () =
     expect(aiws.ricerche).toBe(1);
     expect((await post(`/procedure/${BARI}/relazione/ricerca`)).statusCode).toBe(200);
     expect(aiws.ricerche).toBe(1);
+  });
+
+  /** A multipart body with one file, as a browser's FormData sends it. */
+  function multipart(nome: string, contenuto: Buffer, tipo = 'application/pdf') {
+    const confine = '----relazione' + Date.now();
+    const payload = Buffer.concat([
+      Buffer.from(
+        `--${confine}\r\nContent-Disposition: form-data; name="file"; filename="${nome}"\r\n` +
+          `Content-Type: ${tipo}\r\n\r\n`,
+      ),
+      contenuto,
+      Buffer.from(`\r\n--${confine}--\r\n`),
+    ]);
+    return {
+      payload,
+      headers: { cookie, 'content-type': `multipart/form-data; boundary=${confine}` },
+    };
+  }
+  const carica = (data: string, nome: string, contenuto: Buffer, tipo?: string) =>
+    app.inject({
+      method: 'POST',
+      url: `/api/procedure/${BARI}/relazione/caricate?data=${data}`,
+      ...multipart(nome, contenuto, tipo),
+    });
+
+  it('an operator uploads a report by hand: PDFs only, dated, named on download', async () => {
+    // Works with InfoCamere switched off too.
+    cache?.stopPolling();
+    await app.close();
+    await avvia(null);
+
+    const nonPdf = await carica('2026-05-12', 'relazione.pdf', Buffer.from('<html>no</html>'));
+    expect(nonPdf.statusCode).toBe(415);
+    expect(nonPdf.json().error.key).toBe('errors.procedure.relazione.soloPdf');
+    const futura = await carica('2999-01-01', 'relazione.pdf', Buffer.from(PDF));
+    expect(futura.statusCode).toBe(400);
+    expect(futura.json().error.key).toBe('errors.procedure.relazione.dataNonValida');
+
+    const ok = await carica('2026-05-12', 'Relazione ex art 33.pdf', Buffer.from(PDF));
+    expect(ok.statusCode).toBe(201);
+    const [caricata] = ok.json().relazione.caricate;
+    expect(caricata).toMatchObject({
+      data_relazione: '2026-05-12',
+      nome_file: 'Relazione ex art 33.pdf',
+      caricata_by_nome: 'admin',
+      bytes: PDF.length,
+    });
+    expect(caricata).not.toHaveProperty('storage_path');
+
+    // Opened in the viewer or saved: always relazione_<procedura>_<data>.pdf.
+    const nome = (await get(`/procedure/${BARI}`)).json().dettaglio.procedura.nome as string;
+    const atteso = nomeFileRelazione(nome, '2026-05-12');
+    const aperta = await get(`/procedure/${BARI}/relazione/pdf?caricata=${caricata.id}`);
+    expect(aperta.statusCode).toBe(200);
+    expect(aperta.rawPayload.equals(Buffer.from(PDF))).toBe(true);
+    expect(aperta.headers['content-disposition']).toContain(`inline; filename="${atteso}"`);
+    const salvata = await get(`/procedure/${BARI}/relazione/pdf?caricata=${caricata.id}&scarica=1`);
+    expect(salvata.headers['content-disposition']).toContain(`attachment; filename="${atteso}"`);
+    expect(
+      (await get(`/procedure/${BARI}/relazione/pdf?caricata=${caricata.id}`, null)).statusCode,
+    ).toBe(401);
+
+    // Removed: gone from the list and from the store; both steps in the history.
+    const tolta = await app.inject({
+      method: 'DELETE',
+      url: `/api/procedure/${BARI}/relazione/caricate/${caricata.id}`,
+      headers: { cookie },
+    });
+    expect(tolta.statusCode).toBe(200);
+    expect(tolta.json().relazione.caricate).toEqual([]);
+    expect((await get(`/procedure/${BARI}/relazione/pdf?caricata=${caricata.id}`)).statusCode).toBe(
+      404,
+    );
+    const storia = (await get(`/procedure/${BARI}/activity`))
+      .json()
+      .events.map((e: { type: string }) => e.type);
+    expect(storia).toEqual(expect.arrayContaining(['relazione_caricata', 'relazione_rimossa']));
+  });
+
+  it('a report from InfoCamere downloads with the same kind of name', async () => {
+    await post(`/procedure/${BARI}/relazione/ricerca`);
+    await post(`/procedure/${BARI}/relazione/documento`, { kdoc: '222' });
+    aiws.lotti.push({ stato: 'pronto', pdf: PDF });
+    await invecchiaControllo();
+    await get(`/procedure/${BARI}/relazione`);
+    const nome = (await get(`/procedure/${BARI}`)).json().dettaglio.procedura.nome as string;
+    const pdf = await get(`/procedure/${BARI}/relazione/pdf?kdoc=222&scarica=1`);
+    // The act's own date (28/04), not its filing date (12/05).
+    expect(pdf.headers['content-disposition']).toContain(
+      `attachment; filename="${nomeFileRelazione(nome, '2026-04-28')}"`,
+    );
   });
 
   it('no Telemaco credit: a clear error, and the reservation is released', async () => {

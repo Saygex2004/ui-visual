@@ -155,6 +155,7 @@ export async function buildApp(
           bucket,
           aiws: aiws ?? null,
           codAtto: config.PVPDASH_AIWS_COD_ATTO,
+          maxBytes: config.PVPDASH_RELAZIONE_MAX_MB * 1024 * 1024,
         });
         registerPraticheModule(instance, {
           db,

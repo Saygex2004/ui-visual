@@ -191,7 +191,7 @@
     "apriEsistente": "Apri quella esistente"
   },
   "relazioneCuratore": {
-    "title": "Relazione del curatore (Registro Imprese)",
+    "title": "Relazione del curatore",
     "cerca": "Recupera la relazione",
     "cercaDiNuovo": "Verifica di nuovo",
     "ultimoAtto": "Ultimo atto {{codice}} – {{descrizione}} – depositato il {{data}}",
@@ -201,12 +201,10 @@
     "altriAtti_other": "Ce ne sono anche {{count}} più vecchi.",
     "verificato": "Verificato il {{data}} da {{nome}}",
     "scarica": "Scarica il PDF (a pagamento)",
-    "apri": "Apri la relazione del {{data}}",
     "inPreparazione": "In preparazione presso InfoCamere (richiesta il {{data}} da {{nome}}). Può volerci da qualche minuto al giorno dopo: la scheda si aggiorna da sola.",
     "erroreDocumento": "InfoCamere non ha consegnato il PDF. Puoi richiederlo di nuovo.",
     "senzaIdentificativo": "Per cercare la relazione serve il codice fiscale o la partita IVA del debitore.",
     "inCorso": "Richiesta a InfoCamere in corso…",
-    "precedenti": "Relazioni scaricate in precedenza",
     "erroreGenerico": "Non è stato possibile contattare InfoCamere.",
     "annulla": "Annulla",
     "confermaRicerca": {
@@ -218,6 +216,30 @@
       "title": "Scaricare la relazione?",
       "description": "Il PDF dell'atto depositato il {{data}} è a pagamento sul conto Telemaco. Una volta scaricato resta nella scheda e si riapre senza costi.",
       "confirm": "Scarica (a pagamento)"
+    },
+    "infocamere": "Dal Registro Imprese (InfoCamere, a pagamento)",
+    "elenco": {
+      "vuoto": "Nessuna relazione in archivio per questa procedura.",
+      "del": "Relazione del {{data}}",
+      "daInfocamere": "da InfoCamere · depositata il {{deposito}}",
+      "caricata": "caricata da {{nome}} il {{quando}}",
+      "apri": "Apri",
+      "scarica": "Scarica",
+      "scaricaLabel": "Scarica la relazione del {{data}}",
+      "rimuoviLabel": "Elimina la relazione del {{data}}"
+    },
+    "carica": {
+      "titolo": "Carica una relazione",
+      "file": "File PDF",
+      "data": "Data della relazione",
+      "invia": "Carica",
+      "inCorso": "Caricamento…",
+      "errore": "Il caricamento non è riuscito."
+    },
+    "confermaRimuovi": {
+      "title": "Eliminare la relazione?",
+      "description": "La relazione del {{data}} caricata a mano verrà eliminata per tutti. Resta traccia nello storico della procedura.",
+      "confirm": "Elimina"
     }
   },
   "statoRegistro": {
