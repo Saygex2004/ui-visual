@@ -12,7 +12,10 @@
   position: fixed;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
+  /* The `translate` property, not `transform`: the pop-in animation animates
+     `transform`, which would replace the centring while it runs and show the
+     dialog off-centre for its first frames. `translate` composes with it. */
+  translate: -50% -50%;
   z-index: calc(var(--z-modal) + 1);
   width: min(26rem, calc(100vw - var(--space-8)));
   padding: var(--space-6);

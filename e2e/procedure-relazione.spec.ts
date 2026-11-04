@@ -19,9 +19,25 @@ for (const theme of ['light', 'dark'] as const) {
     const blocco = page.locator('.procedure-relazione');
     await expect(blocco).toBeVisible();
 
-    // 1. The lookup is paid: it asks first.
+    // 1. The lookup is paid: it asks first — in a dialog that is centred from
+    // its very first frame (the pop-in must not move it there).
+    await page.addStyleTag({ content: '.ui-confirm { animation-duration: 10s !important; }' });
     await blocco.getByRole('button', { name: 'Recupera la relazione' }).click();
     const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog'));
+    await expect(dialog).toBeVisible();
+    const scarto = await page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>('.ui-confirm')!;
+      for (const a of el.getAnimations()) {
+        a.pause();
+        a.currentTime = 0;
+      }
+      const r = el.getBoundingClientRect();
+      const dx = r.left + r.width / 2 - window.innerWidth / 2;
+      const dy = r.top + r.height / 2 - window.innerHeight / 2;
+      for (const a of el.getAnimations()) a.finish();
+      return Math.round(Math.max(Math.abs(dx), Math.abs(dy)));
+    });
+    expect(scarto).toBeLessThanOrEqual(10); // the pop-in's own 6px lift, nothing more
     await expect(dialog).toContainText('a pagamento');
     await dialog.getByRole('button', { name: 'Cerca (a pagamento)' }).click();
 
