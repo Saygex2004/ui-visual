@@ -181,7 +181,10 @@
     "numero": "numero",
     "anno": "anno",
     "nome": "nome",
-    "codice_fiscale": "codice fiscale"
+    "codice_fiscale": "codice fiscale",
+    "stato_registro": "stato al registro",
+    "stato_registro_data_chiusura": "data di chiusura al registro",
+    "stato_registro_verificato_at": "verifica dello stato al registro"
   },
   "errors": {
     "duplicata": "Questa procedura è già in elenco.",
@@ -215,6 +218,35 @@
       "title": "Scaricare la relazione?",
       "description": "Il PDF dell'atto depositato il {{data}} è a pagamento sul conto Telemaco. Una volta scaricato resta nella scheda e si riapre senza costi.",
       "confirm": "Scarica (a pagamento)"
+    }
+  },
+  "statoRegistro": {
+    "title": "Stato al registro del tribunale",
+    "maiVerificato": "Mai verificato sul registro pubblico.",
+    "chiusaIl": "Chiusa il {{data}}",
+    "verificato": "Verificato il {{data}} da {{nome}}",
+    "valore": {
+      "aperta": "Aperta",
+      "chiusa": "Chiusa",
+      "non_trovata": "Non trovata nel registro pubblico"
+    },
+    "letto": "Stato letto sul registro",
+    "scegli": "Scegli…",
+    "dataChiusura": "Data di chiusura (se indicata)",
+    "salva": "Salva la verifica",
+    "copia": "Copia {{cosa}}",
+    "copiaBreve": "Copia",
+    "copiato": "Copiato",
+    "guida": {
+      "titolo": "Come verificarlo (gratis, sul sito del Ministero)",
+      "apri": "Apri la consultazione pubblica dei registri",
+      "ufficio": "Scegli la regione del tribunale, l'ufficio «{{ufficio}}» e il registro «Procedure Concorsuali».",
+      "ufficioIgnoto": "Tribunale della procedura",
+      "ruolo": "Apri «Ruolo generale» e inserisci",
+      "numero": "numero",
+      "anno": "anno",
+      "senzaNumero": "Numero o anno della procedura mancanti: cercala per «Sentenza» o «Debitore».",
+      "captcha": "Scrivi il codice di controllo, premi Cerca e riporta qui sotto lo stato che vedi."
     }
   }
 }

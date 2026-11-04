@@ -26,6 +26,15 @@ export type ValutazioneProcedura = (typeof VALUTAZIONI_PROCEDURA)[number];
 export const STATI_RELAZIONE = ['si_aggiornata', 'si_non_aggiornata', 'no'] as const;
 export type StatoRelazione = (typeof STATI_RELAZIONE)[number];
 
+/** The procedure's status as an operator read it on the Ministry's public
+ *  registry consultation (DOMAIN_RULES.md §13): the page needs a CAPTCHA, so
+ *  it is read by hand and recorded here, never fetched by the application. */
+export const STATI_REGISTRO = ['aperta', 'chiusa', 'non_trovata'] as const;
+export type StatoRegistro = (typeof STATI_REGISTRO)[number];
+
+/** The Ministry's public registry consultation (Portale dei Servizi Telematici). */
+export const PST_CONSULTAZIONE_PUBBLICA_URL = 'https://servizipst.giustizia.it/PST/it/pst_2_6_1.wp';
+
 export const RISPOSTE_CREDITI_INTERESSANTI = ['si', 'no', 'probabile_futuro'] as const;
 export type RispostaCreditiInteressanti = (typeof RISPOSTE_CREDITI_INTERESSANTI)[number];
 

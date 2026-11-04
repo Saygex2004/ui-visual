@@ -171,6 +171,8 @@ Active lots are ordered by sale date, soonest first; archived ones latest first.
 
 **Duplicates.** A hand entry whose key equals a listed procedure's (Fallco or another hand entry) is refused, pointing at the existing one.
 
+**Status on the court registry (read by hand).** The procedure's status (aperta / chiusa / non trovata, with the closing date when shown) comes from the Ministry's *Consultazione pubblica dei registri* (`servizipst.giustizia.it/PST/it/pst_2_6_1.wp`, registro «Procedure Concorsuali», search by «Ruolo generale»). That page requires a CAPTCHA for every search, and the Ministry's web services need a ReGIndE certificate or an accredited Punto di Accesso — so the application never queries it. The scheda guides the operator there (court as the PST names it, «Tribunale Ordinario - <città>»; number and year to copy) and records what they read; the server stamps who checked and when, and every save — a confirmation of the same status too — goes in the history.
+
 ## 14. Repeated auctions (`DATA_MODEL.md` §3.1 `aste_precedenti`)
 
 A lot that goes unsold is put up again, usually cheaper; the portal publishes each attempt as an unrelated sale. The scraper ties them together and stores, on each listing, its earlier auctions oldest first. The dashboard reads that list as follows:

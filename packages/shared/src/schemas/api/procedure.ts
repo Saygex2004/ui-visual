@@ -7,7 +7,7 @@ import {
   ProceduraOperatoreInputSchema,
   ProceduraOperatorePatchSchema,
   ProceduraOperatoreSchema,
-  SchedaProceduraPatchSchema,
+  SchedaProceduraRequestPatchSchema,
   SchedaProceduraSchema,
   StatoRelazioneSchema,
   TipoProceduraSchema,
@@ -84,7 +84,7 @@ export const ProceduraDetailSchema = z.object({
 
 export const CreateProceduraOperatoreRequestSchema = ProceduraOperatoreInputSchema;
 export const UpdateProceduraOperatoreRequestSchema = ProceduraOperatorePatchSchema;
-export const PatchSchedaProceduraRequestSchema = SchedaProceduraPatchSchema;
+export const PatchSchedaProceduraRequestSchema = SchedaProceduraRequestPatchSchema;
 
 export const ProceduraDetailResponseSchema = z.object({ dettaglio: ProceduraDetailSchema });
 

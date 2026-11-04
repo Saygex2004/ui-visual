@@ -10,8 +10,9 @@
 //     never writes (DATA_MODEL.md §1), so what operators say about them has to
 //     live beside it, keyed by the same procedure id.
 import { z } from 'zod';
-import { instant } from '../common.js';
+import { calendarDate, instant } from '../common.js';
 import {
+  STATI_REGISTRO,
   STATI_RELAZIONE,
   TIPI_PROCEDURA,
   VALUTAZIONI_PROCEDURA,
@@ -97,9 +98,21 @@ const CampiScheda = z.object({
   /** Account ids of the operators who evaluated it — ids, not names, so a
    *  renamed account stays attached. Meaningful only with `attivita_svolta`. */
   valutato_da: z.array(z.string().trim().min(1)).max(20),
+  /** Status read by hand on the public registry consultation (§13); the
+   *  closing date only goes with `chiusa`. */
+  stato_registro: z.enum(STATI_REGISTRO).nullable(),
+  stato_registro_data_chiusura: calendarDate.nullable(),
+  /** Set by the server whenever the two fields above change — never sent. */
+  stato_registro_verificato_at: instant.nullable(),
+  stato_registro_verificato_by: z.string().nullable(),
 });
 
 export const SchedaProceduraPatchSchema = CampiScheda.partial();
+/** What a client may send: the verification stamp is the server's to set. */
+export const SchedaProceduraRequestPatchSchema = SchedaProceduraPatchSchema.omit({
+  stato_registro_verificato_at: true,
+  stato_registro_verificato_by: true,
+});
 
 export const SchedaProceduraSchema = CampiScheda.extend({
   procedura_id: z.string(),
@@ -128,6 +141,10 @@ export function schedaVuota(proceduraId: string): SchedaProcedura {
     attivo_max_cent: null,
     attivita_svolta: null,
     valutato_da: [],
+    stato_registro: null,
+    stato_registro_data_chiusura: null,
+    stato_registro_verificato_at: null,
+    stato_registro_verificato_by: null,
     updated_at: null,
     updated_by: null,
   };

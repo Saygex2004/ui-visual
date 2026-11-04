@@ -64,6 +64,10 @@ const CAMPI_SCHEDA = [
   'attivo_max_cent',
   'attivita_svolta',
   'valutato_da',
+  'stato_registro',
+  'stato_registro_data_chiusura',
+  // A re-check that confirms the same status still goes in the history.
+  'stato_registro_verificato_at',
 ] as const satisfies readonly (keyof SchedaProcedura)[];
 
 const CAMPI_OPERATORE = ['tipo', 'tribunale', 'numero', 'anno', 'nome', 'codice_fiscale'] as const;
@@ -266,6 +270,26 @@ export function registerProcedureModule(app: FastifyInstance, deps: ProcedureMod
           patch.attivo_max_cent !== undefined ? patch.attivo_max_cent : attuale.attivo_max_cent;
         if (min !== null && max !== null && min > max) {
           throw new ApiError(400, 'errors.procedure.attivoMinMax');
+        }
+        // Status on the public registry, read by hand (DOMAIN_RULES.md §13):
+        // every save of it is a new check, stamped here; the closing date goes
+        // only with "chiusa" and cannot be in the future.
+        if (
+          patch.stato_registro !== undefined ||
+          patch.stato_registro_data_chiusura !== undefined
+        ) {
+          const stato =
+            patch.stato_registro !== undefined ? patch.stato_registro : attuale.stato_registro;
+          if (stato !== 'chiusa') patch.stato_registro_data_chiusura = null;
+          const chiusura =
+            patch.stato_registro_data_chiusura !== undefined
+              ? patch.stato_registro_data_chiusura
+              : attuale.stato_registro_data_chiusura;
+          if (chiusura !== null && chiusura > new Date().toISOString().slice(0, 10)) {
+            throw new ApiError(400, 'errors.procedure.chiusuraFutura');
+          }
+          patch.stato_registro_verificato_at = stato === null ? null : new Date().toISOString();
+          patch.stato_registro_verificato_by = stato === null ? null : req.user!.id;
         }
         return patch;
       },

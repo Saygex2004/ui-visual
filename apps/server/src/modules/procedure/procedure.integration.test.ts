@@ -233,6 +233,52 @@ describe('procedure (HTTP, over the emulator)', () => {
     expect((await send('PATCH', `/procedure/fc-inesistente/scheda`, {})).statusCode).toBe(404);
   });
 
+  it('records the status read on the public registry, stamped by the server', async () => {
+    // A client cannot forge the stamp: unknown/foreign fields are dropped.
+    const chiusa = await send('PATCH', `/procedure/${BARI}/scheda`, {
+      stato_registro: 'chiusa',
+      stato_registro_data_chiusura: '2026-03-12',
+      stato_registro_verificato_by: 'qualcun-altro',
+    });
+    expect(chiusa.statusCode).toBe(200);
+    const s1 = chiusa.json().dettaglio.scheda;
+    expect(s1).toMatchObject({
+      stato_registro: 'chiusa',
+      stato_registro_data_chiusura: '2026-03-12',
+      stato_registro_verificato_by: adminId,
+    });
+    expect(Date.now() - Date.parse(s1.stato_registro_verificato_at)).toBeLessThan(60_000);
+
+    // The closing date goes only with "chiusa".
+    const aperta = await send('PATCH', `/procedure/${BARI}/scheda`, { stato_registro: 'aperta' });
+    expect(aperta.json().dettaglio.scheda).toMatchObject({
+      stato_registro: 'aperta',
+      stato_registro_data_chiusura: null,
+    });
+
+    // Not in the future.
+    const futura = await send('PATCH', `/procedure/${BARI}/scheda`, {
+      stato_registro: 'chiusa',
+      stato_registro_data_chiusura: '2999-01-01',
+    });
+    expect(futura.statusCode).toBe(400);
+    expect(futura.json().error.key).toBe('errors.procedure.chiusuraFutura');
+
+    // Clearing it clears the stamp too; every check is in the history.
+    const vuota = await send('PATCH', `/procedure/${BARI}/scheda`, { stato_registro: null });
+    expect(vuota.json().dettaglio.scheda).toMatchObject({
+      stato_registro: null,
+      stato_registro_verificato_at: null,
+      stato_registro_verificato_by: null,
+    });
+    const campi = (await get(`/procedure/${BARI}/activity`))
+      .json()
+      .events.flatMap((e: { type: string; details: { campi?: string[] } }) =>
+        e.type === 'procedura_scheda_aggiornata' ? (e.details.campi ?? []) : [],
+      );
+    expect(campi).toContain('stato_registro');
+  });
+
   it('keeps a procedure chat behind the same gate, named after the procedure', async () => {
     const aperta = await get(`/chats/proc-${BARI}`);
     expect(aperta.statusCode).toBe(200);

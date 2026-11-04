@@ -341,3 +341,119 @@ a.procedure-lotto-link:focus-visible {
   gap: var(--space-2);
   text-decoration: none;
 }
+
+/* Stato al registro del tribunale (DOMAIN_RULES.md §13), read by hand. */
+.procedure-registro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.procedure-registro .procedure-section-title {
+  margin-bottom: var(--space-1);
+}
+
+.procedure-registro-stato {
+  margin: 0;
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.procedure-registro-meta {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.procedure-registro-guida {
+  width: 100%;
+  font-size: var(--text-sm);
+  color: var(--color-text-body);
+}
+
+.procedure-registro-guida summary {
+  cursor: pointer;
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.procedure-registro-guida ol {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.procedure-registro-guida a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.procedure-registro-guida a:hover {
+  color: var(--color-accent-strong);
+}
+
+.procedure-registro-guida a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* A label and its value wrap as one. */
+.procedure-registro-coppia {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.procedure-registro-valori {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.procedure-registro-valore {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.procedure-registro-valore code {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-paper);
+  font-variant-numeric: tabular-nums;
+}
+
+.procedure-registro-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.procedure-registro-form > * {
+  flex: 0 1 14rem;
+  min-width: 0;
+}
+
+.procedure-registro-form .ui-button {
+  flex: 0 0 auto;
+}
+
+.procedure-registro-form .ui-text-input {
+  width: 100%;
+  box-sizing: border-box;
+}

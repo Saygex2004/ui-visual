@@ -43,6 +43,7 @@
       "timeout": "InfoCamere non ha risposto in tempo: riprova.",
       "indisponibile": "InfoCamere non è raggiungibile in questo momento: riprova più tardi.",
       "formato": "La risposta di InfoCamere non è stata riconosciuta. È stata registrata per la correzione."
-    }
+    },
+    "chiusuraFutura": "La data di chiusura non può essere nel futuro."
   }
 }

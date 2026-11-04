@@ -32,6 +32,7 @@ import { AstaIndicator } from '../dashboard/DataTable/AstaIndicator.js';
 import { ValutazioneControl } from './Valutazione.js';
 import { Questionario } from './Questionario.js';
 import { RelazioneCuratore } from './RelazioneCuratore.js';
+import { StatoRegistro } from './StatoRegistro.js';
 
 function Lotti({ titolo, lotti }: { titolo: string; lotti: readonly LottoProcedura[] }) {
   const { t } = useTranslation('procedure');
@@ -203,6 +204,8 @@ export function ProceduraDettagli({ dettaglio, onEdit, onDelete }: ProceduraDett
           </div>
         ) : null}
       </div>
+
+      <StatoRegistro dettaglio={dettaglio} />
 
       {fallco ? (
         <div className="procedura-panel" role="status">

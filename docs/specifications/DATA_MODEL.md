@@ -403,6 +403,9 @@ Two entries (or an entry and a listed Fallco procedure) with the same court, num
 | `attivo_min_cent`, `attivo_max_cent` | integer, nullable | Attivo da realizzare, cents; min ≤ max when both are set |
 | `attivita_svolta` | boolean, nullable | Was work done on it |
 | `valutato_da` | array of user ids | Who evaluated it, at most 20; always empty unless `attivita_svolta` is true (the server clears it) |
+| `stato_registro` | string, nullable | The procedure's status as an operator read it on the Ministry's public registry consultation: `aperta`, `chiusa`, `non_trovata` (`DOMAIN_RULES.md` §13) |
+| `stato_registro_data_chiusura` | date, nullable | Closing date read there; only with `chiusa`, never in the future |
+| `stato_registro_verificato_at` / `stato_registro_verificato_by` | timestamp / user id, nullable | Set by the server on every save of the two fields above (a client cannot send them); cleared with the status |
 | `updated_at` / `updated_by` | timestamp / user id | Last write |
 
 Every account holding the `procedure` view reads and writes both collections; there is no separate editor role. Both are read whole when the view's memo is rebuilt (after any write of the module, or when the listings snapshot rebuilds) — fine at the expected size of a few thousand documents; no index needed.
