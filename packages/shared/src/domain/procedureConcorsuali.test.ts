@@ -7,6 +7,7 @@ import {
   selectProceduraConcorsuale,
   hasProceduraConcorsuale,
   PROCEDURA_TRIBUNALE_OVERRIDES,
+  numeroKey,
   type ProceduraConcorsualeDoc,
 } from './procedureConcorsuali.js';
 
@@ -67,7 +68,45 @@ describe('tribunaleKey (DOMAIN_RULES §12)', () => {
     expect(PROCEDURA_TRIBUNALE_OVERRIDES).toEqual({
       'NAPOLI NORD IN AVERSA': 'NAPOLI NORD',
       'VICENZA EX BASSANO DEL GRAPPA': 'VICENZA EX BASSANO',
+      'ASCOLI PICENO': 'ASCOLI P',
+      'REGGIO CALABRIA': 'REGGIO C',
+      'REGGIO DI CALABRIA': 'REGGIO C',
+      'REGGIO EMILIA': 'REGGIO E',
+      'REGGIO NELL EMILIA': 'REGGIO E',
+      'NOCERA INFERIORE': 'NOCERA I',
+      'VIBO VALENTIA': 'VIBO V',
+      'SANTA MARIA CAPUA VETERE': 'SMCV',
+      'S MARIA CAPUA VETERE': 'SMCV',
     });
+  });
+
+  it.each([
+    ['Tribunale di ASCOLI PICENO', 'ASCOLI P'],
+    ["Tribunale di Reggio nell'Emilia", 'REGGIO E'],
+    ['Tribunale di SANTA MARIA CAPUA VETERE', 'SMCV'],
+    // Not aliased on purpose: the former Modica seat numbers its own procedures.
+    ['Tribunale di RAGUSA ex Tribunale di MODICA', 'RAGUSA EX MODICA'],
+  ])('maps the seats the source abbreviates: %s -> %s', (pvp, sorgente) => {
+    expect(tribunaleKey(pvp)).toBe(sorgente);
+    expect(tribunaleKey(sorgente)).toBe(sorgente);
+  });
+});
+
+describe('numeroKey', () => {
+  it.each([
+    ['08', '8'],
+    ['8', '8'],
+    [' 120 ', '120'],
+    ['0', '0'],
+    ['000', '0'],
+    ['29-1', '29-1'],
+    [null, ''],
+  ])('%s -> %s', (numero, atteso) => expect(numeroKey(numero)).toBe(atteso));
+
+  it('a zero-padded listing number still finds its procedure', () => {
+    expect(proceduraMatchKey('Tribunale di PALMI', '08', '2014', 'Fallimentare (nuovo Rito)')).toBe(
+      'PALMI 8 2014 F',
+    );
   });
 });
 

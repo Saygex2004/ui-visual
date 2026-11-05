@@ -6,6 +6,7 @@ import type { TipoProcedura } from '../constants/procedure.js';
 import {
   famigliaProceduraListing,
   proceduraDocKey,
+  numeroKey,
   tribunaleKey,
   type ProceduraConcorsualeDoc,
 } from './procedureConcorsuali.js';
@@ -101,7 +102,7 @@ export function chiaveLotto(lotto: {
   if (!lotto.tribunale || !lotto.numero || !lotto.anno) return null;
   const famiglia = famigliaLottoEstesa(lotto.tipo_procedura);
   if (famiglia === null) return null;
-  return [tribunaleKey(lotto.tribunale), lotto.numero, lotto.anno, famiglia].join(' ');
+  return [tribunaleKey(lotto.tribunale), numeroKey(lotto.numero), lotto.anno, famiglia].join(' ');
 }
 
 /** The procedure side for an operator entry: normalised the same way as a
@@ -112,9 +113,12 @@ export function chiaveProceduraOperatore(p: {
   anno: string;
   tipo: TipoProcedura;
 }): string {
-  return [tribunaleKey(p.tribunale), p.numero.trim(), p.anno.trim(), famigliaDiTipo(p.tipo)].join(
-    ' ',
-  );
+  return [
+    tribunaleKey(p.tribunale),
+    numeroKey(p.numero),
+    p.anno.trim(),
+    famigliaDiTipo(p.tipo),
+  ].join(' ');
 }
 
 // ---- building the view ----

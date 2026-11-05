@@ -141,10 +141,20 @@ A listing is joined to at most one `procedure_concorsuali` document, by the exac
 |---|---|
 | `NAPOLI NORD IN AVERSA` | `NAPOLI NORD` |
 | `VICENZA EX BASSANO DEL GRAPPA` | `VICENZA EX BASSANO` |
+| `ASCOLI PICENO` | `ASCOLI P` |
+| `REGGIO CALABRIA`, `REGGIO DI CALABRIA` | `REGGIO C` |
+| `REGGIO EMILIA`, `REGGIO NELL EMILIA` | `REGGIO E` |
+| `NOCERA INFERIORE` | `NOCERA I` |
+| `VIBO VALENTIA` | `VIBO V` |
+| `SANTA MARIA CAPUA VETERE`, `S MARIA CAPUA VETERE` | `SMCV` |
+
+The last six rows (added 2026-11-05) are seats the source abbreviates while PVP spells them out; together they joined 248 auctions to procedures the source does list. `RAGUSA EX MODICA` is deliberately **not** mapped to `RAGUSA`: the former Modica seat numbers its own procedures, so the merged key would join other companies.
+
+**Procedure number.** The listing's `numero` is compared without leading zeros when it is a plain number (`"08"` → `"8"`); the source never writes them. Composite numbers (`"29-1"`) are compared as they are.
 
 **Match key construction:**
 
-- Listing side: `tribunaleKey(listings.tribunale) + listings.numero + listings.anno + register`; `null` (never attempted) if any part is missing.
+- Listing side: `tribunaleKey(listings.tribunale) + numeroKey(listings.numero) + listings.anno + register`; `null` (never attempted) if any part is missing.
 - Procedure side: keyed by `procedure_concorsuali.tribunale.chiave + rg.numero_base + rg.anno + tipo_code` (already-normalized fields — no re-normalization needed on this side, `rg.numero_base` not `rg.numero`, per `DATA_MODEL.md` §17.1); a document whose `tipo_code` is neither `F` nor `LG` gets no key.
 
 **Two display states, both non-error** (`DATA_MODEL.md` §17.2):

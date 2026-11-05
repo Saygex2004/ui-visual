@@ -22,7 +22,28 @@ const KEY_SEP = ' ';
 export const PROCEDURA_TRIBUNALE_OVERRIDES: Readonly<Record<string, string>> = {
   'NAPOLI NORD IN AVERSA': 'NAPOLI NORD',
   'VICENZA EX BASSANO DEL GRAPPA': 'VICENZA EX BASSANO',
+  // Seats the source abbreviates and PVP spells out (2026-11-05). Kept in
+  // step with the scraper's DEFAULT_PORTALECREDITORI_TRIBUNALE_OVERRIDES.
+  // "RAGUSA EX MODICA" is NOT mapped: the former seat numbers its own
+  // procedures, so joining it to Ragusa would join other companies.
+  'ASCOLI PICENO': 'ASCOLI P',
+  'REGGIO CALABRIA': 'REGGIO C',
+  'REGGIO DI CALABRIA': 'REGGIO C',
+  'REGGIO EMILIA': 'REGGIO E',
+  'REGGIO NELL EMILIA': 'REGGIO E',
+  'NOCERA INFERIORE': 'NOCERA I',
+  'VIBO VALENTIA': 'VIBO V',
+  'SANTA MARIA CAPUA VETERE': 'SMCV',
+  'S MARIA CAPUA VETERE': 'SMCV',
 };
+
+/** A procedure number as the join compares it: trimmed, without the leading
+ *  zeros PVP sometimes writes ("08" -> "8") — the source never does.
+ *  Composite numbers ("29-1") stay as they are. */
+export function numeroKey(numero: string | null | undefined): string {
+  const n = (numero ?? '').trim();
+  return /^\d+$/.test(n) ? n.replace(/^0+(?=\d)/, '') : n;
+}
 
 const TRIBUNALE_PREFIX_RE = /\bTRIBUNALE\b\s*(\(?\s*ORDINARIO\s*\)?\s*)?\bDI\b/g;
 const NON_ALNUM_RE = /[^A-Z0-9]+/g;
@@ -94,7 +115,7 @@ export function proceduraMatchKey(
   if (!tribunale || !numero || !anno) return null;
   const famiglia = famigliaProceduraListing(tipoProcedura);
   if (famiglia === null) return null;
-  return [tribunaleKey(tribunale), numero, anno, famiglia].join(KEY_SEP);
+  return [tribunaleKey(tribunale), numeroKey(numero), anno, famiglia].join(KEY_SEP);
 }
 
 export interface ProceduraConcorsualeDoc {
