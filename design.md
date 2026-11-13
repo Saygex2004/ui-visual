@@ -220,7 +220,8 @@ reverses the Phase 10 no-uppercase correction — see Notes.)
   Two owner-requested exceptions, and only these: the verdict glyphs (rating
   and procedure verdicts, 2026-08), and the **view cards on "Scegli una
   vista"** (2026-10-28: 🏠 Cluster Immobiliari · 💰 Cluster Crediti ·
-  📩 Pratiche cartacee · 💼 Procedure concorsuali · 📑 Carta intestata),
+  📩 Pratiche cartacee · 💼 Procedure concorsuali · 📑 Carta intestata;
+  2026-11-13: 🔎 Ricerche Sister),
   rendered through `--font-emoji` so Apple devices show Apple's set.
 
 ## Landing voice — "Scegli una vista" (2026-10-28, owner: "stile Apple")
@@ -241,8 +242,10 @@ workbench. Same tokens and family; what differs:
   the card 3px, fades in `--shadow-card-hover` on a pseudo-element, lights a
   blurred halo of the emoji behind itself, and plays **one scene per view**,
   once: 🏠 hops and lands, 💰 is shaken, 📩 dips as mail drops in, 💼 swings
-  from its handle, 📑 turns over. Transform/opacity only; the global
-  reduced-motion guard turns all of it off.
+  from its handle, 📑 turns over, 🔎 looks around then zooms in on a find
+  (a ✨ pops on the lens and is gone — owner, 2026-11-13: "strafiga").
+  Transform/opacity only; the global reduced-motion guard turns all of it
+  off.
 - Announcements (`AnnunciStrip`) speak the same voice, as an iPhone
   notification: a card with `--shadow-card`, a 📣 emoji tile, the title, the
   date on the right. When there is news it drops in once and the megaphone

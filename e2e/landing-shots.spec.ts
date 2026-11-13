@@ -44,11 +44,19 @@ test('landing — each card animates on hover', async ({ page }) => {
     'Pratiche cartacee': 'landing-posta',
     'Procedure concorsuali': 'landing-valigetta',
     'Carta intestata': 'landing-carta',
+    'Ricerche Sister': 'landing-lente',
   } as const;
   for (const [nome, keyframes] of Object.entries(scene)) {
     const card = page.getByRole('link', { name: new RegExp(nome) });
     await card.hover();
     await expect(card.locator('.landing-option-emoji')).toHaveCSS('animation-name', keyframes);
+    if (keyframes === 'landing-lente') {
+      // The lens also finds something: a sparkle, which is its own animation.
+      const scintilla = await card
+        .locator('.landing-option-emoji')
+        .evaluate((el) => getComputedStyle(el, '::after').animationName);
+      expect(scintilla).toBe('landing-lente-scintilla');
+    }
     await page.waitForTimeout(250);
     await page.screenshot({
       path: `${SHOTS}/landing-hover-${keyframes}.png`,

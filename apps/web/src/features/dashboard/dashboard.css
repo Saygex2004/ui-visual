@@ -178,6 +178,31 @@ a.landing-option:focus-visible .landing-option-emoji-carta {
   animation: landing-carta 0.8s var(--ease-out) both;
 }
 
+/* 🔎 held by the handle: it looks around, then finds something. */
+a.landing-option:hover .landing-option-emoji-sister,
+a.landing-option:focus-visible .landing-option-emoji-sister {
+  transform-origin: 18% 88%;
+  animation: landing-lente 1.25s var(--ease-out) both;
+}
+
+/* What it finds: a sparkle on the lens, there only while the scene plays. */
+.landing-option-emoji-sister::after {
+  content: '✨';
+  position: absolute;
+  top: -4%;
+  right: -30%;
+  font-size: 0.5em;
+  line-height: 1;
+  opacity: 0;
+  transform: scale(0);
+  pointer-events: none;
+}
+
+a.landing-option:hover .landing-option-emoji-sister::after,
+a.landing-option:focus-visible .landing-option-emoji-sister::after {
+  animation: landing-lente-scintilla 1.25s var(--ease-out) both;
+}
+
 /* 🏠 a hop: crouches, jumps, lands with a squash, settles. */
 @keyframes landing-casa {
   0% {
@@ -273,6 +298,55 @@ a.landing-option:focus-visible .landing-option-emoji-carta {
   }
   100% {
     transform: perspective(24rem) rotateY(360deg) scale(1);
+  }
+}
+
+/* 🔎 an investigation: three looks around (right, down, left), back to the
+   centre, then the "found it" zoom and a settle. */
+@keyframes landing-lente {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0) scale(1);
+  }
+  13% {
+    transform: translate(8px, -5px) rotate(11deg) scale(1.04);
+  }
+  28% {
+    transform: translate(12px, 6px) rotate(-2deg) scale(1.04);
+  }
+  43% {
+    transform: translate(-6px, 8px) rotate(-15deg) scale(1.04);
+  }
+  57% {
+    transform: translate(-1px, -1px) rotate(-4deg) scale(1);
+  }
+  /* Grows from the handle, so it is nudged down to stay inside the card. */
+  71% {
+    transform: translate(1px, 7px) rotate(-9deg) scale(1.3);
+  }
+  86% {
+    transform: translate(0, 1px) rotate(3deg) scale(0.96);
+  }
+}
+
+/* ✨ pops as the zoom peaks, twists, and is gone. */
+@keyframes landing-lente-scintilla {
+  0%,
+  56% {
+    opacity: 0;
+    transform: scale(0) rotate(-40deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.3) rotate(6deg);
+  }
+  82% {
+    opacity: 1;
+    transform: scale(0.9) rotate(20deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(45deg);
   }
 }
 
