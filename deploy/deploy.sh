@@ -52,10 +52,10 @@ EMAIL_CC="${PVPDASH_EMAIL_CC:-alessia@duepuntozero.net}"
 # nessuno. Il Reply-To invece resta quello che scriviamo.
 EMAIL_REPLY_TO="${PVPDASH_EMAIL_REPLY_TO:-testoleposta@gmail.com}"
 # The SISTER search service (Cloud Run `pvp-sister`, our visura-api fork;
-# DEPLOYMENT.md §1). Empty = the "Ricerche Sister" searches are off. Once the
-# service exists its URL becomes the default here, for the same reason as the
-# values above: --set-env-vars replaces the whole set.
-SISTER_BASE_URL="${PVPDASH_SISTER_BASE_URL:-}"
+# DEPLOYMENT.md §1). Empty = the "Ricerche Sister" searches are off. Its URL
+# is the default here for the same reason as the values above:
+# --set-env-vars replaces the whole set.
+SISTER_BASE_URL="${PVPDASH_SISTER_BASE_URL:-https://pvp-sister-er3qdwl3ka-oc.a.run.app}"
 # The real default Storage bucket name — read it from the Firebase console
 # (e.g. pvp-aste.appspot.com or pvp-aste.firebasestorage.app). REQUIRED for
 # `server` so attachments resolve to the correct bucket rather than the
