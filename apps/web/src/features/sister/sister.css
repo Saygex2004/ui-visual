@@ -10,10 +10,10 @@
 
 /* ---- table ---- */
 
+/* Written like the name next to it (owner request, 2026-11-13). */
 .sister-cf {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--text-sm);
-  letter-spacing: 0.02em;
+  font: inherit;
+  font-weight: 600;
   color: var(--color-text);
   overflow-wrap: anywhere;
 }
@@ -343,9 +343,7 @@
 }
 
 .sister-cf-input {
-  font-family: var(--font-mono, ui-monospace, monospace);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .sister-field-hint,

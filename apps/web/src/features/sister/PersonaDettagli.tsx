@@ -31,7 +31,7 @@ function CopiaCodice({ valore }: { valore: string }) {
   const [copiato, setCopiato] = useState(false);
   return (
     <span className="sister-cf-copia">
-      <code className="sister-cf">{valore}</code>
+      <span className="sister-cf">{valore}</span>
       <Button
         severity="ghost"
         size="small"
