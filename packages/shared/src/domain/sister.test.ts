@@ -14,6 +14,9 @@ import {
   quotaDaTitolarita,
   soggettoPersona,
   statoPersonaSister,
+  descrizioneCategoria,
+  gruppoImmobile,
+  riepilogoImmobili,
 } from './sister.js';
 import { PersonaSisterInputSchema, type RicercaProvincia } from '../schemas/partB/sister.js';
 
@@ -148,5 +151,37 @@ describe('ricerche Sister', () => {
     expect(importoEuro('Euro 1.234,56')).toBe(1234.56);
     expect(importoEuro('Euro 516')).toBe(516);
     expect(importoEuro('')).toBeNull();
+  });
+});
+
+describe('what the debtor owns', () => {
+  it('says what a category is', () => {
+    expect(descrizioneCategoria('A/2')).toBe('Abitazione civile');
+    expect(descrizioneCategoria(' c/6 ')).toBe('Box, garage, posto auto');
+    expect(descrizioneCategoria('F/3')).toBe('In corso di costruzione');
+    expect(descrizioneCategoria('VIGNETO')).toBeNull();
+    expect(descrizioneCategoria(null)).toBeNull();
+  });
+
+  it('groups and counts, in display order, leaving out empty groups', () => {
+    const f = (categoria: string) => ({ tipo_catasto: 'F' as const, categoria });
+    expect(gruppoImmobile(f('A/10'))).toBe('uffici');
+    expect(gruppoImmobile({ tipo_catasto: 'T', categoria: 'VIGNETO' })).toBe('terreni');
+    expect(
+      riepilogoImmobili([
+        { tipo_catasto: 'T', categoria: 'VIGNETO' },
+        f('C/6'),
+        f('A/2'),
+        f('C/6'),
+        f('F/3'),
+        f('X/9'),
+      ]),
+    ).toEqual([
+      { gruppo: 'abitazioni', n: 1 },
+      { gruppo: 'box', n: 2 },
+      { gruppo: 'in_costruzione', n: 1 },
+      { gruppo: 'altri_fabbricati', n: 1 },
+      { gruppo: 'terreni', n: 1 },
+    ]);
   });
 });

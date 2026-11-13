@@ -131,6 +131,18 @@
     "rendita": "Rendita / Redditi",
     "redditi": "D {{dominicale}} · A {{agrario}}",
     "indirizzo": "Indirizzo",
-    "titolarita": "Titolarità"
+    "titolarita": "Titolarità",
+    "riepilogo": "Cosa possiede",
+    "gruppi": {
+      "abitazioni": "Abitazioni",
+      "uffici": "Uffici",
+      "negozi": "Negozi",
+      "box": "Box e posti auto",
+      "magazzini": "Magazzini e cantine",
+      "produttivi": "Capannoni e attività",
+      "in_costruzione": "In costruzione o ruderi",
+      "altri_fabbricati": "Altri fabbricati",
+      "terreni": "Terreni"
+    }
   }
 }

@@ -4,7 +4,12 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
-import type { ImmobileSister, PersonaSisterView } from '@pvp/shared';
+import {
+  descrizioneCategoria,
+  riepilogoImmobili,
+  type ImmobileSister,
+  type PersonaSisterView,
+} from '@pvp/shared';
 import { Button } from '../../components/Button.js';
 import { Field } from '../../components/Field.js';
 import { TextInput } from '../../components/TextInput.js';
@@ -270,14 +275,39 @@ function gruppi(persona: PersonaSisterView) {
   );
 }
 
+/** "A/2" with what it is underneath; a land quality ("VIGNETO") as it is. */
+function Categoria({ categoria }: { categoria: string | null }) {
+  const descrizione = descrizioneCategoria(categoria);
+  return (
+    <span className="sister-categoria">
+      <span>{formatText(categoria)}</span>
+      {descrizione ? <small>{descrizione}</small> : null}
+    </span>
+  );
+}
+
 function Immobili({ persona }: { persona: PersonaSisterView }) {
   const { t } = useTranslation('sister');
   const elenco = useMemo(() => gruppi(persona), [persona]);
+  const riepilogo = useMemo(
+    () => riepilogoImmobili(persona.province.flatMap((p) => p.immobili)),
+    [persona],
+  );
   return (
     <section aria-labelledby="sister-immobili-title">
       <h3 id="sister-immobili-title" className="sister-section-title">
         {t('immobili.title')}
       </h3>
+      {riepilogo.length > 0 ? (
+        <ul className="sister-riepilogo" aria-label={t('immobili.riepilogo')}>
+          {riepilogo.map((r) => (
+            <li key={r.gruppo}>
+              <span>{t(`immobili.gruppi.${r.gruppo}`)}</span>
+              <strong>{r.n}</strong>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {elenco.length === 0 ? (
         <p className="sister-meta">{t('immobili.nessuno')}</p>
       ) : (
@@ -291,6 +321,7 @@ function Immobili({ persona }: { persona: PersonaSisterView }) {
                 <thead>
                   <tr>
                     <th scope="col">{t('immobili.tipo')}</th>
+                    <th scope="col">{t('immobili.titolarita')}</th>
                     <th scope="col">{t('immobili.sezione')}</th>
                     <th scope="col">{t('immobili.foglio')}</th>
                     <th scope="col">{t('immobili.particella')}</th>
@@ -300,18 +331,20 @@ function Immobili({ persona }: { persona: PersonaSisterView }) {
                     <th scope="col">{t('immobili.consistenza')}</th>
                     <th scope="col">{t('immobili.rendita')}</th>
                     <th scope="col">{t('immobili.indirizzo')}</th>
-                    <th scope="col">{t('immobili.titolarita')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {g.immobili.map((i, n) => (
                     <tr key={`${i.tipo_catasto}-${i.foglio}-${i.particella}-${i.subalterno}-${n}`}>
                       <td>{t(`immobili.tipoValore.${i.tipo_catasto}`)}</td>
+                      <td className="sister-immobili-testo">{formatText(i.titolarita)}</td>
                       <td>{formatText(i.sezione)}</td>
                       <td>{formatText(i.foglio)}</td>
                       <td>{formatText(i.particella)}</td>
                       <td>{formatText(i.subalterno)}</td>
-                      <td>{formatText(i.categoria)}</td>
+                      <td>
+                        <Categoria categoria={i.categoria} />
+                      </td>
                       <td>{formatText(i.classe)}</td>
                       <td>{formatText(i.consistenza ?? i.superficie)}</td>
                       <td>
@@ -323,7 +356,6 @@ function Immobili({ persona }: { persona: PersonaSisterView }) {
                             })}
                       </td>
                       <td className="sister-immobili-testo">{formatText(i.indirizzo)}</td>
-                      <td className="sister-immobili-testo">{formatText(i.titolarita)}</td>
                     </tr>
                   ))}
                 </tbody>

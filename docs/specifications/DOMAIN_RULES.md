@@ -227,6 +227,8 @@ The rule is deliberately not "25% per attempt": art. 591 c.p.c. allows *up to* a
 
 **One session.** SISTER allows one session per user: the service holds one, logs out after 10 minutes without searches, and two searches of the same person never overlap (a reservation). An operator logging into SISTER by hand while the service holds the session will see one of the two sessions closed.
 
+**What the debtor owns, at a glance.** The purpose is a creditor's: what a debtor owns that a credit could reach. The scheda opens the properties with a summary per kind — abitazioni (A, except A/10), uffici (A/10), negozi (C/1), box e posti auto (C/6, C/7), magazzini e cantine (C/2), capannoni e attività (D, C/3), in costruzione o ruderi (F), altri fabbricati, terreni — and every building category carries its meaning next to the code (`constants/catasto.ts`: "A/2 · Abitazione civile"). The ownership share («Proprietà per 1/2») is the second column, right after the kind.
+
 **Who.** Every account with the `sister` view. No reason is asked; the portfolio of credits is (required, free text, the pratiche's names suggested). The history records each insertion, portfolio change, search and deletion.
 
 **Privacy.** The codice fiscale is personal data: never in a URL (the person's id is generated; the list's text search is kept out of the address), never in a log (the service masks it, the dashboard logs paths and statuses only), never in the history's details. A person can be deleted with what was found.

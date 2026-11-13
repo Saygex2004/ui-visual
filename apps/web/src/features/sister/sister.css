@@ -188,6 +188,43 @@
   gap: var(--space-2);
 }
 
+/* "What the debtor owns": one pill per group, the count in bold. */
+.sister-riepilogo {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.sister-riepilogo li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-body);
+}
+
+.sister-riepilogo strong {
+  color: var(--color-text);
+}
+
+.sister-categoria {
+  display: flex;
+  flex-direction: column;
+  white-space: normal;
+  min-width: 7rem;
+}
+
+.sister-categoria small {
+  color: var(--color-text-muted);
+}
+
 .sister-gruppo {
   margin-bottom: var(--space-4);
 }

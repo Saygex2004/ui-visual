@@ -60,6 +60,12 @@ for (const theme of ['light', 'dark'] as const) {
       'ROMA (RM)',
     ]);
     await expect(scheda.locator('.sister-immobili tbody tr')).toHaveCount(4);
+    // What the debtor owns, in words: the summary and each category's meaning.
+    await expect(scheda.locator('.sister-riepilogo li')).toHaveText(['Abitazioni3', 'Terreni1']);
+    await expect(scheda.locator('.sister-categoria').first()).toContainText('Abitazione civile');
+    await scheda
+      .locator('section[aria-labelledby="sister-immobili-title"]')
+      .screenshot({ path: `aste-shots/19-sister-immobili-${theme}.png` });
     await expect(scheda.locator('.sister-immobili').first()).toContainText("Proprieta' per 1/2");
 
     // The code is personal data: never in the address.

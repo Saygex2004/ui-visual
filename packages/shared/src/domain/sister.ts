@@ -1,5 +1,6 @@
 // The "Ricerche Sister" view's rules (DOMAIN_RULES.md §16), pure.
-import type { PersonaSister, RicercaProvincia } from '../schemas/partB/sister.js';
+import type { ImmobileSister, PersonaSister, RicercaProvincia } from '../schemas/partB/sister.js';
+import { CATEGORIE_CATASTALI, GRUPPI_IMMOBILI, type GruppoImmobile } from '../constants/catasto.js';
 import type { StatoPersonaSister } from '../schemas/api/sister.js';
 
 /** The activity subject of a person. Listing ids are numeric and procedures
@@ -73,4 +74,43 @@ export function importoEuro(testo: string | null | undefined): number | null {
   if (!m) return null;
   const n = Number(`${m[1]!.replace(/\./g, '')}.${m[2] ?? '0'}`);
   return Number.isFinite(n) ? n : null;
+}
+
+/** "A/2" → "Abitazione civile"; null for a code that is not a building
+ *  category (a land quality such as "VIGNETO" says itself). */
+export function descrizioneCategoria(categoria: string | null | undefined): string | null {
+  const codice = (categoria ?? '').replace(/\s+/g, '').toUpperCase();
+  return CATEGORIE_CATASTALI[codice] ?? null;
+}
+
+/** Which summary group a property falls in. */
+export function gruppoImmobile(
+  i: Pick<ImmobileSister, 'tipo_catasto' | 'categoria'>,
+): GruppoImmobile {
+  if (i.tipo_catasto === 'T') return 'terreni';
+  const codice = (i.categoria ?? '').replace(/\s+/g, '').toUpperCase();
+  if (codice === 'A/10') return 'uffici';
+  if (codice.startsWith('A/')) return 'abitazioni';
+  if (codice === 'C/1') return 'negozi';
+  if (codice === 'C/6' || codice === 'C/7') return 'box';
+  if (codice === 'C/2') return 'magazzini';
+  if (codice.startsWith('D/') || codice === 'C/3') return 'produttivi';
+  if (codice.startsWith('F/')) return 'in_costruzione';
+  return 'altri_fabbricati';
+}
+
+/** "What does the debtor own": how many properties per group, groups with
+ *  none left out, in display order. */
+export function riepilogoImmobili(
+  immobili: readonly Pick<ImmobileSister, 'tipo_catasto' | 'categoria'>[],
+): { gruppo: GruppoImmobile; n: number }[] {
+  const conta = new Map<GruppoImmobile, number>();
+  for (const i of immobili) {
+    const g = gruppoImmobile(i);
+    conta.set(g, (conta.get(g) ?? 0) + 1);
+  }
+  return GRUPPI_IMMOBILI.filter((g) => conta.has(g)).map((gruppo) => ({
+    gruppo,
+    n: conta.get(gruppo)!,
+  }));
 }
