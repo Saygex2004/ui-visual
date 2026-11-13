@@ -1,0 +1,331 @@
+/* The "Ricerche Sister" view. Layout, table and drawer come from the cluster
+ * screens (dashboard.css, dataTable.css, workspace.css); this file holds only
+ * what is this view's own. Tokens only. */
+
+.sister-subtitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ---- table ---- */
+
+.sister-cf {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-sm);
+  letter-spacing: 0.02em;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.sister-cell-nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.sister-cell-muted {
+  color: var(--color-text-muted);
+}
+
+.sister-cell-quando {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.sister-cell-quando small {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs, 0.75rem);
+}
+
+.sister-table .data-table-body-row[data-stato='errore'] {
+  border-left: 3px solid var(--color-danger);
+}
+
+.sister-table .data-table-body-row[data-stato='da_completare'] {
+  border-left: 3px solid var(--color-warning);
+}
+
+/* ---- scheda ---- */
+
+.sister-drawer {
+  width: min(48rem, 100vw);
+}
+
+.sister-dettagli {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6, 1.5rem);
+  min-width: 0;
+}
+
+.sister-section-title {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--text-md, 1rem);
+  color: var(--color-text);
+}
+
+.sister-cf-copia,
+.sister-portafoglio {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sister-portafoglio-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sister-box {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.sister-box-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sister-box-head .sister-section-title {
+  margin: 0;
+}
+
+.sister-meta,
+.sister-fonte {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.sister-fonte {
+  font-size: var(--text-xs, 0.75rem);
+}
+
+.sister-avanzamento {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-body);
+  font-size: var(--text-sm);
+}
+
+.sister-spin {
+  flex: none;
+  animation: sister-spin 1.2s linear infinite;
+}
+
+@keyframes sister-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sister-spin {
+    animation: none;
+  }
+}
+
+.sister-province {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sister-provincia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-sm);
+}
+
+.sister-provincia[data-stato='errore'] {
+  border-color: var(--color-danger);
+}
+
+.sister-provincia-nome {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sister-provincia-nome small {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.sister-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.sister-gruppo {
+  margin-bottom: var(--space-4);
+}
+
+.sister-gruppo-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+/* The property table scrolls inside its box on a phone; the page never does. */
+.sister-immobili-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-sm);
+}
+
+.sister-immobili {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--color-text-body);
+}
+
+.sister-immobili th,
+.sister-immobili td {
+  padding: var(--space-2);
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.sister-immobili th {
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  background: var(--color-surface-2);
+}
+
+.sister-immobili tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.sister-immobili-testo {
+  min-width: 12rem;
+  white-space: normal;
+}
+
+.sister-elimina {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+/* ---- new person window ---- */
+
+.sister-window-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--color-scrim);
+  z-index: 40;
+}
+
+.sister-window {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  /* `translate`, not `transform`: the open animation animates `transform`,
+   * and sharing it would draw the window off-centre for a frame. */
+  translate: -50% -50%;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  width: min(30rem, calc(100vw - var(--space-8)));
+  max-height: min(85vh, 40rem);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-2);
+}
+
+.sister-window-header {
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.sister-window-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  color: var(--color-text);
+}
+
+.sister-window-content {
+  overflow-y: auto;
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sister-create-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.sister-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sister-cf-input {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sister-field-hint,
+.sister-field-error {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--color-text-muted);
+}
+
+.sister-field-error {
+  color: var(--color-danger-strong, var(--color-danger));
+}
+
+.sister-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

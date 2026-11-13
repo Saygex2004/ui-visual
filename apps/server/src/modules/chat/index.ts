@@ -28,6 +28,7 @@ import {
   type ProceduraSummary,
   type UserPublic,
   hasVista,
+  personaDaSoggetto,
   proceduraDaSoggetto,
 } from '@pvp/shared';
 import {
@@ -164,8 +165,10 @@ export function registerChatModule(app: FastifyInstance, deps: ChatModuleDeps): 
     return hasVista(user, 'procedure', (await visteStati?.stati()) ?? {});
   }
 
-  /** The procedure view's gate, applied to its threads. Listing threads pass. */
+  /** The procedure view's gate, applied to its threads. Listing threads pass.
+   *  A person of the Sister view has no chat at all. */
   async function guardia(user: UserPublic, listingId: string): Promise<void> {
+    if (personaDaSoggetto(listingId) !== null) throw new ApiError(404, 'errors.common.notFound');
     if (proceduraDaSoggetto(listingId) === null) return;
     if (!(await vedeProcedure(user))) throw new ApiError(403, 'errors.auth.forbidden');
   }

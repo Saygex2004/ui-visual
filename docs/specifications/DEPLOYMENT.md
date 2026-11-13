@@ -17,6 +17,7 @@ Browser ──▶ Firebase Hosting (static SPA, CDN)
 - **Region `europe-west8`** for Cloud Run, beside the data.
 - **`max-instances = 1`** is a correctness setting (the in-process snapshot cache, `SPECIFICATIONS.md` §8), not a budget one. **`min-instances`** is the operator's latency/cost knob: `0` = scale-to-zero with cold starts of a few seconds (and a cache re-prime); `1` ≈ a few €/month for an always-warm instance. Start at `0`; revisit with usage.
 - The container serves the API only; static assets never pass through Cloud Run.
+- **The SISTER search service** (added 2026-11, `DOMAIN_RULES.md` §16) is a second Cloud Run service, `pvp-sister`, built from our visura-api fork (its own repository): private (`--no-allow-unauthenticated`; only `pvp-dashboard-runtime` holds `roles/run.invoker`), `max-instances=1` (SISTER allows one session), `min-instances=0`, CPU always allocated while an instance lives (so it can log out when idle), 1 vCPU / 2 GiB (Chromium), its own runtime service account reading only the two secrets `PVPSISTER_USERNAME` / `PVPSISTER_PASSWORD` (created by the convention holder). The dashboard finds it through `PVPDASH_SISTER_BASE_URL`. Billed only while an instance is up — minutes per day of searching.
 
 ## 2. Operator onboarding (one-time, before Phase 12's deploy)
 

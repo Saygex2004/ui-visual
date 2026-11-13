@@ -117,5 +117,34 @@ export function activityLabelFor(
         key: 'activity.event.relazione_scaricata',
         params: { data: giorno(d.data_deposito) },
       };
+    case 'persona_creata':
+      return { key: 'activity.event.persona_creata', params: { portafoglio: str(d.portafoglio) } };
+    case 'persona_modificata':
+      return {
+        key: 'activity.event.persona_modificata',
+        params: { from: str(d.portafoglio_da), to: str(d.portafoglio_a) },
+      };
+    case 'persona_eliminata':
+      return { key: 'activity.event.persona_eliminata', params: {} };
+    case 'sister_ricerca_nazionale': {
+      const province = Array.isArray(d.province)
+        ? d.province.filter((v): v is string => typeof v === 'string')
+        : [];
+      return province.length === 0
+        ? { key: 'activity.event.sister_ricerca_nazionale_vuota', params: {} }
+        : {
+            key: 'activity.event.sister_ricerca_nazionale',
+            params: {
+              fabbricati: String(Number(d.fabbricati) || 0),
+              terreni: String(Number(d.terreni) || 0),
+              province: province.join(', '),
+            },
+          };
+    }
+    case 'sister_ricerca_provincia':
+      return {
+        key: `activity.event.sister_ricerca_provincia_${d.tipo_catasto === 'T' ? 'T' : 'F'}`,
+        params: { immobili: String(Number(d.immobili) || 0), provincia: str(d.provincia) },
+      };
   }
 }

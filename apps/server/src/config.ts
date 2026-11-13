@@ -86,6 +86,20 @@ const ConfigSchema = z.object({
    *  per request, so keep below that). */
   PVPDASH_RELAZIONE_MAX_MB: z.coerce.number().int().positive().max(30).default(25),
 
+  // SISTER (CONFIGURATION.md §2): the "Ricerche Sister" view searches the
+  // cadastre through our visura-api fork, a separate private Cloud Run
+  // service. Absent = the view's searches are off (the people stay visible).
+  PVPDASH_SISTER_BASE_URL: vuotoComeAssente(z.string().url()),
+  /** '1' (default): call the service with a Google identity token, as Cloud
+   *  Run requires; '0' for a local or fake service. */
+  PVPDASH_SISTER_ID_TOKEN: z
+    .enum(['0', '1'])
+    .default('1')
+    .transform((v) => v === '1'),
+  /** One whole search, queue and polling included. The first one of a burst
+   *  also starts the service and logs into SISTER. Below Cloud Run's 300 s. */
+  PVPDASH_SISTER_TIMEOUT_SECONDS: z.coerce.number().int().positive().max(280).default(240),
+
   PVPDASH_LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),

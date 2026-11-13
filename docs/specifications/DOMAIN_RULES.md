@@ -219,6 +219,20 @@ The rule is deliberately not "25% per attempt": art. 591 c.p.c. allows *up to* a
 
 **Privacy.** The PDF is served only through the API to a signed-in account with the view — no public or signed link. Logs carry AIWS paths and statuses, never the tax code, the credentials or the act's values; an unrecognised answer is logged as its value-free outline.
 
+## 16. Ricerche Sister (`DATA_MODEL.md` §21)
+
+**What is searched.** The properties the cadastre lists under a natural person's codice fiscale, on SISTER (the Agenzia delle Entrate's portal), through our fork of visura-api logged in with the convention holder's own SISTER credentials. Searches are free under the convention.
+
+**One click, the whole search.** «Cerca immobili» (and inserting a person, when the service is on) runs the nationwide lookup — who the code belongs to, and how many buildings (F) and plots of land (T) in which provinces — then fetches every province and register it found, one after the other, with the progress shown province by province. Each step is its own awaited request (Cloud Run truncates work left after a response); the page drives the sequence. Leaving the page stops it: the provinces not reached stay «da cercare» and «Continua ricerca» picks up from there. A failed province is kept as failed (its earlier properties stay) and can be retried; the search goes on with the next province unless the service itself is the problem (unreachable, login refused, session busy).
+
+**One session.** SISTER allows one session per user: the service holds one, logs out after 10 minutes without searches, and two searches of the same person never overlap (a reservation). An operator logging into SISTER by hand while the service holds the session will see one of the two sessions closed.
+
+**Who.** Every account with the `sister` view. No reason is asked; the portfolio of credits is (required, free text, the pratiche's names suggested). The history records each insertion, portfolio change, search and deletion.
+
+**Privacy.** The codice fiscale is personal data: never in a URL (the person's id is generated; the list's text search is kept out of the address), never in a log (the service masks it, the dashboard logs paths and statuses only), never in the history's details. A person can be deleted with what was found.
+
+**Source.** Shown in the scheda: data from the Agenzia delle Entrate's cadastre (SISTER), through visura-api (AGPL-3.0, whose source is offered to the users of the service).
+
 ## Appendix A (informative) — Procedural-category catalog
 
 The full rito-code catalog observed on real-estate listings, with the four-group presentation the admin panel renders as grouped checkboxes (UI §8.2). The **default selection** — in effect when `settings/extraction_categories` is absent — is the "base" insolvency set:

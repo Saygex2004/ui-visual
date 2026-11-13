@@ -1,0 +1,110 @@
+// "Ricerche Sister" end to end, against the SISTER stand-in
+// (e2e/fake-sister.ts): a person is added by codice fiscale and portfolio,
+// the search runs on its own — nationwide, then each province and register —
+// and the properties land in the scheda, grouped by municipality. The code
+// never reaches the URL. A second insert of the same code points at the
+// first. Screenshots in both themes and on a phone go to aste-shots/.
+//
+// Named dashboard-* so it runs after auth-flow, which needs the first login.
+import { test, expect, type Page } from '@playwright/test';
+import { loginAsAdmin } from './helpers.js';
+
+// Fictional codes with the right check character, one per test: the
+// emulator keeps what each run inserted.
+const CF = {
+  light: 'RSSMRA80A01H501U',
+  dark: 'BNCLRA75M41F205A',
+  phone: 'VRDGPP90E15L219K',
+} as const;
+
+async function inserisci(page: Page, cf: string, portafoglio: string) {
+  await page.getByRole('button', { name: 'Nuova ricerca' }).click();
+  const finestra = page.getByRole('dialog', { name: 'Nuova ricerca' });
+  // Typed as an operator pastes it: lower case, with spaces.
+  await finestra
+    .getByLabel('Codice fiscale della persona')
+    .fill(`${cf.slice(0, 6).toLowerCase()} ${cf.slice(6)}`);
+  await finestra.getByLabel('Portafoglio crediti').fill(portafoglio);
+  await finestra.getByRole('button', { name: 'Inserisci e cerca' }).click();
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`a person's properties from SISTER — ${theme}`, async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.evaluate((t) => localStorage.setItem('pvpdash.theme', t), theme);
+    await page.goto('/sister');
+    await expect(page.getByRole('heading', { name: 'Ricerche Sister' })).toBeVisible();
+
+    // A wrong check character is refused before anything is sent.
+    await page.getByRole('button', { name: 'Nuova ricerca' }).click();
+    const finestra = page.getByRole('dialog', { name: 'Nuova ricerca' });
+    await finestra.getByLabel('Codice fiscale della persona').fill('RSSMRA80A01H501X');
+    await expect(finestra.getByRole('alert')).toHaveText(
+      'Codice fiscale non valido: controlla i 16 caratteri.',
+    );
+    await expect(finestra.getByRole('button', { name: 'Inserisci e cerca' })).toBeDisabled();
+    await finestra.getByRole('button', { name: 'Annulla' }).click();
+
+    await inserisci(page, CF[theme], theme === 'light' ? 'Augusto' : 'Diocleziano');
+
+    // The scheda opens and the search runs by itself to the end.
+    const scheda = page.locator('.sister-drawer');
+    const ricerca = scheda.locator('.sister-box');
+    await expect(ricerca.locator('.ui-badge').first()).toHaveText('Completa', { timeout: 30_000 });
+    await expect(scheda.getByRole('heading', { name: 'ROSSI MARIO' })).toBeVisible();
+    await expect(ricerca).toContainText('Fabbricati: 3 · terreni: 1 · province: 2.');
+    await expect(scheda.locator('.sister-provincia')).toHaveCount(3);
+    await expect(scheda.locator('.sister-gruppo-title')).toHaveText([
+      'LATINA (LT)',
+      'FIUMICINO (RM)',
+      'ROMA (RM)',
+    ]);
+    await expect(scheda.locator('.sister-immobili tbody tr')).toHaveCount(4);
+    await expect(scheda.locator('.sister-immobili').first()).toContainText("Proprieta' per 1/2");
+
+    // The code is personal data: never in the address.
+    expect(page.url()).not.toContain(CF[theme]);
+    await scheda.screenshot({ path: `aste-shots/16-sister-scheda-${theme}.png` });
+
+    // The history says what was searched.
+    await scheda.getByRole('tab', { name: 'Storico' }).click();
+    await expect(
+      scheda.getByText('ha cercato su SISTER in tutta Italia', { exact: false }),
+    ).toBeVisible();
+    await scheda.getByRole('button', { name: 'Chiudi' }).click();
+
+    // The table row, and the portfolio filter.
+    const riga = page.locator('.sister-table .data-table-body-row').filter({ hasText: CF[theme] });
+    await expect(riga).toContainText('ROSSI MARIO');
+    await expect(riga).toContainText('Completa');
+    await page
+      .getByLabel('Portafoglio', { exact: true })
+      .selectOption(theme === 'light' ? 'Augusto' : 'Diocleziano');
+    await expect(riga).toBeVisible();
+    await page.screenshot({ path: `aste-shots/17-sister-elenco-${theme}.png` });
+
+    // The same code again: the existing person, not a second one.
+    await inserisci(page, CF[theme], 'Altro');
+    const doppio = page.getByRole('dialog', { name: 'Nuova ricerca' });
+    await expect(doppio).toContainText('Questa persona è già in elenco.');
+    await doppio.getByRole('button', { name: 'Apri la persona già inserita' }).click();
+    await expect(page.getByRole('heading', { name: 'ROSSI MARIO' })).toBeVisible();
+  });
+}
+
+test('the scheda on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await loginAsAdmin(page);
+  await page.goto('/sister');
+  await inserisci(page, CF.phone, 'Augusto');
+  const scheda = page.locator('.sister-drawer');
+  await expect(scheda.locator('.sister-box .ui-badge').first()).toHaveText('Completa', {
+    timeout: 30_000,
+  });
+  // The property table scrolls inside its box; the page never scrolls sideways.
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  await scheda.screenshot({ path: 'aste-shots/18-sister-mobile.png' });
+});

@@ -13,12 +13,14 @@
     "titoli": {
       "pratiche": "Pratiche cartacee",
       "procedure": "Procedure concorsuali",
-      "carta": "Carta intestata"
+      "carta": "Carta intestata",
+      "sister": "Ricerche Sister"
     },
     "descrizioni": {
       "pratiche": "Richiesta, spedizione e tracciamento dei fascicoli cartacei.",
       "procedure": "Fallimenti, liquidazioni e concordati: valutazione, questionario e lotti in vendita.",
-      "carta": "Lettere, proposte e accettazioni sulla carta intestata del gruppo."
+      "carta": "Lettere, proposte e accettazioni sulla carta intestata del gruppo.",
+      "sister": "Immobili di una persona dal catasto, cercati per codice fiscale."
     },
     "adminBadge": "Solo admin",
     "lavoriBadge": "In lavorazione",
@@ -28,7 +30,8 @@
       "crediti": "Cluster Crediti",
       "pratiche": "Pratiche cartacee",
       "carta": "Carta intestata",
-      "procedure": "Procedure concorsuali"
+      "procedure": "Procedure concorsuali",
+      "sister": "Ricerche Sister"
     }
   },
   "area": {

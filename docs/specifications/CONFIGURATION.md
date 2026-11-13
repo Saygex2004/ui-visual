@@ -32,6 +32,9 @@
 | `PVPDASH_AIWS_COD_ATTO` (`A15`) | string | The act code looked up ("Altro documento"). |
 | `PVPDASH_AIWS_TIMEOUT_SECONDS` (`60`) | int | Per-call timeout. |
 | `PVPDASH_RELAZIONE_MAX_MB` (`25`, at most 30) | int | Largest curator's report an operator may upload (Cloud Run accepts 32 MB per request). |
+| `PVPDASH_SISTER_BASE_URL` (unset) | url | The SISTER search service (our visura-api fork, Cloud Run `pvp-sister`). Unset = the "Ricerche Sister" searches are off (people can still be inserted). The e2e tests point it at `e2e/fake-sister.ts`. |
+| `PVPDASH_SISTER_ID_TOKEN` (`1`) | `0`/`1` | `1`: call the service with a Google identity token from the metadata server (Cloud Run requires it); `0` for a local or fake service. |
+| `PVPDASH_SISTER_TIMEOUT_SECONDS` (`240`, at most 280) | int | One whole search, queue and polling included — the first of a burst also starts the service and logs into SISTER. Kept below Cloud Run's 300-second request timeout. |
 
 ## 3. Emulator / test environment
 

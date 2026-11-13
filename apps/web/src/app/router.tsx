@@ -26,6 +26,8 @@ import { PraticheScreen } from '../features/pratiche/PraticheScreen.js';
 import { praticheSearchSchema } from '../features/pratiche/praticheUrlState.js';
 import { ProcedureScreen } from '../features/procedure/ProcedureScreen.js';
 import { procedureSearchSchema } from '../features/procedure/urlState.js';
+import { SisterScreen } from '../features/sister/SisterScreen.js';
+import { sisterSearchSchema } from '../features/sister/urlState.js';
 // Loaded on demand, not with the app: the letterhead view pulls in the Word
 // generation library, and that is dead weight in the first download for
 // everyone who does not hold the `carta` view — which, by design, is most
@@ -190,6 +192,16 @@ const procedureRoute = createRoute({
   component: ProcedureScreen,
 });
 
+// Ricerche Sister: same shape as the procedure view — the scheda is a search
+// param over the table.
+const sisterRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/sister',
+  validateSearch: sisterSearchSchema,
+  beforeLoad: requireVista('sister'),
+  component: SisterScreen,
+});
+
 const cartaRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/carta',
@@ -281,6 +293,7 @@ const routeTree = rootRoute.addChildren([
     adminRoute,
     praticheRoute,
     procedureRoute,
+    sisterRoute,
     cartaRoute,
     adminCategoriesRoute,
     adminCartaRoute,

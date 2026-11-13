@@ -9,6 +9,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import type { FastifyInstance } from 'fastify';
 import {
   ActivityListResponseSchema,
+  personaDaSoggetto,
   proceduraDaSoggetto,
   type ActivityEventView,
 } from '@pvp/shared';
@@ -45,9 +46,10 @@ export function registerActivityModule(app: FastifyInstance, deps: ActivityModul
   const { db } = deps;
 
   app.get<{ Params: { id: string } }>('/listings/:id/activity', async (req) => {
-    // A procedure's history is served by its own, view-gated route; this one
-    // is open to every account and must not become a way around that gate.
-    if (proceduraDaSoggetto(req.params.id) !== null) {
+    // A procedure's or a person's history is served by its own, view-gated
+    // route; this one is open to every account and must not become a way
+    // around that gate.
+    if (proceduraDaSoggetto(req.params.id) !== null || personaDaSoggetto(req.params.id) !== null) {
       throw new ApiError(404, 'errors.common.notFound');
     }
     return ActivityListResponseSchema.parse({

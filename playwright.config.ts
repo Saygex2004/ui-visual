@@ -50,11 +50,20 @@ export default defineConfig({
         PVPDASH_AIWS_USERNAME: 'e2e',
         PVPDASH_AIWS_PASSWORD: 'e2e',
         PVPDASH_AIWS_BASE_URL: 'http://127.0.0.1:8099/aiws/rest/',
+        // "Ricerche Sister" talks to the stand-in below, never to SISTER.
+        PVPDASH_SISTER_BASE_URL: 'http://127.0.0.1:8098/',
+        PVPDASH_SISTER_ID_TOKEN: '0',
       },
     },
     {
       command: 'pnpm --filter @pvp/server exec tsx ../../e2e/fake-aiws.ts',
       url: 'http://127.0.0.1:8099/healthz',
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+    {
+      command: 'pnpm --filter @pvp/server exec tsx ../../e2e/fake-sister.ts',
+      url: 'http://127.0.0.1:8098/healthz',
       reuseExistingServer: false,
       timeout: 30_000,
     },

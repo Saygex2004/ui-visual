@@ -27,6 +27,13 @@ export const ACTIVITY_EVENT_TYPES = [
   // A report uploaded by hand, and one removed (DATA_MODEL.md §20).
   'relazione_caricata',
   'relazione_rimossa',
+  // The "Ricerche Sister" view: the subject id is `per-<persona id>`
+  // (domain/sister.ts). Details carry provinces and counts, never the code.
+  'persona_creata',
+  'persona_modificata',
+  'persona_eliminata',
+  'sister_ricerca_nazionale',
+  'sister_ricerca_provincia',
 ] as const;
 
 export type ActivityEventType = (typeof ACTIVITY_EVENT_TYPES)[number];

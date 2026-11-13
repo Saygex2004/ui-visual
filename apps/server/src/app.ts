@@ -23,6 +23,8 @@ import { registerProcedureModule } from './modules/procedure/index.js';
 import { ProcedureService } from './modules/procedure/service.js';
 import { registerRelazioneRoutes } from './modules/procedure/relazione.js';
 import { createAiwsClient, type AiwsClient } from './integrations/aiws/client.js';
+import { createSisterClient, type SisterClient } from './integrations/sister/client.js';
+import { registerSisterModule } from './modules/sister/index.js';
 import { registerRatingsModule } from './modules/ratings/index.js';
 import { registerActivityModule } from './modules/activity/index.js';
 import { registerChatModule } from './modules/chat/index.js';
@@ -59,6 +61,8 @@ export interface BuildAppDeps {
   /** InfoCamere client override — tests pass a fake (or null to switch the
    *  feature off); absent = built from the config. */
   aiws?: AiwsClient | null;
+  /** SISTER client override, same rule. */
+  sister?: SisterClient | null;
 }
 
 export async function buildApp(
@@ -120,6 +124,18 @@ export async function buildApp(
               log: app.log,
             })
           : null;
+    // SISTER: off until the service's address is configured.
+    const sister =
+      deps.sister !== undefined
+        ? deps.sister
+        : config.PVPDASH_SISTER_BASE_URL
+          ? createSisterClient({
+              baseUrl: config.PVPDASH_SISTER_BASE_URL,
+              idToken: config.PVPDASH_SISTER_ID_TOKEN,
+              timeoutMs: config.PVPDASH_SISTER_TIMEOUT_SECONDS * 1000,
+              log: app.log,
+            })
+          : null;
     // Shared between the guard that reads the switches and the route that
     // writes them, so a change is visible to this instance immediately
     // instead of waiting out the cache window.
@@ -157,6 +173,7 @@ export async function buildApp(
           codAtto: config.PVPDASH_AIWS_COD_ATTO,
           maxBytes: config.PVPDASH_RELAZIONE_MAX_MB * 1024 * 1024,
         });
+        registerSisterModule(instance, { db, sister: sister ?? null });
         registerPraticheModule(instance, {
           db,
           slack: {

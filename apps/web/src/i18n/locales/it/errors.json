@@ -48,5 +48,18 @@
       "dataNonValida": "Indica la data della relazione (non nel futuro)."
     },
     "chiusuraFutura": "La data di chiusura non può essere nel futuro."
+  },
+  "sister": {
+    "nonConfigurata": "Il collegamento a SISTER non è configurato: le ricerche non sono disponibili.",
+    "codiceFiscale": "Il codice fiscale non è valido: controlla i 16 caratteri.",
+    "duplicata": "Questa persona è già in elenco.",
+    "inCorso": "Una ricerca su SISTER per questa persona è già in corso: attendi che finisca.",
+    "ricercaDaRifare": "Questa provincia non risulta dall'ultima ricerca nazionale: rifai la ricerca.",
+    "non_raggiungibile": "Il servizio di ricerca su SISTER non è raggiungibile: riprova tra poco.",
+    "timeout": "SISTER non ha risposto in tempo: riprova.",
+    "coda_piena": "Troppe ricerche in coda su SISTER: riprova tra qualche minuto.",
+    "login": "SISTER ha rifiutato l'accesso: le credenziali della convenzione vanno verificate.",
+    "sessione_occupata": "La sessione SISTER è occupata (forse è aperta a mano altrove): riprova tra qualche minuto.",
+    "risposta_inattesa": "La risposta di SISTER non è stata riconosciuta: la pagina potrebbe essere cambiata."
   }
 }

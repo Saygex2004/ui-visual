@@ -1,0 +1,136 @@
+{
+  "title": "Ricerche Sister",
+  "subtitle": "Gli immobili di una persona fisica dal catasto, cercati per codice fiscale.",
+  "backControl": "← Torna alla scelta",
+  "tableCaption": "Persone cercate su SISTER",
+  "actions": {
+    "new": "Nuova ricerca",
+    "cancel": "Annulla",
+    "cerca": "Cerca immobili",
+    "continua": "Continua ricerca",
+    "aggiorna": "Aggiorna ricerca",
+    "riprova": "Riprova",
+    "salva": "Salva",
+    "modifica": "Modifica",
+    "elimina": "Elimina persona",
+    "copia": "Copia",
+    "copiato": "Copiato"
+  },
+  "states": {
+    "loading": "Caricamento…",
+    "loadError": "Non è stato possibile caricare le persone.",
+    "nonConfigurata": "Il collegamento a SISTER non è ancora configurato: si possono inserire persone, ma non cercare i loro immobili."
+  },
+  "filters": {
+    "searchLabel": "Cerca",
+    "searchPlaceholder": "Codice fiscale o nominativo",
+    "portafoglioLabel": "Portafoglio",
+    "allPortafogli": "Tutti i portafogli",
+    "statoLabel": "Stato",
+    "allStati": "Tutti gli stati",
+    "reset": "Azzera filtri",
+    "count": "{{visible}} di {{total}}"
+  },
+  "columns": {
+    "codiceFiscale": "Codice fiscale",
+    "nominativo": "Nominativo",
+    "portafoglio": "Portafoglio",
+    "fabbricati": "Fabbricati",
+    "terreni": "Terreni",
+    "stato": "Stato",
+    "ultimaRicerca": "Ultima ricerca",
+    "azioni": "Azioni"
+  },
+  "table": {
+    "open": "Apri",
+    "empty": "Nessuna persona ancora: inizia con «Nuova ricerca».",
+    "noMatches": "Nessuna persona corrisponde ai filtri.",
+    "daIdentificare": "Da identificare"
+  },
+  "stato": {
+    "mai_cercata": "Mai cercata",
+    "nessun_immobile": "Nessun immobile",
+    "da_completare": "Da completare",
+    "errore": "Ricerca non riuscita",
+    "completa": "Completa",
+    "inCorso": "Ricerca in corso"
+  },
+  "form": {
+    "codiceFiscale": "Codice fiscale della persona",
+    "codiceFiscaleHint": "16 caratteri: il nome lo indica SISTER.",
+    "codiceFiscaleErrato": "Codice fiscale non valido: controlla i 16 caratteri.",
+    "portafoglio": "Portafoglio crediti",
+    "portafoglioHint": "Ad esempio Augusto, Diocleziano.",
+    "submit": "Inserisci e cerca",
+    "submitSenzaRicerca": "Inserisci",
+    "apriEsistente": "Apri la persona già inserita",
+    "saveError": "Non è stato possibile inserire la persona."
+  },
+  "drawer": {
+    "close": "Chiudi",
+    "loading": "Caricamento…",
+    "loadError": "Non è stato possibile caricare la persona.",
+    "tabs": {
+      "dettagli": "Dettagli",
+      "storico": "Storico"
+    },
+    "deleteTitle": "Eliminare questa persona?",
+    "deleteBody": "Si eliminano la persona e gli immobili trovati. Lo storico resta. L'operazione non si può annullare.",
+    "deleteConfirm": "Elimina",
+    "deleteError": "Non è stato possibile eliminare la persona.",
+    "saveError": "Non è stato possibile salvare."
+  },
+  "persona": {
+    "title": "Persona",
+    "codiceFiscale": "Codice fiscale",
+    "nominativo": "Nominativo",
+    "nascita": "Nascita",
+    "nascitaValore": "{{data}} a {{luogo}}",
+    "portafoglio": "Portafoglio crediti",
+    "inseritaDa": "Inserita",
+    "daQuando": "{{quando}} da {{chi}}",
+    "nonAncora": "Lo indica SISTER alla prima ricerca."
+  },
+  "ricerca": {
+    "title": "Ricerca su SISTER",
+    "mai": "Non ancora cercata su SISTER.",
+    "nazionale": "Ricerca nazionale del {{quando}} da {{chi}}.",
+    "nessunImmobile": "SISTER non trova immobili intestati a questo codice fiscale.",
+    "trovati": "Fabbricati: {{fabbricati}} · terreni: {{terreni}} · province: {{province}}.",
+    "faseNazionale": "Ricerca nazionale in corso: la prima ricerca può richiedere fino a un minuto (accesso a SISTER).",
+    "faseProvincia": "Ricerca in corso: {{provincia}}, {{tipo}} ({{n}} di {{totale}}).",
+    "inCorsoAltrove": "Una ricerca per questa persona è già in corso.",
+    "tipo": {
+      "F": "fabbricati",
+      "T": "terreni"
+    },
+    "voce": "{{denominazione}} ({{provincia}}) · {{tipo}}",
+    "attesi": "attesi: {{n}}",
+    "trovatiVoce": "trovati: {{n}} · {{quando}}",
+    "daCercare": "da cercare",
+    "inCorso": "in corso…",
+    "errore": "non riuscita",
+    "fonte": "Dati dal catasto dell'Agenzia delle Entrate (SISTER), tramite visura-api (licenza AGPL-3.0)."
+  },
+  "immobili": {
+    "title": "Immobili",
+    "nessuno": "Nessun immobile recuperato.",
+    "gruppo": "{{comune}} ({{provincia}})",
+    "tipo": "Tipo",
+    "tipoValore": {
+      "F": "Fabbricato",
+      "T": "Terreno"
+    },
+    "sezione": "Sez.",
+    "foglio": "Foglio",
+    "particella": "Part.",
+    "subalterno": "Sub.",
+    "categoria": "Cat./Qualità",
+    "classe": "Classe",
+    "consistenza": "Consistenza",
+    "rendita": "Rendita / Redditi",
+    "redditi": "D {{dominicale}} · A {{agrario}}",
+    "indirizzo": "Indirizzo",
+    "titolarita": "Titolarità"
+  }
+}

@@ -54,7 +54,14 @@
       "relazione_richiesta": "ha richiesto il PDF della relazione depositata il {{data}}",
       "relazione_scaricata": "ha ricevuto da InfoCamere il PDF della relazione depositata il {{data}}",
       "relazione_caricata": "ha caricato la relazione del {{data}}",
-      "relazione_rimossa": "ha eliminato la relazione del {{data}}"
+      "relazione_rimossa": "ha eliminato la relazione del {{data}}",
+      "persona_creata": "ha inserito la persona (portafoglio {{portafoglio}})",
+      "persona_modificata": "ha cambiato il portafoglio: {{from}} → {{to}}",
+      "persona_eliminata": "ha eliminato la persona",
+      "sister_ricerca_nazionale": "ha cercato su SISTER in tutta Italia: fabbricati {{fabbricati}}, terreni {{terreni}} ({{province}})",
+      "sister_ricerca_nazionale_vuota": "ha cercato su SISTER in tutta Italia: nessun immobile",
+      "sister_ricerca_provincia_F": "ha recuperato da SISTER i fabbricati in provincia di {{provincia}}: {{immobili}}",
+      "sister_ricerca_provincia_T": "ha recuperato da SISTER i terreni in provincia di {{provincia}}: {{immobili}}"
     }
   },
   "documenti": {

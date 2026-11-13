@@ -25,6 +25,7 @@ const EMOJI_VISTA: Record<Vista, string> = {
   pratiche: '📩',
   procedure: '💼',
   carta: '📑',
+  sister: '🔎',
 };
 
 const AREAS: { slug: AreaSlug; titleKey: string; descriptionKey: string }[] = [
@@ -121,7 +122,7 @@ export function LandingScreen() {
 
   // The non-area views. Each keeps its own <Link> below, because each route
   // is typed on its own.
-  const strumento = (vista: 'pratiche' | 'procedure' | 'carta') => (
+  const strumento = (vista: 'pratiche' | 'procedure' | 'sister' | 'carta') => (
     <CardBody
       vista={vista}
       badge={badge(vista)}
@@ -195,12 +196,17 @@ export function LandingScreen() {
             {strumento('procedure')}
           </Link>
         ) : null}
+        {hasVista(conto, 'sister', stati) ? (
+          <Link to="/sister" className="landing-option">
+            {strumento('sister')}
+          </Link>
+        ) : null}
         {hasVista(conto, 'carta', stati) ? (
           <Link to="/carta" className="landing-option">
             {strumento('carta')}
           </Link>
         ) : null}
-        {(['immobili', 'crediti', 'pratiche', 'procedure', 'carta'] as const)
+        {(['immobili', 'crediti', 'pratiche', 'procedure', 'sister', 'carta'] as const)
           .filter(lavori)
           .map((v) => (
             // Not a link: there is nothing to open, so nothing to click or focus.
