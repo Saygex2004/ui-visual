@@ -47,6 +47,9 @@ const ConfigSchema = z.object({
   // the emulator want. The mention is a Slack MEMBER ID (U01234ABC), not a
   // display name — "@mario" in message text notifies nobody.
   PVPDASH_SLACK_WEBHOOK_URL: z.string().url().optional(),
+  /** Incoming Webhook of the daily digest channel (DOMAIN_RULES.md §18).
+   *  Absent = no digest. A secret, like the one above. */
+  PVPDASH_SLACK_DIGEST_WEBHOOK_URL: z.string().url().optional(),
   PVPDASH_SLACK_MENTION_ID: z.string().min(1).optional(),
   // Public origin of the dashboard, for the deep link in notifications.
   // Absent = the message carries no link, rather than a broken relative one.

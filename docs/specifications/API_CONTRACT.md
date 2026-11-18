@@ -217,3 +217,11 @@ The same routes under each view's prefix, behind that view's gate (`403` otherwi
 | `DELETE …/gruppi/:gid` | — → `204` | Deletes the group only. |
 
 Invalid bodies → `400 errors.common.validation`; unknown group → `404`.
+
+## 15. Daily Slack digest (`/api/slack/digest`, added 2026-11)
+
+Not for the browser: called by the scraper at the end of each successful or degraded run (`DOMAIN_RULES.md` §18). No session; instead `Authorization: Bearer <Google identity token>`, minted for the audience `PVPDASH_PUBLIC_BASE_URL` by a service account of the project (checked with Google's tokeninfo: issuer, audience, verified `…@<project>.iam.gserviceaccount.com`, not expired) — else `401 errors.auth.unauthenticated`.
+
+| Method & path | Body → Response | Semantics |
+|---|---|---|
+| `POST /slack/digest` | `{ scope: "immobili" \| "corporate", started_at }` → `{ esito, lotti, messaggi }` | Posts the digest of the update that started at `started_at`: the scope's lots first seen since then, not archived. `esito: inviato`; `gia_inviato` when that update was already posted; `in_corso` while another request is posting it. `started_at` more than 36 hours old or in the future → `400 errors.digest.aggiornamentoScaduto`; the scope's `meta.last_success_at` before `started_at` (update not over) → `409 errors.digest.nonConcluso`; Slack failing → `502 errors.digest.invioFallito` (recorded; asking again retries). No webhook configured → `404`. Answers only once every message is posted. |

@@ -70,6 +70,7 @@ Phase 0 creates `.env.example` at the repo root listing every variable above wit
 | Variabile | Obbligatoria | Significato |
 |---|---|---|
 | `PVPDASH_SLACK_WEBHOOK_URL` | no | Incoming Webhook di Slack. **Assente = notifiche spente**, che è lo stato giusto in sviluppo e sull'emulatore. È un segreto: va in Secret Manager, mai in un file del repository. |
+| `PVPDASH_SLACK_DIGEST_WEBHOOK_URL` | no | Incoming Webhook del canale del **riepilogo giornaliero** dei nuovi lotti (`DOMAIN_RULES.md` §18). Assente = riepilogo spento (la rotta risponde 404). Segreto, in Secret Manager; `deploy.sh` lo monta solo se esiste. Serve anche `PVPDASH_PUBLIC_BASE_URL`: i link e il pubblico del token dello scraper. |
 | `PVPDASH_SLACK_MENTION_ID` | no | Slack **member ID** da menzionare (es. `U01234ABC`). Non è il nome utente: `@mario` scritto nel testo compare come caratteri letterali e non notifica nessuno. |
 
 Le notifiche partono dal server Cloud Run, non da una Cloud Function — nessuna Function in questo progetto è un vincolo di costo permanente. Nulla a che vedere con l'integrazione Slack della console Firebase, che riporta eventi di piattaforma (budget, crash, rilasci) e non conosce i dati dell'applicazione.

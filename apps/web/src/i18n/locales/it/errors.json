@@ -80,5 +80,10 @@
     "duplicato": "Esiste già un gruppo con questo nome: sceglilo tra i gruppi esistenti o usa un altro nome.",
     "membroSconosciuto": "Uno degli elementi scelti non esiste più: ricarica la pagina e riprova.",
     "troppi": "Un gruppo può contenere al massimo 2000 elementi."
+  },
+  "digest": {
+    "aggiornamentoScaduto": "Aggiornamento troppo vecchio (o nel futuro) per il riepilogo su Slack.",
+    "nonConcluso": "L'aggiornamento non risulta ancora concluso.",
+    "invioFallito": "Invio del riepilogo a Slack non riuscito."
   }
 }

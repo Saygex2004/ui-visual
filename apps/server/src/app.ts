@@ -25,6 +25,8 @@ import { registerRelazioneRoutes } from './modules/procedure/relazione.js';
 import { createAiwsClient, type AiwsClient } from './integrations/aiws/client.js';
 import { createSisterClient, type SisterClient } from './integrations/sister/client.js';
 import { registerSisterModule } from './modules/sister/index.js';
+import { inviaConWebhook, registerDigestModule, type InviaSlack } from './modules/digest/index.js';
+import { verificaTokenGoogle, type VerificaToken } from './modules/digest/token.js';
 import { registerRatingsModule } from './modules/ratings/index.js';
 import { registerActivityModule } from './modules/activity/index.js';
 import { registerChatModule } from './modules/chat/index.js';
@@ -63,6 +65,8 @@ export interface BuildAppDeps {
   aiws?: AiwsClient | null;
   /** SISTER client override, same rule. */
   sister?: SisterClient | null;
+  /** Daily digest override: tests pass a fake poster and token check. */
+  digest?: { invia: InviaSlack | null; verifica: VerificaToken | null };
 }
 
 export async function buildApp(
@@ -174,6 +178,25 @@ export async function buildApp(
           maxBytes: config.PVPDASH_RELAZIONE_MAX_MB * 1024 * 1024,
         });
         registerSisterModule(instance, { db, sister: sister ?? null, aiws: aiws ?? null });
+        // Daily digest: on with its webhook and a public origin (the links,
+        // and the audience the scraper's token is minted for).
+        const baseUrl = config.PVPDASH_PUBLIC_BASE_URL;
+        registerDigestModule(instance, {
+          db,
+          baseUrl: baseUrl ?? '',
+          ...(deps.digest ?? {
+            invia:
+              config.PVPDASH_SLACK_DIGEST_WEBHOOK_URL && baseUrl
+                ? inviaConWebhook(config.PVPDASH_SLACK_DIGEST_WEBHOOK_URL)
+                : null,
+            verifica: baseUrl
+              ? verificaTokenGoogle({
+                  audience: baseUrl,
+                  progetto: config.PVPDASH_FIRESTORE_PROJECT_ID,
+                })
+              : null,
+          }),
+        });
         registerPraticheModule(instance, {
           db,
           slack: {

@@ -64,6 +64,7 @@ service cloud.firestore {
 - **Probes:** Cloud Run readiness on `/readyz`, liveness on `/healthz`.
 - **Cost watch:** the budget alerts (§2) plus a monthly glance at Billing → Reports; the read/write profile is designed to be near-zero (`SPECIFICATIONS.md` §8) — a cost spike is a defect signal, not a scaling milestone.
 - **Secret rotation:** new session secret → deploy → all sessions invalid (users sign in again); bootstrap password variable should already be removed after first use.
+- **Daily Slack digest (`DOMAIN_RULES.md` §18):** the channel's Incoming Webhook goes in the secret `PVPDASH_SLACK_DIGEST_WEBHOOK_URL`, readable by the runtime service account (`roles/secretmanager.secretAccessor` on that secret alone, like the others); `deploy.sh server` mounts it when it exists. The scraper side needs `PVP_DIGEST_URL` and `PVP_DIGEST_AUDIENCE` in its `.env`. What was posted, and any failure, is in `slack_digest` (`DATA_MODEL.md` §24) and in the log line `slack digest sent` / `slack digest failed`.
 
 ## 6. The deferred refresh trigger (v1.1 sketch)
 

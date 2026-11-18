@@ -93,6 +93,7 @@ export const TOP_LEVEL_COLLECTIONS = [
   'sister_partecipazioni',
   // Named groups of both views.
   'gruppi',
+  'slack_digest',
 ] as const;
 
 export function connectDb(projectId: string): Firestore {

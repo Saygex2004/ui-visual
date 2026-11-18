@@ -252,6 +252,20 @@ The rule is deliberately not "25% per attempt": art. 591 c.p.c. allows *up to* a
 
 Codes are kept as written: a partita IVA with a leading zero, a number like «29-1» that Excel would read as a date, are written as `="…"`, which Excel shows as text. A cell starting with «=», «+», «-» or «@» is prefixed with «'» so that Excel never runs a name or a note as a formula.
 
+## 18. The daily Slack digest (`DATA_MODEL.md` §24, added 2026-11)
+
+**When.** After every update of a scope that wrote its data (success or degraded): the scraper asks the dashboard at the end of its run, and the dashboard posts to the digest channel — immobili after the morning real-estate run, crediti after the corporate one. Each update is posted once; an update not over, or more than 36 hours old, is not posted.
+
+**Which lots.** Those the update saw for the first time (`first_seen_at` at or after its start), not archived, minus those the clusters exclude (§5). Sorted into zones exactly as the clusters (§§2–3).
+
+- **Immobili.** First «⭐ Top»: every new lot worth at least **200.000 €** in the provinces of Roma, Milano, Venezia, Trento, Bolzano (PVP: «Bolzano/Bozen») and Aosta, and in the towns of Napoli and Torino (not their provinces) — highest value first, all of them. Then each zone (Red, Blue Chip, Green, Grey, Black) with its count of new lots and its **5** most valuable not already in the Top, and «…e altri N» linking to the zone in the app.
+- **Crediti.** Every new lot, cluster by cluster (Crediti, Partecipazioni, Marchi e Brevetti).
+- A zone with nothing new is left out; an update with nothing new says so in one line.
+
+**Each lot.** What it is (an emoji for the kind of property, or the cluster's), where (town, and province when different), value, sale date; which procedure sells it — «Vende un fallimento», «Vende una liquidazione giudiziale», «Vende un concordato», else the procedure as PVP writes it — with court and number; then «Apri nell'app» (the lot's scheda) and «Annuncio PVP». A digest too long for one Slack message (≈3.500 characters) goes out as several, never splitting a lot.
+
+**Who is trusted.** The request carries a Google identity token of the scraper's service account; nothing else is accepted. The webhook of the channel is a secret on the server only.
+
 ## Appendix A (informative) — Procedural-category catalog
 
 The full rito-code catalog observed on real-estate listings, with the four-group presentation the admin panel renders as grouped checkboxes (UI §8.2). The **default selection** — in effect when `settings/extraction_categories` is absent — is the "base" insolvency set:

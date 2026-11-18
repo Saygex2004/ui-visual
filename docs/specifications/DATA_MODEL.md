@@ -9,7 +9,7 @@
 | `listings`, `omi_prices`, `meta`, `runs` | scraper project only | this application | Part A |
 | `procedure_concorsuali` | scraper project only (a separate, manually-run source within it — §17) | this application | Part A §17 |
 | `settings` | this application (admin panel); the scraper's CLI wrote it as a stopgap before this app existed | scraper (at save time) + this application | Part A §7 |
-| `users`, `sessions`, `ratings`, `chat_threads` (+ subcollections), `attachments`, `user_counters`, `calendar_days`, `assignment_index`, `listing_activity`, `admin_events`, `bacheca` (§18), `procedure_operatore` and `procedure_schede` (§19), `procedure_relazioni` (§20), `sister_persone` (§21), `sister_partecipazioni` (§22), `gruppi` (§23) | this application only | this application | Part B |
+| `users`, `sessions`, `ratings`, `chat_threads` (+ subcollections), `attachments`, `user_counters`, `calendar_days`, `assignment_index`, `listing_activity`, `admin_events`, `bacheca` (§18), `procedure_operatore` and `procedure_schede` (§19), `procedure_relazioni` (§20), `sister_persone` (§21), `sister_partecipazioni` (§22), `gruppi` (§23), `slack_digest` (§24) | this application only | this application | Part B |
 
 Binding rules:
 
@@ -488,3 +488,22 @@ Named groups of people of the "Ricerche Sister" view (§21) or of procedures of 
 | `modificato_at` / `modificato_by` | timestamp / user id, nullable | Last rename or change of members |
 
 Deleting a person or a hand-entered procedure takes it out of every group of its view; a Fallco procedure no longer listed is left in place and filtered out of the answers. Deleting a group deletes nothing else. Group changes are not in the history (§12): a group is a working list, not a fact about the item. Read whole per view — a few dozen documents.
+
+## 24. The daily Slack digest — `slack_digest` (Part B, added 2026-11)
+
+> Numbered last for the same append-only reason as §17.
+
+One document per update of a scope digested on Slack (`DOMAIN_RULES.md` §18), so that each update is posted once however many times it is asked for.
+
+**Collection `slack_digest`** — document id: `<scope>-<start of the update, UTC, compact>` (e.g. `immobili-20261119T060012Z`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `scope` | `immobili` \| `corporate` | The scope updated |
+| `started_at` | timestamp | When the update started: its lots are those with `first_seen_at` at or after it |
+| `stato` | `in_corso` \| `inviato` \| `errore` | Posting; posted; failed (may be asked again). An `in_corso` older than 10 minutes — a process that died — may be taken over |
+| `at` | timestamp | Last change |
+| `lotti` / `messaggi` | integer | New lots found; messages posted |
+| `errore` | string, nullable | What went wrong, short |
+
+Written only by the digest route; nothing reads it but that route and an operator looking into a missing message.

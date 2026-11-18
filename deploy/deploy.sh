@@ -117,6 +117,14 @@ deploy_server() {
   # I due segreti li crea l'utente (la password non passa mai da chi deploya).
   secrets="${secrets},PVPDASH_AIWS_USERNAME=PVPDASH_AIWS_USERNAME:latest"
   secrets="${secrets},PVPDASH_AIWS_PASSWORD=PVPDASH_AIWS_PASSWORD:latest"
+  # Riepilogo giornaliero su Slack (DOMAIN_RULES.md §18): il webhook del canale
+  # lo crea l'utente. Finche' il segreto non esiste il riepilogo resta spento
+  # e il deploy non si rompe.
+  if gcloud secrets describe PVPDASH_SLACK_DIGEST_WEBHOOK_URL --project "${PROJECT}" >/dev/null 2>&1; then
+    secrets="${secrets},PVPDASH_SLACK_DIGEST_WEBHOOK_URL=PVPDASH_SLACK_DIGEST_WEBHOOK_URL:latest"
+  else
+    log "PVPDASH_SLACK_DIGEST_WEBHOOK_URL assente: riepilogo Slack spento"
+  fi
   if [ "${WITH_BOOTSTRAP}" = "1" ]; then
     secrets="${secrets},PVPDASH_BOOTSTRAP_ADMIN_PASSWORD=PVPDASH_BOOTSTRAP_ADMIN_PASSWORD:latest"
   fi
