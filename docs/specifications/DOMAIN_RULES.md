@@ -258,11 +258,11 @@ Codes are kept as written: a partita IVA with a leading zero, a number like «29
 
 **Which lots.** Those the update saw for the first time (`first_seen_at` at or after its start), not archived, minus those the clusters exclude (§5). Sorted into zones exactly as the clusters (§§2–3).
 
-- **Immobili.** First «⭐ Top»: every new lot worth at least **200.000 €** in the provinces of Roma, Milano, Venezia, Trento, Bolzano (PVP: «Bolzano/Bozen») and Aosta, and in the towns of Napoli and Torino (not their provinces) — highest value first, all of them. Then each zone (Red, Blue Chip, Green, Grey, Black) with its count of new lots and its **5** most valuable not already in the Top, and «…e altri N» linking to the zone in the app.
+- **Immobili.** Only the **top** lots: new lots worth at least **200.000 €** in the provinces of Roma, Milano, Venezia, Trento, Bolzano (PVP: «Bolzano/Bozen») and Aosta, and in the towns of Napoli and Torino (not their provinces). Each sits in its own zone (Napoli in the Red Zone; Roma, Milano, Torino, Venezia in the Blue Chip), **3** per zone at most, highest value first. No separate Top section, no «…e altri» (owner's call, 2026-11-18: the message was too long). Nothing top at all → one line saying how many new lots there were and that none is top.
 - **Crediti.** Every new lot, cluster by cluster (Crediti, Partecipazioni, Marchi e Brevetti).
-- A zone with nothing new is left out; an update with nothing new says so in one line.
+- A zone with nothing to show is left out; an update with nothing new says so in one line.
 
-**Each lot.** What it is (an emoji for the kind of property, or the cluster's), where (town, and province when different), value, sale date; which procedure sells it — «Vende un fallimento», «Vende una liquidazione giudiziale», «Vende un concordato», else the procedure as PVP writes it — with court and number; then «Apri nell'app» (the lot's scheda) and «Annuncio PVP». A digest too long for one Slack message (≈3.500 characters) goes out as several, never splitting a lot.
+**Each lot.** What it is (an emoji for the kind of property, or the cluster's), where (town, and province when different), value, sale date; which procedure sells it — «Vende un fallimento», «Vende una liquidazione giudiziale», «Vende un concordato», else the procedure as PVP writes it — with court and number; then «Apri nell'app» (the lot's scheda) and «Annuncio PVP». A blank line between lots, two before a zone. A digest too long for one Slack message (≈3.500 characters) goes out as several, never splitting a lot.
 
 **Who is trusted.** The request carries a Google identity token of the scraper's service account; nothing else is accepted. The webhook of the channel is a secret on the server only.
 

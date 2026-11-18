@@ -54,7 +54,7 @@ describe('nelTop', () => {
 });
 
 describe('componiDigest', () => {
-  it('immobili: Top first, then each zone by value, five at most, empty zones left out', () => {
+  it('immobili: only the top lots, each in its own zone, three at most, a blank line between', () => {
     const lotti = [
       lotto({
         id: 1,
@@ -71,45 +71,86 @@ describe('componiDigest', () => {
         regione: 'Lombardia',
         valore_richiesto: 1_250_000,
       }),
-      // Blue Chip, below the threshold: in its zone, not in the Top.
       lotto({
         id: 3,
+        provincia: 'Torino',
+        comune: 'Torino',
+        regione: 'Piemonte',
+        valore_richiesto: 400_000,
+      }),
+      lotto({
+        id: 4,
+        provincia: 'Venezia',
+        comune: 'Chioggia',
+        regione: 'Veneto',
+        valore_richiesto: 300_000,
+      }),
+      // Blue Chip, below the threshold: not a top lot.
+      lotto({
+        id: 5,
         provincia: 'Milano',
         comune: 'Rho',
         regione: 'Lombardia',
         valore_richiesto: 120_000,
       }),
-      ...Array.from({ length: 7 }, (_, i) =>
-        lotto({ id: 10 + i, valore_richiesto: 100_000 + i * 10_000 }),
-      ),
+      // Napoli city: a top lot of the Red Zone; Pozzuoli is not.
+      lotto({
+        id: 6,
+        provincia: 'Napoli',
+        comune: 'Napoli',
+        regione: 'Campania',
+        valore_richiesto: 350_000,
+      }),
+      lotto({
+        id: 7,
+        provincia: 'Napoli',
+        comune: 'Pozzuoli',
+        regione: 'Campania',
+        valore_richiesto: 800_000,
+      }),
+      // Bari: new, not a top lot.
+      ...Array.from({ length: 4 }, (_, i) => lotto({ id: 10 + i, valore_richiesto: 500_000 })),
     ];
-    const m = componiDigest({ scope: 'immobili', quando: QUANDO, lotti, baseUrl: BASE });
-    const t = tutto(m);
-    expect(t).toMatch(/^🏠 \*Immobili — aggiornamento del 19\/11\/2026\*\n10 nuovi lotti/);
-    // Top: both, highest first.
-    const top = t.indexOf('⭐ *Top');
-    expect(top).toBeGreaterThan(0);
+    const t = tutto(componiDigest({ scope: 'immobili', quando: QUANDO, lotti, baseUrl: BASE }));
+    expect(t).toMatch(
+      /^🏠 \*Immobili — aggiornamento del 19\/11\/2026\*\n11 nuovi lotti · i top per zona, da 200\.000 € in su/,
+    );
+    expect(t).not.toContain('⭐');
+    // Red Zone: Napoli only.
+    expect(t).toContain('🔴 *Red Zone — Core Tradizionale*');
+    expect(t).toContain('/aste/immobili/lotto/6|');
+    expect(t).not.toContain('/aste/immobili/lotto/7|');
+    expect(t).not.toContain('/aste/immobili/lotto/10|');
+    // Blue Chip: four top lots, the three most valuable, highest first.
+    expect(t).toContain('🔵 *Blue Chip Zone — Cash Flow Generativi*');
     expect(t.indexOf('1.250.000 €')).toBeLessThan(t.indexOf('900.000 €'));
-    expect(t).toContain('· 2 da 200.000 € in su');
-    // Red Zone: 7 new, the five most valuable, then the rest pointed at.
-    expect(t).toContain('🔴 *Red Zone — Core Tradizionale* · 7 nuovi');
-    expect(t).toContain('160.000 €');
-    expect(t).not.toContain('100.000 €');
-    expect(t).toContain(`…e altri 2: <${BASE}/aste/immobili?cluster=1|vedi la zona nell'app>`);
-    // Blue Chip counts all three, lists only the one not in the Top.
-    expect(t).toContain('🔵 *Blue Chip Zone — Cash Flow Generativi* · 3 nuovi');
-    expect(t.match(/1\.250\.000 €/g)).toHaveLength(1);
-    // Nothing new in the Green, Grey and Black zones: not mentioned.
+    expect(t.indexOf('900.000 €')).toBeLessThan(t.indexOf('400.000 €'));
+    expect(t).not.toContain('/aste/immobili/lotto/4|');
+    expect(t).not.toContain('/aste/immobili/lotto/5|');
+    expect(t).not.toContain('e altri');
+    // Zones with no top lot: not mentioned.
     expect(t).not.toContain('Green Zone');
     expect(t).not.toContain('Black Zone');
+    // A blank line between lots.
+    expect(t).toContain('Annuncio PVP>\n\n2. ');
     // Each lot: what sells it, its scheda in the app, the PVP page.
     expect(t).toContain('🏡 *Villa* · Roma · 💶 900.000 € · 📅 asta 15/01/2027');
     expect(t).toContain('⚖️ Vende un fallimento · Tribunale di Bari · 55/2023');
     expect(t).toContain(
       `👉 <${BASE}/aste/immobili/lotto/1|Apri nell'app> · 🔗 <https://pvp.giustizia.it/lotto/1|Annuncio PVP>`,
     );
-    expect(t).toContain('Rho (Milano)');
     expect(t.endsWith(`📊 <${BASE}/aste/immobili|Apri la dashboard>`)).toBe(true);
+  });
+
+  it('immobili with nothing top says so in one message', () => {
+    const m = componiDigest({
+      scope: 'immobili',
+      quando: QUANDO,
+      lotti: [lotto({})],
+      baseUrl: BASE,
+    });
+    expect(m).toHaveLength(1);
+    expect(m[0]).toContain('1 nuovo lotto, nessuno tra i top oggi.');
   });
 
   it('crediti: every new lot of every cluster, and the kind of procedure', () => {
@@ -127,8 +168,8 @@ describe('componiDigest', () => {
     expect(t).toMatch(
       /^💼 \*Crediti, partecipazioni, marchi e brevetti — aggiornamento del 19\/11\/2026\*/,
     );
-    expect(t).toContain('💳 *Crediti — Cessione di Crediti* · 6 nuovi');
-    expect(t).toContain('📊 *Partecipazioni — Quote Societarie* · 2 nuovi');
+    expect(t).toContain('💳 *Crediti — Cessione di Crediti*');
+    expect(t).toContain('📊 *Partecipazioni — Quote Societarie*');
     expect(t.match(/Apri nell'app/g)).toHaveLength(8);
     expect(t).not.toContain('⭐');
     expect(t).not.toContain('Marchi e Brevetti');
@@ -152,16 +193,16 @@ describe('componiDigest', () => {
   });
 
   it('a long digest goes out in several messages, never splitting a lot', () => {
+    // Crediti list every new lot: the long case.
     const lotti = Array.from({ length: 60 }, (_, i) =>
       lotto({
         id: 200 + i,
-        provincia: 'Roma',
-        comune: 'Roma',
-        regione: 'Lazio',
-        valore_richiesto: 300_000 + i,
+        scope: 'corporate',
+        cod_tipo_categ_lotto: 'CREDITI',
+        valore_richiesto: 1000 + i,
       }),
     );
-    const m = componiDigest({ scope: 'immobili', quando: QUANDO, lotti, baseUrl: BASE });
+    const m = componiDigest({ scope: 'corporate', quando: QUANDO, lotti, baseUrl: BASE });
     expect(m.length).toBeGreaterThan(1);
     for (const testo of m) expect(testo.length).toBeLessThanOrEqual(MAX_CARATTERI_MESSAGGIO);
     // Every lot whole: its line, its procedure and its links together.
@@ -174,7 +215,15 @@ describe('componiDigest', () => {
       componiDigest({
         scope: 'immobili',
         quando: QUANDO,
-        lotti: [lotto({ tipo_bene: 'Box & <cantina>' })],
+        lotti: [
+          lotto({
+            tipo_bene: 'Box & <cantina>',
+            provincia: 'Roma',
+            comune: 'Roma',
+            regione: 'Lazio',
+            valore_richiesto: 250_000,
+          }),
+        ],
         baseUrl: BASE,
       }),
     );

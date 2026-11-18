@@ -3,13 +3,15 @@
 //
 // One digest per update of a scope, built from the lots that update saw for
 // the first time:
-//   - immobili: «⭐ Top» first — every new lot in the chosen places worth at
-//     least SOGLIA_TOP_EUR, highest value first — then each zone (cluster)
-//     with its LOTTI_PER_ZONA most valuable new lots not already in the Top;
+//   - immobili: only the TOP lots — in the chosen places, worth at least
+//     SOGLIA_TOP_EUR — each in its own zone (cluster: Napoli in the Red Zone,
+//     Roma and Milano in the Blue Chip), LOTTI_PER_ZONA at most per zone,
+//     highest value first;
 //   - crediti (corporate): every new lot, cluster by cluster;
-//   - a zone with nothing new is left out.
+//   - a zone with nothing to show is left out.
 // Each lot: what and where, value, sale date, which procedure sells it, and
-// two links — its scheda in the app and the PVP announcement.
+// two links — its scheda in the app and the PVP announcement; a blank line
+// between lots (owner's call, 2026-11-18: shorter, airier).
 import {
   CREDITS_CLUSTERS,
   REAL_ESTATE_CLUSTERS,
@@ -21,9 +23,9 @@ import {
   type Scope,
 } from '@pvp/shared';
 
-/** «⭐ Top»: the places, and the value from which a lot there counts. */
+/** The top lots: the places, and the value from which a lot there counts. */
 export const SOGLIA_TOP_EUR = 200_000;
-export const LOTTI_PER_ZONA = 5;
+export const LOTTI_PER_ZONA = 3;
 
 /** A province matches by name as PVP writes it (South Tyrol's is
  *  «Bolzano/Bozen»); a town alone also needs its province, so that a
@@ -38,7 +40,8 @@ const LUOGHI_TOP: readonly { provincia: readonly string[]; comune?: string }[] =
   { provincia: ['napoli'], comune: 'napoli' },
   { provincia: ['torino'], comune: 'torino' },
 ];
-const NOMI_TOP = 'Roma, Milano, Venezia, Trento, Bolzano, Aosta, Napoli città, Torino città';
+const NOMI_TOP =
+  'Roma, Milano, Venezia, Trento, Bolzano e Aosta con le province, Napoli e Torino città';
 
 /** Slack keeps a message readable up to about 4000 characters; a digest
  *  longer than this goes out as several messages, never splitting a lot. */
@@ -165,7 +168,6 @@ function emojiLotto(l: Listing, zona: ClusterKey): string {
 interface Sezione {
   testa: string;
   blocchi: string[];
-  coda?: string;
 }
 
 /** Packs sections into messages of at most MAX_CARATTERI_MESSAGGIO. */
@@ -184,12 +186,12 @@ function impacchetta(
       corrente = corrente ? `${corrente}${separatore}${pezzo}` : pezzo;
     }
   };
+  // A blank line between lots, two before a zone: one reads at a glance.
   for (const s of sezioni) {
-    aggiungi(s.testa, '\n\n');
-    for (const b of s.blocchi) aggiungi(b, '\n');
-    if (s.coda) aggiungi(s.coda, '\n');
+    aggiungi(s.testa, '\n\n\n');
+    for (const b of s.blocchi) aggiungi(b, '\n\n');
   }
-  aggiungi(chiusura, '\n\n');
+  aggiungi(chiusura, '\n\n\n');
   messaggi.push(corrente);
   return messaggi;
 }
@@ -208,39 +210,26 @@ export function componiDigest({ scope, quando, lotti, baseUrl }: DigestInput): s
   }
 
   const sezioni: Sezione[] = [];
-  const nelTopIds = new Set<number>();
-  if (immobili) {
-    const top = visibili.filter(({ l }) => nelTop(l)).sort((a, b) => perValore(a.l, b.l));
-    for (const { l } of top) nelTopIds.add(l.id);
-    if (top.length > 0) {
-      sezioni.push({
-        testa: `⭐ *Top — ${NOMI_TOP}* · ${top.length} da ${euro(SOGLIA_TOP_EUR)} in su`,
-        blocchi: top.map(({ l, c }, i) =>
-          bloccoLotto(l, i + 1, emojiLotto(l, c.clusterKey), baseUrl),
-        ),
-      });
-    }
-  }
-
   const zone = immobili ? REAL_ESTATE_CLUSTERS : CREDITS_CLUSTERS;
   for (const zona of zone) {
     const tutti = visibili.filter(({ c }) => c.clusterKey === zona.key);
-    const resto = tutti.filter(({ l }) => !nelTopIds.has(l.id)).sort((a, b) => perValore(a.l, b.l));
-    if (resto.length === 0) continue;
-    const mostrati = immobili ? resto.slice(0, LOTTI_PER_ZONA) : resto;
-    const altri = resto.length - mostrati.length;
+    // Immobili: the top lots only, three at most; crediti: every new lot.
+    const scelti = (immobili ? tutti.filter(({ l }) => nelTop(l)) : tutti)
+      .sort((a, b) => perValore(a.l, b.l))
+      .slice(0, immobili ? LOTTI_PER_ZONA : undefined);
+    if (scelti.length === 0) continue;
     sezioni.push({
-      testa: `${EMOJI_ZONA[zona.key]} *${esc(zona.name)}* · ${tutti.length} ${tutti.length === 1 ? 'nuovo' : 'nuovi'}`,
-      blocchi: mostrati.map(({ l }, i) => bloccoLotto(l, i + 1, emojiLotto(l, zona.key), baseUrl)),
-      coda:
-        altri > 0
-          ? `      …e altri ${altri}: <${baseUrl}/aste/${area}?cluster=${zona.number}|vedi la zona nell'app>`
-          : undefined,
+      testa: `${EMOJI_ZONA[zona.key]} *${esc(zona.name)}*`,
+      blocchi: scelti.map(({ l }, i) => bloccoLotto(l, i + 1, emojiLotto(l, zona.key), baseUrl)),
     });
   }
 
-  const intestazione = `${giornata}\n${visibili.length} ${
-    visibili.length === 1 ? 'nuovo lotto' : 'nuovi lotti'
-  }${immobili ? ' · prima il Top, poi i migliori per zona' : ''} 👇`;
+  const nuovi = `${visibili.length} ${visibili.length === 1 ? 'nuovo lotto' : 'nuovi lotti'}`;
+  if (immobili && sezioni.length === 0) {
+    return [`${giornata}\n${nuovi}, nessuno tra i top oggi.\n\n${chiusura}`];
+  }
+  const intestazione = immobili
+    ? `${giornata}\n${nuovi} · i top per zona, da ${euro(SOGLIA_TOP_EUR)} in su: ${NOMI_TOP} 👇`
+    : `${giornata}\n${nuovi} 👇`;
   return impacchetta(intestazione, sezioni, chiusura);
 }
