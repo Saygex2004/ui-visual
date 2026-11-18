@@ -908,12 +908,24 @@ a.landing-option:hover .landing-option-chevron {
   font-size: var(--text-sm);
 }
 
-.procedura-panel-link {
-  margin-top: var(--space-1);
-  font-size: var(--text-sm);
+/* The panel's actions: the procedure's scheda in the app first (primary),
+   then the Fallco page — outlined in the accent, the second choice. */
+.procedura-panel-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.procedura-panel-azioni .procedura-panel-link {
+  border-color: var(--color-accent);
   color: var(--color-accent-strong);
-  text-decoration: underline;
-  width: fit-content;
+  text-decoration: none;
+}
+
+.procedura-panel-azioni .procedura-panel-link:hover {
+  background: var(--color-surface-2);
 }
 
 /* Per-table toolbar (UI §4.2, Phase 13): labeled filter fields, then the

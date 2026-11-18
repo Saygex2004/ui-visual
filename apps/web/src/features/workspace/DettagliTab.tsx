@@ -19,7 +19,6 @@ import {
   NOT_AVAILABLE,
 } from '../dashboard/DataTable/formatting.js';
 import { OmiFacts } from '../dashboard/OmiFacts.js';
-import { ProceduraConcorsualeFacts } from '../dashboard/ProceduraConcorsualeFacts.js';
 import { ProceduraCollegata } from '../procedure/ProceduraCollegata.js';
 import type { ListingSearch } from '../dashboard/urlState.js';
 import { RelatedLots } from './RelatedLots.js';
@@ -156,22 +155,9 @@ export function DettagliTab({
       {/* Sits directly under "Vai all'annuncio", ahead of related lots and
           the OMI panel: the debtor's identity is read as part of judging the
           listing itself, not as trailing context (owner's call). */}
-      {detail.procedura_concorsuale ? (
-        <div className="procedura-panel" role="status">
-          <h3 className="procedura-panel-title">{t('dashboard:proceduraConcorsuale.title')}</h3>
-          <ProceduraConcorsualeFacts data={detail.procedura_concorsuale} />
-        </div>
-      ) : null}
-
-      {/* The same procedure in «Procedure concorsuali»: open it, or enter it. */}
-      <ProceduraCollegata
-        listingId={detail.id}
-        nomeSuggerito={detail.procedura_concorsuale?.nome}
-        codiceFiscaleSuggerito={
-          detail.procedura_concorsuale?.debitore?.codice_fiscale ??
-          detail.procedura_concorsuale?.debitore?.partita_iva
-        }
-      />
+      {/* One panel: the Fallco facts, and the same procedure in «Procedure
+          concorsuali» — open its scheda in the app, or enter it. */}
+      <ProceduraCollegata listingId={detail.id} fallco={detail.procedura_concorsuale} />
 
       {detail.blocco ? <RelatedLots blocco={detail.blocco} area={area} search={search} /> : null}
 

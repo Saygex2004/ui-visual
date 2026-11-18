@@ -1,9 +1,12 @@
-// In a lot's scheda (cluster immobili, cluster crediti): the lot's procedure
-// in «Procedure concorsuali» (DOMAIN_RULES.md §13). Listed → a button to its
-// scheda. Not listed but the lot names one (kind, court, number, year) → the
-// form to enter it, filled in from the lot, then its scheda. An esecuzione,
-// or a lot missing a part, shows nothing; so does an account without the
-// view.
+// In a lot's scheda (cluster immobili, cluster crediti): ONE panel,
+// «Procedura concorsuale collegata» (DOMAIN_RULES.md §13). It holds the
+// Fallco facts when the lot has them, and the same procedure in «Procedure
+// concorsuali»: «Apri la scheda della procedura nell'app» — the first choice,
+// a primary button — beside «Vai in procedura su Fallco», outlined. A
+// procedure not listed in the app, but named by the lot (kind, court, number,
+// year), is offered as «Crea in Procedure concorsuali»: the entry form,
+// filled in from the lot, then its scheda. An account without the view sees
+// the Fallco part only; an esecuzione, or a lot missing a part, nothing.
 import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -22,23 +25,21 @@ import { ApiError } from '../../lib/apiClient.js';
 import { translateApiError } from '../../lib/translateApiError.js';
 import { useMe } from '../auth/hooks.js';
 import { formatNumeroAnno } from '../dashboard/DataTable/formatting.js';
+import {
+  ProceduraConcorsualeFacts,
+  type ProceduraConcorsualeFactsData,
+} from '../dashboard/ProceduraConcorsualeFacts.js';
 import { useCreateProcedura, useProceduraDelLotto } from './hooks.js';
 import { ProceduraForm } from './ProceduraForm.js';
-import { ValutazioneDot } from './Valutazione.js';
 import './procedure.css';
 
 export interface ProceduraCollegataProps {
   listingId: string;
-  /** From the Fallco facts, when the lot has them: the form's suggestions. */
-  nomeSuggerito?: string | null;
-  codiceFiscaleSuggerito?: string | null;
+  /** The Fallco facts the lot matched, if any. */
+  fallco: ProceduraConcorsualeFactsData | null;
 }
 
-export function ProceduraCollegata({
-  listingId,
-  nomeSuggerito,
-  codiceFiscaleSuggerito,
-}: ProceduraCollegataProps) {
+export function ProceduraCollegata({ listingId, fallco }: ProceduraCollegataProps) {
   const { t } = useTranslation('procedure');
   const navigate = useNavigate();
   const me = useMe().data;
@@ -48,7 +49,9 @@ export function ProceduraCollegata({
   const [creando, setCreando] = useState(false);
   const [errore, setErrore] = useState<{ message: string; esistente?: string } | null>(null);
 
-  if (!abilitata || !data || (!data.procedura && !data.proposta)) return null;
+  const procedura = abilitata ? (data?.procedura ?? null) : null;
+  const proposta = abilitata && !procedura ? (data?.proposta ?? null) : null;
+  if (!fallco && !procedura && !proposta) return null;
 
   function apri(id: string, tab?: Bucket) {
     void navigate({
@@ -75,50 +78,53 @@ export function ProceduraCollegata({
     });
   }
 
-  const p = data.procedura;
+  // The app's action, ahead of Fallco's: the preferred one.
+  const azioneApp = procedura ? (
+    <Button size="small" onClick={() => apri(procedura.id, procedura.bucket)}>
+      {t('collegamento.apri')}
+      <ArrowRight aria-hidden="true" size={14} />
+    </Button>
+  ) : proposta ? (
+    <Button
+      size="small"
+      onClick={() => {
+        setErrore(null);
+        setCreando(true);
+      }}
+    >
+      <Plus aria-hidden="true" size={14} />
+      {t('collegamento.crea')}
+    </Button>
+  ) : null;
+
   return (
-    <section className="procedura-panel procedura-collegata" aria-labelledby="procedura-collegata">
-      <h3 id="procedura-collegata" className="procedura-panel-title">
-        {t('collegamento.title')}
-      </h3>
-      {p ? (
-        <>
-          <p className="procedura-collegata-nome">
-            <ValutazioneDot value={p.valutazione} />
-            <strong>{p.nome}</strong>
-          </p>
-          <p className="procedura-collegata-dati">
-            {[t(`tipo.${p.tipo}`), formatNumeroAnno(p.numero, p.anno), p.tribunale]
-              .filter(Boolean)
-              .join(' · ')}
-            {p.valutazione ? ` · ${t(`valutazione.value.${p.valutazione}`)}` : ''}
-          </p>
-          <div className="procedura-collegata-azioni">
-            <Button size="small" onClick={() => apri(p.id, p.bucket)}>
-              {t('collegamento.apri')}
-              <ArrowRight aria-hidden="true" size={14} />
-            </Button>
-          </div>
-        </>
+    <div className="procedura-panel procedura-collegata" role="status">
+      <h3 className="procedura-panel-title">{t('dashboard:proceduraConcorsuale.title')}</h3>
+      {fallco ? (
+        <ProceduraConcorsualeFacts data={fallco} azioni={azioneApp} />
       ) : (
         <>
-          <p className="procedura-collegata-dati">{t('collegamento.assente')}</p>
-          <div className="procedura-collegata-azioni">
-            <Button
-              size="small"
-              onClick={() => {
-                setErrore(null);
-                setCreando(true);
-              }}
-            >
-              <Plus aria-hidden="true" size={14} />
-              {t('collegamento.crea')}
-            </Button>
-          </div>
+          {procedura ? (
+            <>
+              <p className="procedura-panel-nome">{procedura.nome}</p>
+              <p className="procedura-panel-facts">
+                {[
+                  t(`tipo.${procedura.tipo}`),
+                  formatNumeroAnno(procedura.numero, procedura.anno),
+                  procedura.tribunale,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </>
+          ) : (
+            <p className="procedura-panel-facts">{t('collegamento.assente')}</p>
+          )}
+          <div className="procedura-panel-azioni">{azioneApp}</div>
         </>
       )}
 
-      {data.proposta ? (
+      {proposta ? (
         <DialogRoot open={creando} onOpenChange={setCreando}>
           <DialogPortal>
             <DialogOverlay className="procedure-window-backdrop" />
@@ -129,7 +135,7 @@ export function ProceduraCollegata({
                 </DialogTitle>
               </div>
               <div className="procedure-window-content">
-                <p className="procedura-collegata-dati">{t('collegamento.creaTesto')}</p>
+                <p className="procedura-panel-facts">{t('collegamento.creaTesto')}</p>
                 {errore ? (
                   <div className="procedure-create-error">
                     <StatusDisplay variant="error" message={errore.message} />
@@ -150,9 +156,10 @@ export function ProceduraCollegata({
                 <ProceduraForm
                   nuova
                   iniziale={{
-                    ...data.proposta,
-                    nome: nomeSuggerito ?? '',
-                    codice_fiscale: codiceFiscaleSuggerito ?? null,
+                    ...proposta,
+                    nome: fallco?.nome ?? '',
+                    codice_fiscale:
+                      fallco?.debitore?.codice_fiscale ?? fallco?.debitore?.partita_iva ?? null,
                   }}
                   submitting={crea.isPending}
                   onSubmit={inserisci}
@@ -163,6 +170,6 @@ export function ProceduraCollegata({
           </DialogPortal>
         </DialogRoot>
       ) : null}
-    </section>
+    </div>
   );
 }

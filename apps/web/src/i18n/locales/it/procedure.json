@@ -305,8 +305,7 @@
     "verificatoDa": "Registro verificato da"
   },
   "collegamento": {
-    "title": "In Procedure concorsuali",
-    "apri": "Apri la scheda della procedura",
+    "apri": "Apri la scheda della procedura nell'app",
     "assente": "Questa procedura non è ancora tra le Procedure concorsuali.",
     "crea": "Crea in Procedure concorsuali",
     "creaTitolo": "Crea la procedura del lotto",

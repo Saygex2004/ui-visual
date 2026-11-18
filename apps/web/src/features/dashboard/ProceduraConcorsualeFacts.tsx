@@ -3,8 +3,12 @@
 // procedure in the new Part A collection (DATA_MODEL.md §17). Structurally
 // parallel to OmiFacts.tsx: the caller owns the wrapping element, the title,
 // and the "no match at all" branch (this component only renders the two
-// "matched" states — with and without debtor detail yet).
+// "matched" states — with and without debtor detail yet). `azioni` go ahead
+// of the Fallco link, in the same row: in a lot's scheda, the procedure's own
+// scheda in the app comes first (ProceduraCollegata).
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ExternalLink } from 'lucide-react';
 import { formatText } from './DataTable/formatting.js';
 
 export interface ProceduraConcorsualeFactsData {
@@ -24,7 +28,13 @@ export interface ProceduraConcorsualeFactsData {
   available: boolean;
 }
 
-export function ProceduraConcorsualeFacts({ data }: { data: ProceduraConcorsualeFactsData }) {
+export function ProceduraConcorsualeFacts({
+  data,
+  azioni,
+}: {
+  data: ProceduraConcorsualeFactsData;
+  azioni?: ReactNode;
+}) {
   const { t } = useTranslation('dashboard');
   return (
     <>
@@ -61,14 +71,18 @@ export function ProceduraConcorsualeFacts({ data }: { data: ProceduraConcorsuale
           {t('proceduraConcorsuale.debitoreNonDisponibile')}
         </p>
       )}
-      <a
-        href={data.link}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="procedura-panel-link"
-      >
-        {t('proceduraConcorsuale.vaiAllaProcedura')}
-      </a>
+      <div className="procedura-panel-azioni">
+        {azioni}
+        <a
+          href={data.link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="ui-button ui-button-secondary ui-button-small procedura-panel-link"
+        >
+          {t('proceduraConcorsuale.vaiAllaProcedura')}
+          <ExternalLink aria-hidden="true" size={14} />
+        </a>
+      </div>
     </>
   );
 }

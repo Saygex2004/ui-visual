@@ -93,12 +93,21 @@ test('lists procedures, opens the scheda, saves the questionnaire', async ({ pag
   await expect(page).toHaveURL(/\/aste\/immobili\/lotto\/\d+/);
 
   // …and back: the lot's scheda opens its procedure's.
+  // One panel: the Fallco facts, the app's scheda first, Fallco's page second.
   const collegata = page.locator('.procedura-collegata');
+  await expect(page.locator('.procedura-panel')).toHaveCount(1);
   await expect(collegata).toContainText('COSTRUZIONI ADRIATICHE');
-  await expect(collegata).toContainText('Da monitorare');
+  const azioni = collegata
+    .locator('.procedura-panel-azioni')
+    .getByRole('button')
+    .or(collegata.locator('.procedura-panel-azioni').getByRole('link'));
+  await expect(azioni).toHaveText([
+    "Apri la scheda della procedura nell'app",
+    'Vai in procedura su Fallco',
+  ]);
   await collegata.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${SHOTS}/procedure-dal-lotto.png` });
-  await collegata.getByRole('button', { name: 'Apri la scheda della procedura' }).click();
+  await collegata.getByRole('button', { name: "Apri la scheda della procedura nell'app" }).click();
   await expect(page).toHaveURL(/\/procedure\?.*procedura=fc-seedBari55Aa/);
   await expect(
     page.getByRole('dialog').getByRole('heading', { name: /COSTRUZIONI ADRIATICHE/ }),
@@ -123,7 +132,8 @@ test('a lot whose procedure is not listed: entered from the lot, then opened', a
   );
   await page.goto('/aste/immobili/lotto/1021');
   const collegata = page.locator('.procedura-collegata');
-  await expect(collegata).toContainText('non è ancora tra le Procedure concorsuali');
+  // In the same panel as the Fallco facts, ahead of the Fallco page.
+  await expect(collegata).toContainText('Vai in procedura su Fallco');
   await collegata.getByRole('button', { name: 'Crea in Procedure concorsuali' }).click();
 
   const finestra = page.getByRole('dialog', { name: 'Crea la procedura del lotto' });
