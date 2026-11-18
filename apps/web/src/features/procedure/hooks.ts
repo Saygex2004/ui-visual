@@ -15,6 +15,17 @@ import * as procedureApi from './api.js';
 export const procedureQueryKey = ['procedure'] as const;
 export const proceduraQueryKey = (id: string) => ['procedure', 'dettaglio', id] as const;
 export const proceduraActivityQueryKey = (id: string) => ['procedure', 'storico', id] as const;
+export const proceduraDelLottoQueryKey = (listingId: string) =>
+  ['procedure', 'lotto', listingId] as const;
+
+/** From a lot's scheda: its procedure in the view, or what to enter. */
+export function useProceduraDelLotto(listingId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: proceduraDelLottoQueryKey(listingId),
+    queryFn: () => procedureApi.fetchProceduraDelLotto(listingId),
+    enabled,
+  });
+}
 
 export function useProcedure() {
   return useQuery({ queryKey: procedureQueryKey, queryFn: procedureApi.fetchProcedure });
@@ -41,6 +52,8 @@ function dopoScrittura(queryClient: QueryClient, res: ProceduraDetailResponse) {
   queryClient.setQueryData(proceduraQueryKey(id), res);
   void queryClient.invalidateQueries({ queryKey: procedureQueryKey, exact: true });
   void queryClient.invalidateQueries({ queryKey: proceduraActivityQueryKey(id) });
+  // A lot's link may now point here.
+  void queryClient.invalidateQueries({ queryKey: ['procedure', 'lotto'] });
 }
 
 export function useCreateProcedura() {
@@ -66,6 +79,7 @@ export function useDeleteProcedura(id: string) {
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: proceduraQueryKey(id) });
       void queryClient.invalidateQueries({ queryKey: procedureQueryKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: ['procedure', 'lotto'] });
     },
   });
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  propostaDaLotto,
   bucketProcedura,
   chiaveLotto,
   costruisciVistaProcedure,
@@ -117,6 +118,33 @@ describe('famigliaLottoEstesa', () => {
     expect(chiaveLotto(lotto({ numero: null }))).toBeNull();
     expect(chiaveLotto(lotto({ tipo_procedura: 'Contenzioso Civile' }))).toBeNull();
     expect(chiaveLotto(lotto())).toBe('MILANO 76 2021 F');
+  });
+});
+
+describe('propostaDaLotto', () => {
+  const lotto = (tipo_procedura: string | null, numero: string | null = '12', anno = '2024') => ({
+    tribunale: ' Tribunale di Torino ',
+    numero,
+    anno,
+    tipo_procedura,
+  });
+
+  it('reads kind, court, number and year from the lot', () => {
+    expect(propostaDaLotto(lotto('Fallimentare'))).toEqual({
+      tipo: 'fallimento',
+      tribunale: 'Tribunale di Torino',
+      numero: '12',
+      anno: '2024',
+    });
+    expect(propostaDaLotto(lotto('Liquidazione Giudiziale'))?.tipo).toBe('liquidazione_giudiziale');
+    expect(propostaDaLotto(lotto('Concordato preventivo'))?.tipo).toBe('concordato');
+  });
+
+  it('proposes nothing for a lot that cannot link to a procedure', () => {
+    expect(propostaDaLotto(lotto('Esecuzione immobiliare'))).toBeNull();
+    expect(propostaDaLotto(lotto('Ricorso concordato minore'))).toBeNull();
+    expect(propostaDaLotto(lotto('Fallimentare', null))).toBeNull();
+    expect(propostaDaLotto(lotto('Fallimentare', '12', '24'))).toBeNull();
   });
 });
 

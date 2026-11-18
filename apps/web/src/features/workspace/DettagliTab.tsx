@@ -20,6 +20,7 @@ import {
 } from '../dashboard/DataTable/formatting.js';
 import { OmiFacts } from '../dashboard/OmiFacts.js';
 import { ProceduraConcorsualeFacts } from '../dashboard/ProceduraConcorsualeFacts.js';
+import { ProceduraCollegata } from '../procedure/ProceduraCollegata.js';
 import type { ListingSearch } from '../dashboard/urlState.js';
 import { RelatedLots } from './RelatedLots.js';
 import { DocumentiPanel } from './DocumentiPanel.js';
@@ -161,6 +162,16 @@ export function DettagliTab({
           <ProceduraConcorsualeFacts data={detail.procedura_concorsuale} />
         </div>
       ) : null}
+
+      {/* The same procedure in «Procedure concorsuali»: open it, or enter it. */}
+      <ProceduraCollegata
+        listingId={detail.id}
+        nomeSuggerito={detail.procedura_concorsuale?.nome}
+        codiceFiscaleSuggerito={
+          detail.procedura_concorsuale?.debitore?.codice_fiscale ??
+          detail.procedura_concorsuale?.debitore?.partita_iva
+        }
+      />
 
       {detail.blocco ? <RelatedLots blocco={detail.blocco} area={area} search={search} /> : null}
 

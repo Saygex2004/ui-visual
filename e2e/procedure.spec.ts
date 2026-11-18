@@ -91,6 +91,58 @@ test('lists procedures, opens the scheda, saves the questionnaire', async ({ pag
   await bari.getByRole('button', { name: 'Apri scheda' }).click();
   await scheda.locator('a.procedure-lotto-link').first().click();
   await expect(page).toHaveURL(/\/aste\/immobili\/lotto\/\d+/);
+
+  // …and back: the lot's scheda opens its procedure's.
+  const collegata = page.locator('.procedura-collegata');
+  await expect(collegata).toContainText('COSTRUZIONI ADRIATICHE');
+  await expect(collegata).toContainText('Da monitorare');
+  await collegata.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${SHOTS}/procedure-dal-lotto.png` });
+  await collegata.getByRole('button', { name: 'Apri la scheda della procedura' }).click();
+  await expect(page).toHaveURL(/\/procedure\?.*procedura=fc-seedBari55Aa/);
+  await expect(
+    page.getByRole('dialog').getByRole('heading', { name: /COSTRUZIONI ADRIATICHE/ }),
+  ).toBeVisible();
+});
+
+// A lot whose procedure is not listed yet. The seed has no such lot (every
+// numbered one belongs to a Fallco procedure), so the lookup is answered here
+// with what the server proposes for one (its own rule is asserted in
+// procedure.integration.test.ts); the creation itself is real.
+test('a lot whose procedure is not listed: entered from the lot, then opened', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await loginAsAdmin(page);
+  const numero = `8${RUN_ID}`;
+  await page.route('**/api/procedure/lotto/1021', (route) =>
+    route.fulfill({
+      json: {
+        procedura: null,
+        proposta: { tipo: 'concordato', tribunale: 'Tribunale di Torino', numero, anno: '2024' },
+      },
+    }),
+  );
+  await page.goto('/aste/immobili/lotto/1021');
+  const collegata = page.locator('.procedura-collegata');
+  await expect(collegata).toContainText('non è ancora tra le Procedure concorsuali');
+  await collegata.getByRole('button', { name: 'Crea in Procedure concorsuali' }).click();
+
+  const finestra = page.getByRole('dialog', { name: 'Crea la procedura del lotto' });
+  await expect(finestra.getByLabel('Tribunale')).toHaveValue('Tribunale di Torino');
+  await expect(finestra.getByLabel('Numero')).toHaveValue(numero);
+  await expect(finestra.getByLabel('Anno')).toHaveValue('2024');
+  await finestra.getByLabel('Nome procedura').fill(`VERDI ${RUN_ID} SRL`);
+  await page.screenshot({ path: `${SHOTS}/procedure-crea-dal-lotto.png` });
+  await finestra.getByRole('button', { name: 'Crea procedura' }).click();
+
+  await expect(page).toHaveURL(/\/procedure\?.*procedura=op-/);
+  const scheda = page.getByRole('dialog');
+  await expect(scheda.getByRole('heading', { name: `VERDI ${RUN_ID} SRL` })).toBeVisible();
+  await expect(scheda.getByText('Concordato', { exact: true }).first()).toBeVisible();
+
+  // Tidy: the entry goes.
+  await scheda.getByRole('button', { name: 'Elimina' }).click();
+  await page.locator('.ui-confirm').getByRole('button', { name: 'Elimina' }).click();
+  await expect(riga(page, `VERDI ${RUN_ID} SRL`)).toHaveCount(0);
 });
 
 test('an operator enters a concordato by hand', async ({ page }) => {

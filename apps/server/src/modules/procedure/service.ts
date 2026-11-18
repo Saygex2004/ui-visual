@@ -23,6 +23,11 @@ import { procedureOperatoreRepo, procedureSchedeRepo } from '../../repositories/
 
 export interface VistaIndicizzata extends VistaProcedure {
   perId: Map<string, RigaProcedura>;
+  /** Lot id → the procedure listing it (a Fallco one first, should an
+   *  operator entry share its key). */
+  perLotto: Map<string, string>;
+  /** Every lot the dashboard shows, by id. */
+  lottiPerId: Map<string, LottoSorgente>;
 }
 
 function lottoDaRiga(
@@ -120,12 +125,25 @@ export class ProcedureService {
       procedureOperatoreRepo.listAll(this.db),
       procedureSchedeRepo.listAll(this.db),
     ]);
+    const lotti = lottiDalCache(this.cache);
     const vista = costruisciVistaProcedure({
       fallco: this.cache.proceduraDocs(),
       operatore: operatore.map((p) => ({ ...p, id: idProceduraOperatore(p.id) })),
       schede,
-      lotti: lottiDalCache(this.cache),
+      lotti,
     });
-    return { ...vista, perId: new Map(vista.righe.map((r) => [r.id, r])) };
+    // `vista.lotti` holds the Fallco procedures first.
+    const perLotto = new Map<string, string>();
+    for (const [id, gruppo] of vista.lotti) {
+      for (const l of [...gruppo.attivi, ...gruppo.passati]) {
+        if (!perLotto.has(l.id)) perLotto.set(l.id, id);
+      }
+    }
+    return {
+      ...vista,
+      perId: new Map(vista.righe.map((r) => [r.id, r])),
+      perLotto,
+      lottiPerId: new Map(lotti.map((l) => [l.id, l])),
+    };
   }
 }

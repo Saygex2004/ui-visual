@@ -143,6 +143,22 @@ export type RichiediDocumentoRelazioneRequest = z.infer<
 
 /** The procedures to export: one row each, the table's facts and the
  *  questionnaire. Ids unknown to the view are left out. */
+/** A lot's procedure in the view (API_CONTRACT.md §12.5): the one listing
+ *  the lot, or what to enter so that one does. */
+export const ProceduraDelLottoResponseSchema = z.object({
+  procedura: ProceduraRowSchema.nullable(),
+  proposta: z
+    .object({
+      tipo: TipoProceduraSchema,
+      tribunale: z.string(),
+      numero: z.string(),
+      anno: z.string(),
+    })
+    .nullable(),
+});
+
+export type ProceduraDelLottoResponse = z.infer<typeof ProceduraDelLottoResponseSchema>;
+
 export const EsportaProcedureRequestSchema = z.object({
   ids: z.array(z.string().min(1)).min(1).max(2000),
 });

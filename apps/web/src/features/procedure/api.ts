@@ -4,6 +4,7 @@ import type {
   ActivityListResponse,
   CreateProceduraOperatoreRequest,
   EsportaProcedureResponse,
+  ProceduraDelLottoResponse,
   PatchSchedaProceduraRequest,
   ProceduraDetailResponse,
   ProcedureListResponse,
@@ -41,6 +42,11 @@ export function patchScheda(
   body: PatchSchedaProceduraRequest,
 ): Promise<ProceduraDetailResponse> {
   return api.patch<ProceduraDetailResponse>(`/procedure/${encodeURIComponent(id)}/scheda`, body);
+}
+
+/** A cluster lot's procedure, or what to enter (API_CONTRACT.md §12.5). */
+export function fetchProceduraDelLotto(listingId: string): Promise<ProceduraDelLottoResponse> {
+  return api.get<ProceduraDelLottoResponse>(`/procedure/lotto/${encodeURIComponent(listingId)}`);
 }
 
 /** Each procedure's full row, for the CSV (API_CONTRACT.md §12.4). */

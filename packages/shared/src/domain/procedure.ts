@@ -105,6 +105,33 @@ export function chiaveLotto(lotto: {
   return [tribunaleKey(lotto.tribunale), numeroKey(lotto.numero), lotto.anno, famiglia].join(' ');
 }
 
+const TIPO_DI_FAMIGLIA: Readonly<Record<Famiglia, TipoProcedura>> = {
+  F: 'fallimento',
+  LG: 'liquidazione_giudiziale',
+  C: 'concordato',
+};
+
+/** The procedure an operator would enter for a lot that has none listed
+ *  (DOMAIN_RULES.md §13), read from the lot — kind, court, number, year, as
+ *  the lot writes them, so the new entry links back to it. Null when the lot
+ *  cannot link to any procedure (an esecuzione, a part missing). */
+export function propostaDaLotto(lotto: {
+  tribunale: string | null;
+  numero: string | null;
+  anno: string | null;
+  tipo_procedura: string | null;
+}): { tipo: TipoProcedura; tribunale: string; numero: string; anno: string } | null {
+  if (chiaveLotto(lotto) === null) return null;
+  const anno = lotto.anno!.trim();
+  if (!/^\d{4}$/.test(anno)) return null;
+  return {
+    tipo: TIPO_DI_FAMIGLIA[famigliaLottoEstesa(lotto.tipo_procedura)!],
+    tribunale: lotto.tribunale!.trim(),
+    numero: lotto.numero!.trim(),
+    anno,
+  };
+}
+
 /** The procedure side for an operator entry: normalised the same way as a
  *  lot, since both are typed by people. */
 export function chiaveProceduraOperatore(p: {

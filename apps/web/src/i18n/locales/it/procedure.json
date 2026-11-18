@@ -303,5 +303,13 @@
     "dataChiusura": "Data di chiusura",
     "verificatoIl": "Registro verificato il",
     "verificatoDa": "Registro verificato da"
+  },
+  "collegamento": {
+    "title": "In Procedure concorsuali",
+    "apri": "Apri la scheda della procedura",
+    "assente": "Questa procedura non è ancora tra le Procedure concorsuali.",
+    "crea": "Crea in Procedure concorsuali",
+    "creaTitolo": "Crea la procedura del lotto",
+    "creaTesto": "Tipo, tribunale, numero e anno vengono dal lotto: aggiungi il nome della procedura. Dopo la creazione si apre la sua scheda."
   }
 }

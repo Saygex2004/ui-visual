@@ -248,7 +248,8 @@ a.procedure-lotto-link:focus-visible {
   position: fixed;
   inset: 0;
   background: var(--color-scrim);
-  z-index: 40;
+  /* A modal: above a scheda drawer too (the lot's, ProceduraCollegata). */
+  z-index: var(--z-modal);
 }
 
 .procedure-window {
@@ -256,7 +257,7 @@ a.procedure-lotto-link:focus-visible {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: 41;
+  z-index: calc(var(--z-modal) + 1);
   display: flex;
   flex-direction: column;
   width: min(36rem, calc(100vw - var(--space-8)));
@@ -557,4 +558,27 @@ a.procedure-lotto-link:focus-visible {
 /* The groups bar sits between the toolbar and the table, inside the tabs. */
 .procedure-view .gruppi-bar {
   margin-top: var(--space-3);
+}
+
+/* A lot's procedure, in the lot's scheda (ProceduraCollegata). */
+.procedura-collegata-nome {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.procedura-collegata-dati {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.procedura-collegata-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }

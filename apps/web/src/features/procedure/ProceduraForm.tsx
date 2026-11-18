@@ -3,25 +3,30 @@
 // overwritten with a stale copy.
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  TIPI_PROCEDURA,
-  type ProceduraOperatore,
-  type ProceduraOperatoreInput,
-  type TipoProcedura,
-} from '@pvp/shared';
+import { TIPI_PROCEDURA, type ProceduraOperatoreInput, type TipoProcedura } from '@pvp/shared';
 import { TextInput } from '../../components/TextInput.js';
 import { SelectField } from '../../components/SelectField.js';
 import { Field } from '../../components/Field.js';
 import { Button } from '../../components/Button.js';
 
 export interface ProceduraFormProps {
-  iniziale?: ProceduraOperatore | null;
+  /** The values to start from: the procedure being edited, or (with
+   *  `nuova`) a new one filled in from a lot. */
+  iniziale?: Partial<ProceduraOperatoreInput> | null;
+  /** A new procedure even though `iniziale` is given. */
+  nuova?: boolean;
   submitting: boolean;
   onSubmit: (dati: ProceduraOperatoreInput) => void;
   onCancel: () => void;
 }
 
-export function ProceduraForm({ iniziale, submitting, onSubmit, onCancel }: ProceduraFormProps) {
+export function ProceduraForm({
+  iniziale,
+  nuova = false,
+  submitting,
+  onSubmit,
+  onCancel,
+}: ProceduraFormProps) {
   const { t } = useTranslation('procedure');
   const [tipo, setTipo] = useState<TipoProcedura>(iniziale?.tipo ?? 'concordato');
   const [tribunale, setTribunale] = useState(iniziale?.tribunale ?? '');
@@ -121,7 +126,11 @@ export function ProceduraForm({ iniziale, submitting, onSubmit, onCancel }: Proc
           {t('actions.cancel')}
         </Button>
         <Button type="submit" disabled={submitting}>
-          {submitting ? t('actions.saving') : iniziale ? t('actions.save') : t('actions.create')}
+          {submitting
+            ? t('actions.saving')
+            : iniziale && !nuova
+              ? t('actions.save')
+              : t('actions.create')}
         </Button>
       </div>
     </form>

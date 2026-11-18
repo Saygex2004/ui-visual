@@ -165,6 +165,10 @@ Every route requires the `procedure` view (`403` otherwise); every account holdi
 
 `POST /procedure/export` `{ ids }` (1–2000) → `{ righe }`: for each listed procedure, in the order asked, `{ procedura, scheda, valutato_da_nomi, stato_registro_verificato_by_nome }` — the table row, the whole questionnaire (an untouched one as all nulls) and the names behind its account ids. Unknown or repeated ids are skipped. The page writes the CSV (`DOMAIN_RULES.md` §17); the server writes no file. The view's named groups are under `/procedure/gruppi` (§14).
 
+### 12.5 From a cluster lot (added 2026-11)
+
+`GET /procedure/lotto/:listingId` → `{ procedura, proposta }`, behind the same view gate: `procedura` = the table row (§12) of the procedure listing the lot — a Fallco one first — else null; `proposta` = `{ tipo, tribunale, numero, anno }` to enter by `POST /procedure` when no procedure lists the lot but the lot names one (`DOMAIN_RULES.md` §13), else null. A lot that is unknown, an esecuzione, or missing a part → both null (`200`).
+
 ## 13. Ricerche Sister (`/api/sister`, added 2026-11)
 
 Every route requires the `sister` view (`403` otherwise); every account holding it may do everything below. A person id is generated (`DATA_MODEL.md` §21); the codice fiscale travels only in request bodies, never in a URL.

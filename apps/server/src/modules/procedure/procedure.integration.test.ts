@@ -167,6 +167,68 @@ describe('procedure (HTTP, over the emulator)', () => {
     ).toBe(201);
   });
 
+  it('links a cluster lot to its procedure, or proposes the one to enter', async () => {
+    // A lot of a Fallco procedure: the procedure itself.
+    const bari = (await get('/procedure/lotto/1020')).json();
+    expect(bari).toMatchObject({ procedura: { id: BARI }, proposta: null });
+    // An archived lot links too.
+    expect((await get('/procedure/lotto/1050')).json().procedura.id).toBe(BARI);
+    // No number: nothing to link to, nothing to propose.
+    expect((await get('/procedure/lotto/1040')).json()).toEqual({
+      procedura: null,
+      proposta: null,
+    });
+    // Unknown lot: the same.
+    expect((await get('/procedure/lotto/999999')).json()).toEqual({
+      procedura: null,
+      proposta: null,
+    });
+    // Closed without the view.
+    expect((await get('/procedure/lotto/1020', await operatore(['immobili']))).statusCode).toBe(
+      403,
+    );
+
+    // A concordato's lot with no procedure listed: what to enter, read from
+    // the lot; once entered, the lot links to it.
+    const base = (await testDb().collection('listings').doc('1030').get()).data()!;
+    await testDb()
+      .collection('listings')
+      .doc('1099')
+      .set({
+        ...base,
+        id: 1099,
+        tipo_procedura: 'Concordato preventivo',
+        cod_tipo_rito: null,
+        tribunale: 'Tribunale di Torino',
+        numero: '12',
+        anno: '2024',
+        content_hash: 'hash-1099',
+      });
+    cache?.stopPolling();
+    await app.close();
+    ({ app, cache } = await buildApp(loadConfig(TEST_ENV), testDb()));
+    adminCookie = await loginAs(app, 'admin', 'AdminPass123!');
+
+    const prima = (await get('/procedure/lotto/1099')).json();
+    expect(prima).toEqual({
+      procedura: null,
+      proposta: {
+        tipo: 'concordato',
+        tribunale: 'Tribunale di Torino',
+        numero: '12',
+        anno: '2024',
+      },
+    });
+    const creata = await send('POST', '/procedure', { ...prima.proposta, nome: 'ROSSI SPA' });
+    expect(creata.statusCode).toBe(201);
+    const id = creata.json().dettaglio.procedura.id;
+    expect(creata.json().dettaglio.lotti_attivi.map((l: { id: string }) => l.id)).toEqual(['1099']);
+    expect((await get('/procedure/lotto/1099')).json()).toMatchObject({
+      procedura: { id, nome: 'ROSSI SPA' },
+      proposta: null,
+    });
+  });
+
   it('never edits or deletes a Fallco procedure', async () => {
     expect((await send('PATCH', `/procedure/${BARI}`, { nome: 'x' })).statusCode).toBe(400);
     expect((await send('DELETE', `/procedure/${BARI}`)).statusCode).toBe(400);

@@ -30,6 +30,8 @@ import {
   type UtenteProcedura,
   EsportaProcedureRequestSchema,
   EsportaProcedureResponseSchema,
+  ProceduraDelLottoResponseSchema,
+  propostaDaLotto,
   schedaVuota,
 } from '@pvp/shared';
 import type { SnapshotCache } from '../../cache/index.js';
@@ -107,6 +109,19 @@ export function registerProcedureModule(app: FastifyInstance, deps: ProcedureMod
     vista: 'procedure',
     prefisso: '/procedure',
     esistenti: async () => new Set((await service.vista()).perId.keys()),
+  });
+
+  // From a lot's scheda in a cluster (API_CONTRACT.md §12.5): the procedure
+  // listing the lot, else what to enter so that one does.
+  app.get<{ Params: { lid: string } }>('/procedure/lotto/:lid', vistaProcedure, async (req) => {
+    const vista = await service.vista();
+    const id = vista.perLotto.get(req.params.lid);
+    const procedura = id ? (vista.perId.get(id) ?? null) : null;
+    const lotto = vista.lottiPerId.get(req.params.lid);
+    return ProceduraDelLottoResponseSchema.parse({
+      procedura,
+      proposta: procedura || !lotto ? null : propostaDaLotto(lotto),
+    });
   });
 
   // CSV export (API_CONTRACT.md §12.4): one row per procedure, the table's
