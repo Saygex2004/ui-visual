@@ -26,6 +26,12 @@ function parse(id: string, data: unknown): PartecipazioniSister {
   });
 }
 
+/** Every record, by person id — for the flag in the list. */
+export async function listAll(db: Firestore): Promise<Map<string, PartecipazioniSister>> {
+  const snap = await db.collection(COLLECTION).get();
+  return new Map(snap.docs.map((d) => [d.id, parse(d.id, d.data())]));
+}
+
 export async function get(db: Firestore, personaId: string): Promise<PartecipazioniSister> {
   const snap = await db.collection(COLLECTION).doc(personaId).get();
   return snap.exists ? parse(personaId, snap.data()) : vuota(personaId);

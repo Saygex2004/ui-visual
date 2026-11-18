@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { PersonaSisterRow } from '@pvp/shared';
-import { filtraPersone, ordinaPersone, portafogliPresenti } from './sisterData.js';
+import { daCompletare, filtraPersone, ordinaPersone, portafogliPresenti } from './sisterData.js';
 
 const riga = (over: Partial<PersonaSisterRow>): PersonaSisterRow => ({
   id: 'a',
@@ -13,6 +13,7 @@ const riga = (over: Partial<PersonaSisterRow>): PersonaSisterRow => ({
   ultima_ricerca_at: '2026-11-10T10:00:00.000Z',
   ultima_ricerca_by_nome: 'admin',
   creata_at: '2026-11-01T10:00:00.000Z',
+  partecipazioni: { auto: false, esito: null, n: null },
   ...over,
 });
 
@@ -53,5 +54,22 @@ describe('sisterData', () => {
 
   it('lists the portfolios in use, sorted', () => {
     expect(portafogliPresenti(righe)).toEqual(['Augusto', 'Diocleziano']);
+  });
+
+  it('«Completa le ricerche» takes searches not complete and shareholdings asked for', () => {
+    const tutte = [
+      riga({ id: 'fatta' }),
+      riga({ id: 'mai', stato: 'mai_cercata' }),
+      riga({ id: 'errore', stato: 'errore' }),
+      riga({ id: 'part-da-cercare', partecipazioni: { auto: true, esito: null, n: null } }),
+      riga({ id: 'part-da-leggere', partecipazioni: { auto: true, esito: 'trovato', n: null } }),
+      riga({ id: 'part-fatte', partecipazioni: { auto: true, esito: 'trovato', n: 2 } }),
+      riga({
+        id: 'part-nessuna',
+        partecipazioni: { auto: true, esito: 'nessun_risultato', n: null },
+      }),
+      riga({ id: 'part-non-chieste', partecipazioni: { auto: false, esito: null, n: null } }),
+    ];
+    expect(daCompletare(tutte)).toEqual(['mai', 'errore', 'part-da-cercare', 'part-da-leggere']);
   });
 });

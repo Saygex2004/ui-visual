@@ -11,6 +11,7 @@ export const SORT_PERSONE = [
   'portafoglio',
   'fabbricati',
   'terreni',
+  'partecipazioni',
   'stato',
   'ultima_ricerca',
 ] as const;
@@ -46,6 +47,16 @@ const ORDINE_STATO: Record<StatoPersonaSister, number> = {
   nessun_immobile: 4,
 };
 
+/** Companies found first, then "found", "to search", "none", not asked. */
+function pesoPartecipazioni(r: PersonaSisterRow): number {
+  const p = r.partecipazioni;
+  if (p.n !== null) return 1000 + p.n;
+  if (p.esito === 'trovato') return 3;
+  if (p.auto && p.esito === null) return 2;
+  if (p.esito === 'nessun_risultato') return 1;
+  return 0;
+}
+
 /** Newest search first by default: the person just searched is on top. */
 export function ordinaPersone(
   righe: readonly PersonaSisterRow[],
@@ -67,6 +78,8 @@ export function ordinaPersone(
         return segno * (a.fabbricati - b.fabbricati);
       case 'terreni':
         return segno * (a.terreni - b.terreni);
+      case 'partecipazioni':
+        return segno * (pesoPartecipazioni(a) - pesoPartecipazioni(b));
       case 'stato':
         return segno * (ORDINE_STATO[a.stato] - ORDINE_STATO[b.stato]);
       case 'ultima_ricerca':
@@ -80,4 +93,20 @@ export function ordinaPersone(
 
 export function portafogliPresenti(righe: readonly PersonaSisterRow[]): string[] {
   return [...new Set(righe.map((r) => r.portafoglio))].sort((a, b) => a.localeCompare(b, 'it'));
+}
+
+/** The people a «Completa le ricerche» would work on, in the table's order:
+ *  a SISTER search not complete, or shareholdings asked for and not there. */
+export function daCompletare(righe: readonly PersonaSisterRow[]): string[] {
+  return righe
+    .filter(
+      (r) =>
+        r.stato === 'mai_cercata' ||
+        r.stato === 'da_completare' ||
+        r.stato === 'errore' ||
+        (r.partecipazioni.auto &&
+          (r.partecipazioni.esito === null ||
+            (r.partecipazioni.esito === 'trovato' && r.partecipazioni.n === null))),
+    )
+    .map((r) => r.id);
 }

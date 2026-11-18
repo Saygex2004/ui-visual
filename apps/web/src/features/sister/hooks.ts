@@ -10,6 +10,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type {
   CreaPersonaSisterRequest,
+  ImportaPersoneSisterRequest,
   PartecipazioniSisterResponse,
   PersonaSisterResponse,
   TipoCatasto,
@@ -125,8 +126,14 @@ const FERMANO = new Set([
   'errors.sister.inCorso',
 ]);
 
-async function ricerca(queryClient: QueryClient, id: string, modo: 'completa' | 'mancanti') {
-  if (avanzamenti.has(id)) return;
+/** One person's full search. Resolves when it ends, with its last failure
+ *  (null when it went through). */
+async function ricerca(
+  queryClient: QueryClient,
+  id: string,
+  modo: 'completa' | 'mancanti',
+): Promise<unknown> {
+  if (avanzamenti.has(id)) return null;
   errori.delete(id);
   const imposta = (a: Avanzamento) => {
     avanzamenti.set(id, a);
@@ -175,6 +182,7 @@ async function ricerca(queryClient: QueryClient, id: string, modo: 'completa' | 
     void queryClient.invalidateQueries({ queryKey: personeQueryKey, exact: true });
     void queryClient.invalidateQueries({ queryKey: personaActivityQueryKey(id) });
   }
+  return errori.get(id) ?? null;
 }
 
 /** Starts a search: 'completa' from the nationwide lookup, 'mancanti' only
@@ -232,5 +240,164 @@ export function useDatiPartecipazioni(id: string) {
   return useMutation({
     mutationFn: () => sisterApi.datiPartecipazioni(id),
     onSuccess: (res) => dopoPartecipazioni(queryClient, id, res),
+  });
+}
+
+// ---- the bulk queue: a file, or «Completa le ricerche» ----
+//
+// One person after the other (SISTER allows one session): the SISTER search
+// when it is not complete, then — for a person whose file row said «S» — the
+// shareholdings from InfoCamere, lookup then data. Driven by the page, like a
+// single search; leaving the page stops it, and «Completa le ricerche» picks
+// up whatever is left.
+
+export interface StatoCoda {
+  attiva: boolean;
+  totale: number;
+  fatte: number;
+  correnteId: string | null;
+  /** People whose search or shareholdings failed. */
+  errori: number;
+  /** Why the queue stopped early (the SISTER service itself), if it did. */
+  fermata: unknown;
+  /** Why InfoCamere was skipped for the rest of the queue, if it was. */
+  avvisoInfocamere: unknown;
+  /** Whether it stopped because the operator asked. */
+  interrotta: boolean;
+  /** Asked to stop: it will once the person in progress is done. */
+  arresto: boolean;
+  /** Which run this is (1, 2, …): a run's outcome can be dismissed. */
+  esecuzione: number;
+}
+
+let coda: StatoCoda = {
+  attiva: false,
+  totale: 0,
+  fatte: 0,
+  correnteId: null,
+  errori: 0,
+  fermata: null,
+  avvisoInfocamere: null,
+  interrotta: false,
+  arresto: false,
+  esecuzione: 0,
+};
+let stopRichiesto = false;
+
+function impostaCoda(c: Partial<StatoCoda>) {
+  coda = { ...coda, ...c };
+  avvisa();
+}
+
+/** InfoCamere answers after which no further paid call can go through. */
+const INFOCAMERE_FERMANO = new Set([
+  'errors.sister.infocamere.credito',
+  'errors.sister.infocamere.credenziali',
+  'errors.sister.infocamere.non_abilitato',
+  'errors.sister.infocamere.nonConfigurata',
+]);
+
+async function lavoraPersona(
+  queryClient: QueryClient,
+  id: string,
+  saltaInfocamere: boolean,
+): Promise<{ sister: unknown; infocamere: unknown }> {
+  const res = await sisterApi.fetchPersona(id);
+  const p = res.persona;
+  let sister: unknown = null;
+  if (res.abilitata && ['mai_cercata', 'da_completare', 'errore'].includes(p.stato)) {
+    sister = await ricerca(queryClient, id, p.ricerca_nazionale ? 'mancanti' : 'completa');
+  }
+  let infocamere: unknown = null;
+  if (p.partecipazioni_auto && !saltaInfocamere) {
+    try {
+      let r = await sisterApi.fetchPartecipazioni(id);
+      if (r.partecipazioni.abilitata) {
+        if (!r.partecipazioni.ricerca) r = await sisterApi.cercaPartecipazioni(id);
+        if (r.partecipazioni.ricerca?.esito === 'trovato' && !r.partecipazioni.dati) {
+          r = await sisterApi.datiPartecipazioni(id);
+        }
+        queryClient.setQueryData(partecipazioniQueryKey(id), r);
+      }
+    } catch (err) {
+      infocamere = err;
+    }
+  }
+  return { sister, infocamere };
+}
+
+async function eseguiCoda(queryClient: QueryClient, ids: readonly string[]) {
+  if (coda.attiva || ids.length === 0) return;
+  stopRichiesto = false;
+  impostaCoda({
+    attiva: true,
+    totale: ids.length,
+    fatte: 0,
+    correnteId: null,
+    errori: 0,
+    fermata: null,
+    avvisoInfocamere: null,
+    interrotta: false,
+    arresto: false,
+    esecuzione: coda.esecuzione + 1,
+  });
+  let saltaInfocamere = false;
+  try {
+    for (const id of ids) {
+      if (stopRichiesto) {
+        impostaCoda({ interrotta: true });
+        break;
+      }
+      impostaCoda({ correnteId: id });
+      let r: { sister: unknown; infocamere: unknown };
+      try {
+        r = await lavoraPersona(queryClient, id, saltaInfocamere);
+      } catch (err) {
+        r = { sister: err, infocamere: null };
+      }
+      impostaCoda({
+        fatte: coda.fatte + 1,
+        errori: coda.errori + (r.sister || r.infocamere ? 1 : 0),
+      });
+      void queryClient.invalidateQueries({ queryKey: personeQueryKey, exact: true });
+      if (r.sister instanceof ApiError && FERMANO.has(r.sister.key)) {
+        impostaCoda({ fermata: r.sister });
+        break;
+      }
+      if (r.infocamere instanceof ApiError && INFOCAMERE_FERMANO.has(r.infocamere.key)) {
+        saltaInfocamere = true;
+        impostaCoda({ avvisoInfocamere: r.infocamere });
+      }
+    }
+  } finally {
+    impostaCoda({ attiva: false, correnteId: null, arresto: false });
+    void queryClient.invalidateQueries({ queryKey: personeQueryKey, exact: true });
+  }
+}
+
+/** The bulk queue: where it is, and how to start or stop it. Stopping lets
+ *  the person in progress finish. */
+export function useCoda() {
+  const queryClient = useQueryClient();
+  const stato = useSyncExternalStore(iscrivi, () => coda);
+  const avvia = useCallback(
+    (ids: readonly string[]) => void eseguiCoda(queryClient, ids),
+    [queryClient],
+  );
+  const ferma = useCallback(() => {
+    stopRichiesto = true;
+    impostaCoda({ arresto: true });
+  }, []);
+  return { stato, avvia, ferma };
+}
+
+export function useImportaPersone() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ImportaPersoneSisterRequest) => sisterApi.importaPersone(body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: personeQueryKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: portafogliQueryKey });
+    },
   });
 }

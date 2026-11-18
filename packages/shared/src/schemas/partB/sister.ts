@@ -115,6 +115,10 @@ export const PersonaSisterSchema = z.object({
   ricerca_nazionale: RicercaNazionaleSchema.nullable().default(null),
   province: z.record(z.string(), RicercaProvinciaSchema).default({}),
   in_corso: z.object({ at: instant, by: z.string() }).nullable().default(null),
+  /** Shareholdings from InfoCamere to be fetched by themselves, after the
+   *  SISTER search (a file row with «S», DOMAIN_RULES.md §16). Paid: set only
+   *  by an import the operator confirmed. */
+  partecipazioni_auto: z.boolean().default(false),
 });
 
 export const PersonaSisterInputSchema = z.object({

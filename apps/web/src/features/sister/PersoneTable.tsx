@@ -9,6 +9,7 @@ import { Button } from '../../components/Button.js';
 import { StatusDisplay } from '../../components/StatusDisplay.js';
 import { formatTimestamp } from '../dashboard/DataTable/formatting.js';
 import type { SortPersone } from './sisterData.js';
+import { Badge } from '../../components/Badge.js';
 import { StatoPersona } from './StatoPersona.js';
 import '../dashboard/DataTable/dataTable.css';
 
@@ -33,6 +34,18 @@ export interface PersoneTableProps {
   onOpen: (id: string) => void;
   emptyMessage: string;
   onEmptyReset?: () => void;
+}
+
+/** The shareholdings flag: asked for by the file, and where they stand. */
+function FlagPartecipazioni({ p }: { p: PersonaSisterRow['partecipazioni'] }) {
+  const { t } = useTranslation('sister');
+  if (p.n !== null) {
+    return <Badge variant="accent">{t('flag.societa', { count: p.n })}</Badge>;
+  }
+  if (p.esito === 'trovato') return <Badge variant="accent">{t('flag.trovate')}</Badge>;
+  if (p.esito === 'nessun_risultato') return <Badge variant="neutral">{t('flag.nessuna')}</Badge>;
+  if (p.auto) return <Badge variant="warning">{t('flag.daCercare')}</Badge>;
+  return <span className="sister-cell-muted">{'—'}</span>;
 }
 
 export function PersoneTable({
@@ -65,7 +78,7 @@ export function PersoneTable({
     {
       key: 'nominativo',
       headerKey: 'columns.nominativo',
-      width: '220px',
+      width: '180px',
       grow: true,
       render: (r) =>
         r.nominativo ? (
@@ -95,15 +108,21 @@ export function PersoneTable({
       render: (r) => r.terreni,
     },
     {
+      key: 'partecipazioni',
+      headerKey: 'columns.partecipazioni',
+      width: '130px',
+      render: (r) => <FlagPartecipazioni p={r.partecipazioni} />,
+    },
+    {
       key: 'stato',
       headerKey: 'columns.stato',
-      width: '170px',
+      width: '150px',
       render: (r) => <StatoPersona stato={r.stato} inCorso={inCorso(r.id)} />,
     },
     {
       key: 'ultima_ricerca',
       headerKey: 'columns.ultimaRicerca',
-      width: '170px',
+      width: '150px',
       render: (r) =>
         r.ultima_ricerca_at ? (
           <span className="sister-cell-quando">

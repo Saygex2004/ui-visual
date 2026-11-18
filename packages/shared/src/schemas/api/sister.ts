@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { instant } from '../common.js';
 import {
   DatiPartecipazioniSchema,
+  ESITI_RICERCA_PARTECIPAZIONI,
   NominativoSisterSchema,
   RicercaPartecipazioniSchema,
   PersonaSisterInputSchema,
@@ -36,6 +37,14 @@ export const PersonaSisterRowSchema = z.object({
   ultima_ricerca_at: instant.nullable(),
   ultima_ricerca_by_nome: z.string().nullable(),
   creata_at: instant,
+  /** The shareholdings flag: asked for by the import, and where they stand. */
+  partecipazioni: z.object({
+    auto: z.boolean(),
+    /** Null until the InfoCamere lookup ran. */
+    esito: z.enum(ESITI_RICERCA_PARTECIPAZIONI).nullable(),
+    /** Companies in the data, once fetched. */
+    n: z.number().int().nonnegative().nullable(),
+  }),
 });
 
 export const PersoneSisterListResponseSchema = z.object({
@@ -60,6 +69,7 @@ export const PersonaSisterViewSchema = z.object({
     RicercaProvinciaSchema.extend({ chiave: z.string(), by_nome: z.string().nullable() }),
   ),
   in_corso: z.boolean(),
+  partecipazioni_auto: z.boolean(),
 });
 
 export const PersonaSisterResponseSchema = z.object({
@@ -71,6 +81,33 @@ export const PortafogliSisterResponseSchema = z.object({ portafogli: z.array(z.s
 
 export const CreaPersonaSisterRequestSchema = PersonaSisterInputSchema;
 export const PatchPersonaSisterRequestSchema = PersonaSisterPatchSchema;
+
+/** Bulk insertion from a file (CSV): at most 200 rows, already checked by the
+ *  page and checked again here. */
+export const MAX_RIGHE_IMPORT_SISTER = 200;
+
+export const ImportaPersoneSisterRequestSchema = z.object({
+  persone: z
+    .array(
+      PersonaSisterInputSchema.extend({
+        /** «S» in the file: fetch the shareholdings by themselves (paid). */
+        partecipazioni: z.boolean().default(false),
+      }),
+    )
+    .min(1)
+    .max(MAX_RIGHE_IMPORT_SISTER),
+});
+
+export const ImportaPersoneSisterResponseSchema = z.object({
+  risultati: z.array(
+    z.object({
+      id: z.string(),
+      codice_fiscale: z.string(),
+      /** Created now, or already in the list (its portfolio left as it is). */
+      esito: z.enum(['creata', 'esistente']),
+    }),
+  ),
+});
 
 export const CercaProvinciaSisterRequestSchema = z.object({
   provincia: z.string().regex(/^[A-Z]{2}$/),
@@ -100,3 +137,5 @@ export type PersonaSisterResponse = z.infer<typeof PersonaSisterResponseSchema>;
 export type PortafogliSisterResponse = z.infer<typeof PortafogliSisterResponseSchema>;
 export type CreaPersonaSisterRequest = z.input<typeof CreaPersonaSisterRequestSchema>;
 export type CercaProvinciaSisterRequest = z.infer<typeof CercaProvinciaSisterRequestSchema>;
+export type ImportaPersoneSisterRequest = z.input<typeof ImportaPersoneSisterRequestSchema>;
+export type ImportaPersoneSisterResponse = z.infer<typeof ImportaPersoneSisterResponseSchema>;

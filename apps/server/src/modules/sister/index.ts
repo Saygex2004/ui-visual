@@ -15,6 +15,8 @@ import type { FastifyInstance } from 'fastify';
 import {
   CercaProvinciaSisterRequestSchema,
   CreaPersonaSisterRequestSchema,
+  ImportaPersoneSisterRequestSchema,
+  ImportaPersoneSisterResponseSchema,
   PatchPersonaSisterRequestSchema,
   PersonaSisterResponseSchema,
   PersoneSisterListResponseSchema,
@@ -97,6 +99,7 @@ export function registerSisterModule(app: FastifyInstance, deps: SisterModuleDep
           Object.entries(p.province).map(([chiave, r]) => ({ ...r, chiave, by_nome: nome(r.by) })),
         ),
         in_corso: inCorso,
+        partecipazioni_auto: p.partecipazioni_auto,
       },
     });
   }
@@ -134,7 +137,11 @@ export function registerSisterModule(app: FastifyInstance, deps: SisterModuleDep
   }
 
   app.get('/sister/persone', vistaSister, async () => {
-    const [persone, nome] = await Promise.all([sisterPersoneRepo.listAll(db), nomiUtenti(db)]);
+    const [persone, nome, partecipazioni] = await Promise.all([
+      sisterPersoneRepo.listAll(db),
+      nomiUtenti(db),
+      sisterPartecipazioniRepo.listAll(db),
+    ]);
     return PersoneSisterListResponseSchema.parse({
       abilitata: sister !== null,
       persone: persone.map((p) => {
@@ -151,6 +158,11 @@ export function registerSisterModule(app: FastifyInstance, deps: SisterModuleDep
           ultima_ricerca_at: ultime[0]?.at ?? null,
           ultima_ricerca_by_nome: nome(ultime[0]?.by ?? null),
           creata_at: p.creata_at,
+          partecipazioni: {
+            auto: p.partecipazioni_auto,
+            esito: partecipazioni.get(p.id)?.ricerca?.esito ?? null,
+            n: partecipazioni.get(p.id)?.dati?.partecipazioni.length ?? null,
+          },
         };
       }),
     });
@@ -189,6 +201,42 @@ export function registerSisterModule(app: FastifyInstance, deps: SisterModuleDep
     });
     reply.code(201);
     return vista(esito.creata);
+  });
+
+  // Bulk insertion from a file (DOMAIN_RULES.md §16). A code already in the
+  // list keeps its portfolio; «S» asks for its shareholdings too. The searches
+  // themselves are driven by the page, one person after the other.
+  app.post('/sister/persone/import', vistaSister, async (req) => {
+    const parsed = ImportaPersoneSisterRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const cf = parsed.error.issues.some((i) => i.path.includes('codice_fiscale'));
+      throw new ApiError(400, cf ? 'errors.sister.codiceFiscale' : 'errors.common.validation');
+    }
+    const userId = req.user!.id;
+    const risultati: { id: string; codice_fiscale: string; esito: 'creata' | 'esistente' }[] = [];
+    const visti = new Set<string>();
+    for (const riga of parsed.data.persone) {
+      if (visti.has(riga.codice_fiscale)) continue;
+      visti.add(riga.codice_fiscale);
+      const esito = await sisterPersoneRepo.create(db, riga, userId);
+      const id = 'creata' in esito ? esito.creata.id : esito.esistente;
+      if ('creata' in esito) {
+        await activityRepo.appendEvent(db, {
+          listing_id: soggettoPersona(id),
+          type: 'persona_creata',
+          actor_id: userId,
+          details: { portafoglio: riga.portafoglio, import: true },
+        });
+      }
+      if (riga.partecipazioni) await sisterPersoneRepo.chiediPartecipazioniAuto(db, id);
+      risultati.push({
+        id,
+        codice_fiscale: riga.codice_fiscale,
+        esito: 'creata' in esito ? 'creata' : 'esistente',
+      });
+    }
+    app.log.info({ righe: risultati.length, userId }, 'sister: import');
+    return ImportaPersoneSisterResponseSchema.parse({ risultati });
   });
 
   app.get<{ Params: { id: string } }>('/sister/persone/:id', vistaSister, async (req) =>

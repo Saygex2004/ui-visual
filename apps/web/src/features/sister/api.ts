@@ -5,6 +5,8 @@ import type {
   ActivityListResponse,
   CercaProvinciaSisterRequest,
   CreaPersonaSisterRequest,
+  ImportaPersoneSisterRequest,
+  ImportaPersoneSisterResponse,
   PartecipazioniSisterResponse,
   PersonaSisterResponse,
   PersoneSisterListResponse,
@@ -27,6 +29,13 @@ export function fetchPersona(id: string): Promise<PersonaSisterResponse> {
 
 export function creaPersona(body: CreaPersonaSisterRequest): Promise<PersonaSisterResponse> {
   return api.post<PersonaSisterResponse>('/sister/persone', body);
+}
+
+/** Bulk insertion from a file: creates the new people, names the existing. */
+export function importaPersone(
+  body: ImportaPersoneSisterRequest,
+): Promise<ImportaPersoneSisterResponse> {
+  return api.post<ImportaPersoneSisterResponse>('/sister/persone/import', body);
 }
 
 export function aggiornaPortafoglio(

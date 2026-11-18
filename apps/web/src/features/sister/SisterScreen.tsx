@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Plus, Search } from 'lucide-react';
+import { ListRestart, Plus, Search, Upload } from 'lucide-react';
 import { STATI_PERSONA_SISTER } from '@pvp/shared';
 import { Field } from '../../components/Field.js';
 import { TextInput } from '../../components/TextInput.js';
@@ -21,8 +21,15 @@ import {
 } from '../../components/Dialog.js';
 import { ApiError } from '../../lib/apiClient.js';
 import { translateApiError, translateLoadError } from '../../lib/translateApiError.js';
-import { useAvviaRicerca, useCreaPersona, usePersone, useRicercheInCorso } from './hooks.js';
 import {
+  useAvviaRicerca,
+  useCoda,
+  useCreaPersona,
+  usePersone,
+  useRicercheInCorso,
+} from './hooks.js';
+import {
+  daCompletare,
   filtraPersone,
   ordinaPersone,
   portafogliPresenti,
@@ -31,6 +38,8 @@ import {
 import { PersoneTable } from './PersoneTable.js';
 import { PersonaDrawer } from './PersonaDrawer.js';
 import { NuovaPersonaForm } from './NuovaPersonaForm.js';
+import { ImportaDialog } from './ImportaDialog.js';
+import { CodaBanner } from './CodaBanner.js';
 import type { PannelloPersona, SisterSearch } from './urlState.js';
 import '../dashboard/dashboard.css';
 import './sister.css';
@@ -43,6 +52,8 @@ export function SisterScreen() {
   const crea = useCreaPersona();
   const avvia = useAvviaRicerca();
   const inCorso = useRicercheInCorso();
+  const coda = useCoda();
+  const [importando, setImportando] = useState(false);
   // Kept out of the URL on purpose: it holds codes and names.
   const [q, setQ] = useState('');
   const [creando, setCreando] = useState(false);
@@ -66,6 +77,7 @@ export function SisterScreen() {
   const portafogli = useMemo(() => portafogliPresenti(righe), [righe]);
   const filtriAttivi = Boolean(q || search.portafoglio || search.stato);
   const abilitata = data?.abilitata ?? false;
+  const daFare = useMemo(() => daCompletare(righe), [righe]);
 
   function apri(id: string, pannello: PannelloPersona = 'dettagli') {
     void navigate({ to: '/sister', search: (prev) => ({ ...prev, persona: id, pannello }) });
@@ -124,16 +136,30 @@ export function SisterScreen() {
           <h1 className="area-title">{t('title')}</h1>
           <p className="sister-subtitle">{t('subtitle')}</p>
         </div>
-        <Button
-          onClick={() => {
-            setErroreCrea(null);
-            setCreando(true);
-          }}
-        >
-          <Plus aria-hidden="true" size={15} />
-          {t('actions.new')}
-        </Button>
+        <div className="sister-header-azioni">
+          {abilitata && daFare.length > 0 && !coda.stato.attiva ? (
+            <Button severity="secondary" onClick={() => coda.avvia(daFare)}>
+              <ListRestart aria-hidden="true" size={15} />
+              {t('coda.completa', { n: daFare.length })}
+            </Button>
+          ) : null}
+          <Button severity="secondary" onClick={() => setImportando(true)}>
+            <Upload aria-hidden="true" size={15} />
+            {t('import.apri')}
+          </Button>
+          <Button
+            onClick={() => {
+              setErroreCrea(null);
+              setCreando(true);
+            }}
+          >
+            <Plus aria-hidden="true" size={15} />
+            {t('actions.new')}
+          </Button>
+        </div>
       </header>
+
+      <CodaBanner righe={righe} />
 
       {isLoading ? <StatusDisplay variant="loading" message={t('states.loading')} /> : null}
       {isError ? (
@@ -228,6 +254,15 @@ export function SisterScreen() {
           onClose={chiudi}
         />
       ) : null}
+
+      <ImportaDialog
+        open={importando}
+        codaAttiva={coda.stato.attiva}
+        onOpenChange={setImportando}
+        onImportati={(ids) => {
+          if (abilitata) coda.avvia(ids);
+        }}
+      />
 
       <DialogRoot
         open={creando}

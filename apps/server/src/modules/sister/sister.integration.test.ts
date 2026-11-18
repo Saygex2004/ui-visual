@@ -329,4 +329,79 @@ describe('ricerche Sister (HTTP, over the emulator)', () => {
     const con = await loginAs(app, 'mrossi', 'UserPass123!');
     expect((await send('GET', '/sister/persone', undefined, con)).statusCode).toBe(200);
   });
+
+  describe('import from a file', () => {
+    const CF2 = 'BNCLRA75M41F205A';
+    const CF3 = 'VRDGPP90E15L219K';
+
+    it('creates the new ones, keeps the existing ones, and flags the «S» rows', async () => {
+      const esistente = await nuova('Augusto');
+      const r = await send('POST', '/sister/persone/import', {
+        persone: [
+          { codice_fiscale: CF, portafoglio: 'Diocleziano', partecipazioni: false },
+          { codice_fiscale: CF2.toLowerCase(), portafoglio: 'Traiano', partecipazioni: true },
+          { codice_fiscale: CF3, portafoglio: 'Traiano' },
+          // The same code twice in the file: one person.
+          { codice_fiscale: CF2, portafoglio: 'Traiano', partecipazioni: true },
+        ],
+      });
+      expect(r.statusCode).toBe(200);
+      const risultati = r.json().risultati as {
+        id: string;
+        codice_fiscale: string;
+        esito: string;
+      }[];
+      expect(risultati.map((x) => [x.codice_fiscale, x.esito])).toEqual([
+        [CF, 'esistente'],
+        [CF2, 'creata'],
+        [CF3, 'creata'],
+      ]);
+      expect(risultati[0]!.id).toBe(esistente);
+
+      const elenco = (await send('GET', '/sister/persone')).json().persone as {
+        codice_fiscale: string;
+        portafoglio: string;
+        partecipazioni: { auto: boolean; esito: string | null; n: number | null };
+      }[];
+      const per = new Map(elenco.map((x) => [x.codice_fiscale, x]));
+      // An existing person keeps its portfolio.
+      expect(per.get(CF)!.portafoglio).toBe('Augusto');
+      expect(per.get(CF2)!.partecipazioni).toEqual({ auto: true, esito: null, n: null });
+      expect(per.get(CF3)!.partecipazioni).toEqual({ auto: false, esito: null, n: null });
+      // Nothing was searched: the page drives the searches.
+      expect(sister.nazionali).toEqual([]);
+    });
+
+    it('a later file without «S» does not undo an «S»', async () => {
+      await send('POST', '/sister/persone/import', {
+        persone: [{ codice_fiscale: CF2, portafoglio: 'Traiano', partecipazioni: true }],
+      });
+      await send('POST', '/sister/persone/import', {
+        persone: [{ codice_fiscale: CF2, portafoglio: 'Traiano', partecipazioni: false }],
+      });
+      const elenco = (await send('GET', '/sister/persone')).json().persone;
+      expect(elenco[0].partecipazioni.auto).toBe(true);
+    });
+
+    it('refuses a wrong code, an empty portfolio, an empty or oversized file', async () => {
+      const sbagliato = await send('POST', '/sister/persone/import', {
+        persone: [{ codice_fiscale: 'RSSMRA80A01H501X', portafoglio: 'A' }],
+      });
+      expect(sbagliato.statusCode).toBe(400);
+      expect(sbagliato.json().error.key).toBe('errors.sister.codiceFiscale');
+      expect(
+        (
+          await send('POST', '/sister/persone/import', {
+            persone: [{ codice_fiscale: CF, portafoglio: '' }],
+          })
+        ).statusCode,
+      ).toBe(400);
+      expect((await send('POST', '/sister/persone/import', { persone: [] })).statusCode).toBe(400);
+      const troppe = Array.from({ length: 201 }, () => ({ codice_fiscale: CF, portafoglio: 'A' }));
+      expect((await send('POST', '/sister/persone/import', { persone: troppe })).statusCode).toBe(
+        400,
+      );
+      expect((await send('GET', '/sister/persone')).json().persone).toEqual([]);
+    });
+  });
 });

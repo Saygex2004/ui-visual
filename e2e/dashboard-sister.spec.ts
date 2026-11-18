@@ -148,3 +148,41 @@ test('the scheda on a phone', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
   await scheda.screenshot({ path: 'aste-shots/18-sister-mobile.png' });
 });
+
+// Bulk insertion from a CSV file: the rows are read and shown before anything
+// is sent — the good ones, the paid InfoCamere calls «S» will make, the rows
+// that cannot go in — then the people are inserted and searched one after the
+// other, and the list carries the shareholdings flag.
+test('bulk insertion from a CSV file', async ({ page }) => {
+  test.setTimeout(150_000);
+  const CON = 'GLLLGU85M15F205Z';
+  const SENZA = 'NRANNA70A41L219B';
+  await loginAsAdmin(page);
+  await page.goto('/sister');
+  await page.getByRole('button', { name: 'Carica file' }).click();
+  const finestra = page.getByRole('dialog', { name: 'Carica un file di persone' });
+  await finestra.getByLabel('File CSV').setInputFiles({
+    name: 'persone.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      `codice_fiscale;portafoglio;partecipazioni\r\n${CON};Traiano;S\r\n${SENZA};Traiano;S\r\nRSSMRA80A01H501X;Traiano;N\r\n`,
+    ),
+  });
+  await expect(finestra).toContainText('Persone da inserire: 2');
+  await expect(finestra).toContainText('fino a 4 chiamate a pagamento');
+  await expect(finestra).toContainText('Riga 4: codice fiscale non valido.');
+  await finestra.screenshot({ path: 'aste-shots/22-sister-import.png' });
+  await finestra.getByRole('button', { name: 'Inserisci e cerca (2)' }).click();
+
+  const coda = page.locator('.sister-coda');
+  await expect(coda).toContainText('Ricerche in corso');
+  await expect(coda).toContainText('Ricerche finite: 2 persone.', { timeout: 120_000 });
+
+  const riga = (cf: string) =>
+    page.locator('.sister-table .data-table-body-row').filter({ hasText: cf });
+  await expect(riga(CON)).toContainText('Completa');
+  await expect(riga(CON)).toContainText('2 società');
+  await expect(riga(SENZA)).toContainText('Nessuna');
+  // Nothing left to complete for these two.
+  await page.screenshot({ path: 'aste-shots/23-sister-import-finito.png' });
+});

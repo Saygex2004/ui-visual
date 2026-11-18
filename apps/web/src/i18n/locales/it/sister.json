@@ -39,7 +39,8 @@
     "terreni": "Terreni",
     "stato": "Stato",
     "ultimaRicerca": "Ultima ricerca",
-    "azioni": "Azioni"
+    "azioni": "Azioni",
+    "partecipazioni": "Partecipazioni"
   },
   "table": {
     "open": "Apri",
@@ -182,5 +183,49 @@
       "dati": "Recupera dati partecipazioni",
       "vedi": "Vedi partecipazioni"
     }
+  },
+  "flag": {
+    "societa_one": "{{count}} società",
+    "societa_other": "{{count}} società",
+    "trovate": "Trovate",
+    "nessuna": "Nessuna",
+    "daCercare": "Da cercare"
+  },
+  "import": {
+    "apri": "Carica file",
+    "title": "Carica un file di persone",
+    "intro": "Un file CSV con tre colonne: codice fiscale, portafoglio crediti, partecipazioni (S o N). Con S, dopo SISTER si cercano anche le partecipazioni su InfoCamere.",
+    "modello": "Scarica il modello CSV",
+    "file": "File CSV",
+    "persone": "Persone da inserire: {{n}}",
+    "partecipazioni": "Con partecipazioni (S): {{n}}. Per loro partirà anche InfoCamere: fino a {{chiamate}} chiamate a pagamento sul conto Telemaco.",
+    "scartate": "Righe che non entrano: {{n}}",
+    "altriErrori": "…e altre {{n}}.",
+    "nessunaRiga": "Nessuna riga valida da inserire.",
+    "codaAttiva": "C'è già una serie di ricerche in corso: aspetta che finisca.",
+    "inserisci": "Inserisci e cerca ({{n}})",
+    "errore": "Non è stato possibile inserire le persone.",
+    "motivo": {
+      "codiceFiscale": "Riga {{riga}}: codice fiscale non valido.",
+      "portafoglioMancante": "Riga {{riga}}: manca il portafoglio.",
+      "partecipazioniNonValide": "Riga {{riga}}: nella colonna partecipazioni scrivi S o N.",
+      "doppione": "Riga {{riga}}: stesso codice fiscale della riga {{prima}}.",
+      "troppeRighe": "Riga {{riga}}: oltre le 200 persone per file."
+    }
+  },
+  "coda": {
+    "completa": "Completa le ricerche ({{n}})",
+    "inCorso": "Ricerche in corso: {{fatte}} di {{totale}}",
+    "ora": "Ora: {{nome}}.",
+    "paginaAperta": "Tieni la pagina aperta: se la chiudi, riprendi con «Completa le ricerche».",
+    "finita": "Ricerche finite: {{totale}} persone.",
+    "interrotta": "Ricerche interrotte: {{fatte}} di {{totale}}. Riprendi con «Completa le ricerche».",
+    "fermata": "Ricerche ferme dopo {{fatte}} di {{totale}}: il servizio SISTER non risponde.",
+    "conErrori": "Con errori: {{n}} (lo vedi nella colonna Stato).",
+    "erroreServizio": "Il servizio di ricerca su SISTER non è raggiungibile.",
+    "infocamereSaltata": "Le partecipazioni InfoCamere sono state saltate per le persone rimanenti:",
+    "interrompi": "Interrompi",
+    "siFerma": "Si ferma dopo la persona in corso…",
+    "chiudi": "Chiudi il riepilogo"
   }
 }

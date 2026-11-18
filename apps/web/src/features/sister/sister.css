@@ -368,6 +368,98 @@
   border-top: 1px solid var(--color-border-soft);
 }
 
+/* ---- bulk: header actions, queue bar, import window ---- */
+
+.sister-header-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.sister-coda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.sister-coda[data-stato='fermata'] {
+  border-left-color: var(--color-danger);
+}
+
+.sister-coda[data-stato='finita'] {
+  border-left-color: var(--color-success);
+}
+
+.sister-coda-testo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-body);
+}
+
+.sister-coda-testo strong {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+}
+
+.sister-window-import {
+  width: min(36rem, calc(100vw - var(--space-8)));
+}
+
+.sister-import-modello {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+  font-size: var(--text-sm);
+  color: var(--color-accent);
+}
+
+.sister-import-input {
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text-body);
+  max-width: 100%;
+}
+
+.sister-import-anteprima {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  color: var(--color-text-body);
+}
+
+.sister-import-anteprima p {
+  margin: 0;
+}
+
+.sister-import-pagamento {
+  color: var(--color-warning-strong);
+}
+
+.sister-import-errori ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-5);
+  color: var(--color-danger-strong);
+}
+
 /* ---- new person window ---- */
 
 .sister-window-backdrop {

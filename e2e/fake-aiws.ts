@@ -23,7 +23,7 @@ const DIFFERITA = `<?xml version="1.0" encoding="ISO-8859-1"?>
 
 // Assetti proprietari: one fictional code with shares (two positions), one
 // without — "nothing found", as InfoCamere says it.
-const SENZA_PARTECIPAZIONI = 'BNCLRA75M41F205A';
+const SENZA_PARTECIPAZIONI = new Set(['BNCLRA75M41F205A', 'NRANNA70A41L219B']);
 const SOCI = `<?xml version="1.0" encoding="ISO-8859-1" standalone="yes"?>
 <Risposta><Testata><Riepilogo><IdRichiesta>AWE2E0000000000000002</IdRichiesta></Riepilogo></Testata>
 <dati><ListaPosizioni>
@@ -65,7 +65,7 @@ createServer((req, res) => {
   if (url.pathname.endsWith('/registroimprese/atti/ricerca/codicefiscale')) return xml(200, ATTI);
   if (url.pathname.endsWith('/registroimprese/atti/documento/chiave')) return xml(202, DIFFERITA);
   if (url.pathname.endsWith('/assettiproprietari/soci/ricerca/codicefiscale')) {
-    return url.searchParams.get('codiceFiscale') === SENZA_PARTECIPAZIONI
+    return SENZA_PARTECIPAZIONI.has(url.searchParams.get('codiceFiscale') ?? '')
       ? xml(200, NESSUN_RISULTATO)
       : xml(200, SOCI);
   }

@@ -54,6 +54,7 @@ export async function create(
       ricerca_nazionale: null,
       province: {},
       in_corso: null,
+      partecipazioni_auto: false,
     });
     return null;
   });
@@ -141,4 +142,10 @@ export async function salvaProvincia(
     .collection(COLLECTION)
     .doc(id)
     .update({ [`province.${chiave}`]: provincia, in_corso: null });
+}
+
+/** Asks for the shareholdings by themselves (a file row with «S»). Never
+ *  clears it: a later file without «S» must not undo a choice already made. */
+export async function chiediPartecipazioniAuto(db: Firestore, id: string): Promise<void> {
+  await db.collection(COLLECTION).doc(id).update({ partecipazioni_auto: true });
 }
