@@ -1,7 +1,7 @@
-// The daily Slack digest (API_CONTRACT.md §15, DOMAIN_RULES.md §18): after each
-// update of a scope, the scraper asks for it here; the lots that update saw
-// first are sorted into zones like the clusters and posted to the digest
-// channel. Every step is awaited before answering — Cloud Run cuts work left
+// The daily Slack digest (API_CONTRACT.md §15, DOMAIN_RULES.md §18): every day
+// at 09:00 the scraper's machine asks here for each scope's latest update; the
+// lots that update saw first are sorted into zones like the clusters and
+// posted to the digest channel. Every step is awaited before answering — Cloud Run cuts work left
 // after the response (DEPLOYMENT.md).
 //
 // Guarded three ways: a Google identity token of a service account of this

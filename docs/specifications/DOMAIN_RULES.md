@@ -254,7 +254,7 @@ Codes are kept as written: a partita IVA with a leading zero, a number like «29
 
 ## 18. The daily Slack digest (`DATA_MODEL.md` §24, added 2026-11)
 
-**When.** After every update of a scope that wrote its data (success or degraded): the scraper asks the dashboard at the end of its run, and the dashboard posts to the digest channel — immobili after the morning real-estate run, crediti after the corporate one. Each update is posted once; an update not over, or more than 36 hours old, is not posted.
+**When.** Every day at **09:00**, after the morning updates (immobili 07:00, crediti 07:45): the scraper's machine asks the dashboard for each scope's latest completed update (`pvp-scraper slack-digest --scope all`, a LaunchAgent), and the dashboard posts it to the digest channel — immobili first, then crediti. The updates themselves no longer post anything. Each update is posted once; an update not over, or more than 36 hours old, is not posted. If the Mac sleeps through 09:00, the digest goes out when it wakes.
 
 **Which lots.** Those the update saw for the first time (`first_seen_at` at or after its start), not archived, minus those the clusters exclude (§5). Sorted into zones exactly as the clusters (§§2–3).
 

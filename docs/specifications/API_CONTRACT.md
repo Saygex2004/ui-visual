@@ -220,7 +220,7 @@ Invalid bodies → `400 errors.common.validation`; unknown group → `404`.
 
 ## 15. Daily Slack digest (`/api/slack/digest`, added 2026-11)
 
-Not for the browser: called by the scraper at the end of each successful or degraded run (`DOMAIN_RULES.md` §18). No session; instead `Authorization: Bearer <Google identity token>`, minted for the audience `PVPDASH_PUBLIC_BASE_URL` by a service account of the project (checked with Google's tokeninfo: issuer, audience, verified `…@<project>.iam.gserviceaccount.com`, not expired) — else `401 errors.auth.unauthenticated`.
+Not for the browser: called by the scraper's machine every day at 09:00, once per scope, for its latest completed update (`DOMAIN_RULES.md` §18). No session; instead `Authorization: Bearer <Google identity token>`, minted for the audience `PVPDASH_PUBLIC_BASE_URL` by a service account of the project (checked with Google's tokeninfo: issuer, audience, verified `…@<project>.iam.gserviceaccount.com`, not expired) — else `401 errors.auth.unauthenticated`.
 
 | Method & path | Body → Response | Semantics |
 |---|---|---|
