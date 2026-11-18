@@ -3,12 +3,12 @@
 //
 // One digest per update of a scope, built from the lots that update saw for
 // the first time:
-//   - immobili: only the TOP lots — in the chosen places, worth at least
-//     SOGLIA_TOP_EUR — each in its own zone (cluster: Napoli in the Red Zone,
-//     Roma and Milano in the Blue Chip), LOTTI_PER_ZONA at most per zone,
-//     highest value first;
+//   - immobili: LOTTI_PER_ZONA lots per zone (cluster) — first its TOP lots
+//     (in the chosen places, worth at least SOGLIA_TOP_EUR; Napoli in the Red
+//     Zone, Roma and Milano in the Blue Chip), marked ⭐, then its other new
+//     lots, highest value first, up to three;
 //   - crediti (corporate): every new lot, cluster by cluster;
-//   - a zone with nothing to show is left out.
+//   - a zone with nothing new is left out.
 // Each lot: what and where, value, sale date, which procedure sells it, and
 // two links — its scheda in the app and the PVP announcement; a blank line
 // between lots (owner's call, 2026-11-18: shorter, airier).
@@ -67,7 +67,7 @@ const EMOJI_BENE: readonly [RegExp, string][] = [
   [/box|garage|posto auto|autorimess/i, '🚗'],
   [/terren|agricol/i, '🌾'],
   [/magazzin|deposit|cantin/i, '📦'],
-  [/albergh|hotel|struttura ricettiva/i, '🏨'],
+  [/alberg|hotel|ricettiv/i, '🏨'],
 ];
 
 export interface DigestInput {
@@ -145,8 +145,9 @@ function vende(l: Listing): string | null {
 
 function bloccoLotto(l: Listing, n: number, emoji: string, baseUrl: string): string {
   const area = areaSlugForScope(l.scope);
+  const stella = nelTop(l) ? '⭐ ' : '';
   const testa = [
-    `${n}. ${emoji} *${esc(l.tipo_bene ?? 'Lotto')}*`,
+    `${n}. ${stella}${emoji} *${esc(l.tipo_bene ?? 'Lotto')}*`,
     esc(dove(l)),
     `💶 ${l.valore_richiesto != null ? euro(l.valore_richiesto) : 'valore non indicato'}`,
     ...(dataIso(l.data_vendita) ? [`📅 asta ${dataIso(l.data_vendita)}`] : []),
@@ -213,10 +214,16 @@ export function componiDigest({ scope, quando, lotti, baseUrl }: DigestInput): s
   const zone = immobili ? REAL_ESTATE_CLUSTERS : CREDITS_CLUSTERS;
   for (const zona of zone) {
     const tutti = visibili.filter(({ c }) => c.clusterKey === zona.key);
-    // Immobili: the top lots only, three at most; crediti: every new lot.
-    const scelti = (immobili ? tutti.filter(({ l }) => nelTop(l)) : tutti)
-      .sort((a, b) => perValore(a.l, b.l))
-      .slice(0, immobili ? LOTTI_PER_ZONA : undefined);
+    const perValoreDi = (a: (typeof tutti)[number], b: (typeof tutti)[number]) =>
+      perValore(a.l, b.l);
+    // Immobili: the top lots first, then the most valuable, three in all;
+    // crediti: every new lot.
+    const scelti = immobili
+      ? [
+          ...tutti.filter(({ l }) => nelTop(l)).sort(perValoreDi),
+          ...tutti.filter(({ l }) => !nelTop(l)).sort(perValoreDi),
+        ].slice(0, LOTTI_PER_ZONA)
+      : [...tutti].sort(perValoreDi);
     if (scelti.length === 0) continue;
     sezioni.push({
       testa: `${EMOJI_ZONA[zona.key]} *${esc(zona.name)}*`,
@@ -225,11 +232,8 @@ export function componiDigest({ scope, quando, lotti, baseUrl }: DigestInput): s
   }
 
   const nuovi = `${visibili.length} ${visibili.length === 1 ? 'nuovo lotto' : 'nuovi lotti'}`;
-  if (immobili && sezioni.length === 0) {
-    return [`${giornata}\n${nuovi}, nessuno tra i top oggi.\n\n${chiusura}`];
-  }
   const intestazione = immobili
-    ? `${giornata}\n${nuovi} · i top per zona, da ${euro(SOGLIA_TOP_EUR)} in su: ${NOMI_TOP} 👇`
+    ? `${giornata}\n${nuovi} · i ${LOTTI_PER_ZONA} migliori per zona: prima i ⭐ top (da ${euro(SOGLIA_TOP_EUR)} in su a ${NOMI_TOP}), poi i più preziosi 👇`
     : `${giornata}\n${nuovi} 👇`;
   return impacchetta(intestazione, sezioni, chiusura);
 }

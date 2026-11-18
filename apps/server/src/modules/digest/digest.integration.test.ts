@@ -104,10 +104,10 @@ describe('slack digest (HTTP, over the emulator)', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ esito: 'inviato', lotti: 2 });
     const testo = inviati.join('\n');
-    // Roma from 200.000 €: a top lot, in its zone; Bari is new but not top.
+    // Roma from 200.000 €: a top lot, in its zone; Bari, not top, fills the Red Zone.
     expect(testo).toContain('🔵 *Blue Chip Zone');
     expect(testo).toContain('/aste/immobili/lotto/7001');
-    expect(testo).not.toContain('/aste/immobili/lotto/7002');
+    expect(testo).toContain('/aste/immobili/lotto/7002');
     // The seeded lots were first seen months ago: not this update's news.
     expect(testo).not.toContain('/lotto/1030');
 

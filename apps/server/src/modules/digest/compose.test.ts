@@ -54,7 +54,7 @@ describe('nelTop', () => {
 });
 
 describe('componiDigest', () => {
-  it('immobili: only the top lots, each in its own zone, three at most, a blank line between', () => {
+  it('immobili: three per zone, its top lots first (⭐), then the most valuable', () => {
     const lotti = [
       lotto({
         id: 1,
@@ -113,14 +113,14 @@ describe('componiDigest', () => {
     ];
     const t = tutto(componiDigest({ scope: 'immobili', quando: QUANDO, lotti, baseUrl: BASE }));
     expect(t).toMatch(
-      /^🏠 \*Immobili — aggiornamento del 19\/11\/2026\*\n11 nuovi lotti · i top per zona, da 200\.000 € in su/,
+      /^🏠 \*Immobili — aggiornamento del 19\/11\/2026\*\n11 nuovi lotti · i 3 migliori per zona: prima i ⭐ top \(da 200\.000 € in su/,
     );
-    expect(t).not.toContain('⭐');
-    // Red Zone: Napoli only.
+    // Red Zone: Napoli (top) first, then the two most valuable others —
+    // Pozzuoli, then one of the Bari lots.
     expect(t).toContain('🔴 *Red Zone — Core Tradizionale*');
-    expect(t).toContain('/aste/immobili/lotto/6|');
-    expect(t).not.toContain('/aste/immobili/lotto/7|');
-    expect(t).not.toContain('/aste/immobili/lotto/10|');
+    expect(t).toContain('1. ⭐ 🏢 *Appartamento* · Napoli · 💶 350.000 €');
+    expect(t).toContain('2. 🏢 *Appartamento* · Pozzuoli (Napoli) · 💶 800.000 €');
+    expect(t.match(/\/aste\/immobili\/lotto\/1[0-3]\|/g)).toHaveLength(1);
     // Blue Chip: four top lots, the three most valuable, highest first.
     expect(t).toContain('🔵 *Blue Chip Zone — Cash Flow Generativi*');
     expect(t.indexOf('1.250.000 €')).toBeLessThan(t.indexOf('900.000 €'));
@@ -128,7 +128,7 @@ describe('componiDigest', () => {
     expect(t).not.toContain('/aste/immobili/lotto/4|');
     expect(t).not.toContain('/aste/immobili/lotto/5|');
     expect(t).not.toContain('e altri');
-    // Zones with no top lot: not mentioned.
+    // Zones with nothing new: not mentioned.
     expect(t).not.toContain('Green Zone');
     expect(t).not.toContain('Black Zone');
     // A blank line between lots.
@@ -142,15 +142,17 @@ describe('componiDigest', () => {
     expect(t.endsWith(`📊 <${BASE}/aste/immobili|Apri la dashboard>`)).toBe(true);
   });
 
-  it('immobili with nothing top says so in one message', () => {
-    const m = componiDigest({
-      scope: 'immobili',
-      quando: QUANDO,
-      lotti: [lotto({})],
-      baseUrl: BASE,
-    });
-    expect(m).toHaveLength(1);
-    expect(m[0]).toContain('1 nuovo lotto, nessuno tra i top oggi.');
+  it('a zone with no top lot shows its three most valuable, without ⭐', () => {
+    const lotti = [120, 640, 95, 410, 300].map((k, i) =>
+      lotto({ id: 300 + i, valore_richiesto: k * 1000 }),
+    );
+    const t = componiDigest({ scope: 'immobili', quando: QUANDO, lotti, baseUrl: BASE }).join('\n');
+    expect(t).toContain('🔴 *Red Zone — Core Tradizionale*');
+    expect(t.indexOf('640.000 €')).toBeLessThan(t.indexOf('410.000 €'));
+    expect(t.indexOf('410.000 €')).toBeLessThan(t.indexOf('300.000 €'));
+    expect(t).not.toContain('120.000 €');
+    expect(t).not.toContain('95.000 €');
+    expect(t).not.toMatch(/\d\. ⭐/);
   });
 
   it('crediti: every new lot of every cluster, and the kind of procedure', () => {
@@ -208,6 +210,20 @@ describe('componiDigest', () => {
     // Every lot whole: its line, its procedure and its links together.
     expect(tutto(m).match(/Apri nell'app/g)).toHaveLength(60);
     for (const testo of m.slice(1)) expect(testo).toMatch(/^(\d+\. |📊)/);
+  });
+
+  it('an icon for the kind of property', () => {
+    const t = componiDigest({
+      scope: 'immobili',
+      quando: QUANDO,
+      lotti: [
+        lotto({ tipo_bene: 'Albergo' }),
+        lotto({ tipo_bene: 'Terreno agricolo', valore_richiesto: 1 }),
+      ],
+      baseUrl: BASE,
+    }).join('\n');
+    expect(t).toContain('🏨 *Albergo*');
+    expect(t).toContain('🌾 *Terreno agricolo*');
   });
 
   it('escapes what Slack would read as markup', () => {

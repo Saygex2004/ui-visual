@@ -258,7 +258,7 @@ Codes are kept as written: a partita IVA with a leading zero, a number like «29
 
 **Which lots.** Those the update saw for the first time (`first_seen_at` at or after its start), not archived, minus those the clusters exclude (§5). Sorted into zones exactly as the clusters (§§2–3).
 
-- **Immobili.** Only the **top** lots: new lots worth at least **200.000 €** in the provinces of Roma, Milano, Venezia, Trento, Bolzano (PVP: «Bolzano/Bozen») and Aosta, and in the towns of Napoli and Torino (not their provinces). Each sits in its own zone (Napoli in the Red Zone; Roma, Milano, Torino, Venezia in the Blue Chip), **3** per zone at most, highest value first. No separate Top section, no «…e altri» (owner's call, 2026-11-18: the message was too long). Nothing top at all → one line saying how many new lots there were and that none is top.
+- **Immobili.** **3** lots per zone (Red, Blue Chip, Green, Grey, Black). First the zone's **top** lots, marked ⭐ — new lots worth at least **200.000 €** in the provinces of Roma, Milano, Venezia, Trento, Bolzano (PVP: «Bolzano/Bozen») and Aosta, and in the towns of Napoli and Torino (not their provinces); so Napoli sits in the Red Zone, Roma, Milano, Torino and Venezia in the Blue Chip — then the zone's other new lots, highest value first, until there are three. No separate Top section, no «…e altri» (owner's calls, 2026-11-18: the message was too long; every zone shows three).
 - **Crediti.** Every new lot, cluster by cluster (Crediti, Partecipazioni, Marchi e Brevetti).
 - A zone with nothing to show is left out; an update with nothing new says so in one line.
 
