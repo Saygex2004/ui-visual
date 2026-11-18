@@ -553,3 +553,8 @@ a.procedure-lotto-link:focus-visible {
 :root[data-theme='dark'] .procedure-registro-form input {
   color-scheme: dark;
 }
+
+/* The groups bar sits between the toolbar and the table, inside the tabs. */
+.procedure-view .gruppi-bar {
+  margin-top: var(--space-3);
+}

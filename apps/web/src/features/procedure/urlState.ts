@@ -30,6 +30,8 @@ export const procedureSearchSchema = z.object({
     .optional()
     .catch(undefined),
   fonte: z.enum(FONTI_PROCEDURA).optional().catch(undefined),
+  /** A group's id: only its procedures are shown. */
+  gruppo: z.string().optional().catch(undefined),
   sort: z.enum(SORT_PROCEDURE).optional().catch(undefined),
   dir: z.enum(['asc', 'desc']).optional().catch(undefined),
   procedura: z.string().optional().catch(undefined),

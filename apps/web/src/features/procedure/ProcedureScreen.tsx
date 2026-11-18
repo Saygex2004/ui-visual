@@ -31,6 +31,11 @@ import { translateApiError, translateLoadError } from '../../lib/translateApiErr
 import { BucketTabs } from '../dashboard/BucketTabs.js';
 import { useMyThreadsMap } from '../chat/hooks.js';
 import { useCreateProcedura, useProcedure } from './hooks.js';
+import { esportaProcedure } from './api.js';
+import { csvProcedure } from './esporta.js';
+import { GruppiBar } from '../gruppi/GruppiBar.js';
+import { useGruppi, useGruppiDi } from '../gruppi/hooks.js';
+import { nomeFileCsv, scaricaCsv } from '../../lib/csv.js';
 import {
   NESSUNA,
   filtraProcedure,
@@ -48,13 +53,14 @@ import type { PannelloProcedura, ProcedureSearch } from './urlState.js';
 import '../dashboard/dashboard.css';
 import './procedure.css';
 
-const FILTRI: readonly (keyof ProcedureFilters)[] = [
+const FILTRI: readonly (keyof ProcedureFilters | 'gruppo')[] = [
   'q',
   'tribunale',
   'valutazione',
   'tipo',
   'relazione',
   'fonte',
+  'gruppo',
 ];
 
 export function ProcedureScreen() {
@@ -65,6 +71,14 @@ export function ProcedureScreen() {
   const threads = useMyThreadsMap();
   const create = useCreateProcedura();
   const [creating, setCreating] = useState(false);
+  const [selezionati, setSelezionati] = useState<ReadonlySet<string>>(new Set());
+  const gruppi = useGruppi('/procedure').data?.gruppi ?? [];
+  const gruppiDi = useGruppiDi('/procedure');
+  // A link to a group since deleted shows everything, as the select does.
+  const membriGruppo = useMemo(() => {
+    const g = gruppi.find((x) => x.id === search.gruppo);
+    return g ? new Set(g.membri) : null;
+  }, [gruppi, search.gruppo]);
   const [createError, setCreateError] = useState<{ message: string; esistente?: string } | null>(
     null,
   );
@@ -81,7 +95,10 @@ export function ProcedureScreen() {
   );
 
   const perTab = useMemo(() => {
-    const filtrate = filtraProcedure(righe, filters);
+    const filtrate = filtraProcedure(
+      membriGruppo ? righe.filter((r) => membriGruppo.has(r.id)) : righe,
+      filters,
+    );
     const per = (b: 'principali' | 'fallimenti') =>
       ordinaProcedure(
         filtrate.filter((r) => r.bucket === b),
@@ -89,7 +106,7 @@ export function ProcedureScreen() {
         dir ?? 'asc',
       );
     return { principali: per('principali'), fallimenti: per('fallimenti') };
-  }, [righe, filters, sort, dir]);
+  }, [righe, membriGruppo, filters, sort, dir]);
 
   const totali = useMemo(
     () => ({
@@ -121,6 +138,11 @@ export function ProcedureScreen() {
         return rest;
       },
     });
+  }
+
+  async function scarica(ids: readonly string[], nome: string) {
+    const { righe: esportate } = await esportaProcedure(ids);
+    scaricaCsv(nomeFileCsv('procedure', nome), csvProcedure(esportate, gruppiDi, t));
   }
 
   function handleSort(key: SortProcedure) {
@@ -155,7 +177,24 @@ export function ProcedureScreen() {
   }
 
   const visibili = perTab[tab];
-  const attivi = filtriAttivi(filters);
+  const attivi = filtriAttivi(filters) || membriGruppo !== null;
+  // A ticked procedure deleted meanwhile drops out of the selection.
+  const scelti = useMemo(() => {
+    const esistenti = new Set(righe.map((r) => r.id));
+    return [...selezionati].filter((id) => esistenti.has(id));
+  }, [righe, selezionati]);
+  const selezione = {
+    selezionati,
+    onCambia: (ids: readonly string[], on: boolean) =>
+      setSelezionati((prima) => {
+        const dopo = new Set(prima);
+        for (const id of ids) {
+          if (on) dopo.add(id);
+          else dopo.delete(id);
+        }
+        return dopo;
+      }),
+  };
 
   return (
     <div className="area-view procedure-view">
@@ -306,6 +345,14 @@ export function ProcedureScreen() {
                 </span>
               </div>
             </div>
+            <GruppiBar
+              base="/procedure"
+              gruppo={search.gruppo}
+              onGruppo={(id) => patch({ gruppo: id })}
+              selezionati={scelti}
+              onDeseleziona={() => setSelezionati(new Set())}
+              scarica={scarica}
+            />
             {(['principali', 'fallimenti'] as const).map((b) => (
               <TabsPanel key={b} value={b}>
                 <ProcedureTable
@@ -317,6 +364,7 @@ export function ProcedureScreen() {
                   onOpen={apri}
                   emptyMessage={attivi ? t('table.noMatches') : t('table.empty')}
                   onEmptyReset={attivi ? reset : undefined}
+                  selezione={selezione}
                 />
               </TabsPanel>
             ))}

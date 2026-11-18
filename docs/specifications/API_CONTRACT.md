@@ -161,6 +161,10 @@ Every route requires the `procedure` view (`403` otherwise); every account holdi
 
 `relazione` = `{ abilitata, identificativo, cod_atto, ricerca, documenti, caricate, in_corso }`: `abilitata` false while the InfoCamere credentials are not configured (the scheda hides the InfoCamere part, uploads still work; the paid routes answer `503 errors.procedure.relazione.nonConfigurata`); `identificativo` = `codice_fiscale` \| `partita_iva` \| null; `ricerca` adds `by_nome`; each of `documenti` (newest filing first) adds `richiesto_by_nome` and leaves out the batch name and the Storage path. InfoCamere failures map to `errors.procedure.relazione.<code>`: `credenziali`, `non_abilitato`, `richiesta_errata`, `formato` → `502`; `credito` (Telemaco credit exhausted) → `402`; `limite` → `429`; `timeout`, `indisponibile` → `503`; `scaduto` → `502`.
 
+### 12.4 CSV export and groups (added 2026-11)
+
+`POST /procedure/export` `{ ids }` (1–2000) → `{ righe }`: for each listed procedure, in the order asked, `{ procedura, scheda, valutato_da_nomi, stato_registro_verificato_by_nome }` — the table row, the whole questionnaire (an untouched one as all nulls) and the names behind its account ids. Unknown or repeated ids are skipped. The page writes the CSV (`DOMAIN_RULES.md` §17); the server writes no file. The view's named groups are under `/procedure/gruppi` (§14).
+
 ## 13. Ricerche Sister (`/api/sister`, added 2026-11)
 
 Every route requires the `sister` view (`403` otherwise); every account holding it may do everything below. A person id is generated (`DATA_MODEL.md` §21); the codice fiscale travels only in request bodies, never in a URL.
@@ -195,3 +199,17 @@ Same view gate. Nothing is asked by itself: both POSTs are paid on the Telemaco 
 | `POST /sister/persone/:id/partecipazioni/dati` | — → `{ partecipazioni }` | **Paid.** The shareholdings as data, online. Only after a lookup that found something (`409 …ricercaDaRifare` otherwise); a request within 60 seconds of the last data answers with them, unpaid; an answer with nothing to report is kept as `esito: nessun_risultato` with an empty list. Records `partecipazioni_richieste`. |
 
 InfoCamere off → the two POSTs answer `503 errors.sister.infocamere.nonConfigurata` (the block is hidden). Failures map to `errors.sister.infocamere.<code>` with the statuses of §12.3.
+
+## 14. Named groups (`/api/sister/gruppi`, `/api/procedure/gruppi`, added 2026-11)
+
+The same routes under each view's prefix, behind that view's gate (`403` otherwise); a group of one view is unknown (`404`) to the other's routes (`DATA_MODEL.md` §23). Every account holding the view may do everything below.
+
+| Method & path | Body → Response | Semantics |
+|---|---|---|
+| `GET …/gruppi` | → `{ gruppi }` | The view's groups by name: `{ id, nome, membri, creato_at, creato_by_nome, modificato_at }`; `membri` leaves out items no longer in the view. |
+| `POST …/gruppi` | `{ nome, membri? }` → `201 { gruppo }` | Creates a group, optionally with members. Name taken in this view (ignoring case and spacing) → `409 errors.gruppi.duplicato` with `details.id` of the existing group. |
+| `PATCH …/gruppi/:gid` | `{ nome }` → `{ gruppo }` | Renames. Same `409` (without `details`). |
+| `POST …/gruppi/:gid/membri` | `{ aggiungi?, togli? }` → `{ gruppo }` | Adds and removes members at once; adding one already there is harmless. An id the view does not know → `400 errors.gruppi.membroSconosciuto`; past 2000 members → `400 errors.gruppi.troppi`. |
+| `DELETE …/gruppi/:gid` | — → `204` | Deletes the group only. |
+
+Invalid bodies → `400 errors.common.validation`; unknown group → `404`.

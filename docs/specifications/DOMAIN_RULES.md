@@ -239,6 +239,17 @@ The rule is deliberately not "25% per attempt": art. 591 c.p.c. allows *up to* a
 
 **Source.** Shown in the scheda: data from the Agenzia delle Entrate's cadastre (SISTER), through visura-api (AGPL-3.0, whose source is offered to the users of the service).
 
+## 17. Named groups and CSV downloads (`DATA_MODEL.md` §23)
+
+**Groups.** In «Ricerche Sister» and in «Procedure concorsuali» the operator ticks rows in the table and puts them in a named group — an existing one or a new one named on the spot. An item may sit in several groups; a group belongs to its view and is shared by everyone holding it. A name is unique within the view, ignoring case and spacing. The «Gruppo» filter shows one group only (its id goes in the address, never a codice fiscale); with a group shown, it can be downloaded, renamed or deleted, and ticked rows can be taken out of it. Deleting a group deletes nothing else; deleting a person or a procedure takes it out of its groups. The scheda lists the groups the item is in.
+
+**CSV downloads.** One row per item, for Italian Excel: «;» between cells, a BOM, CRLF line ends, decimal comma, dates as gg/mm/aaaa, Sì/No. Three ways: a whole group («Scarica CSV del gruppo»), the rows ticked («Scarica CSV»), one item from its scheda. The file is named `persone_…`, `procedure_…`, `persona_…` or `procedura_…` with the group's or the item's name and today's date — never a codice fiscale.
+
+- **A person** — codice fiscale, nominativo, portfolio, groups, buildings and plots found, shareholdings flag, search state, last search and who ran it, insertion date. A summary: the properties themselves stay in the scheda.
+- **A procedure** — number and year, court, name, codice fiscale, kind, source, groups, verdict, the curator's report, lots on sale and sold (counts), every questionnaire answer (amounts in euros), who evaluated it, the registry status with its closing date and who checked it when. No lots.
+
+Codes are kept as written: a partita IVA with a leading zero, a number like «29-1» that Excel would read as a date, are written as `="…"`, which Excel shows as text. A cell starting with «=», «+», «-» or «@» is prefixed with «'» so that Excel never runs a name or a note as a formula.
+
 ## Appendix A (informative) — Procedural-category catalog
 
 The full rito-code catalog observed on real-estate listings, with the four-group presentation the admin panel renders as grouped checkboxes (UI §8.2). The **default selection** — in effect when `settings/extraction_categories` is absent — is the "base" insolvency set:

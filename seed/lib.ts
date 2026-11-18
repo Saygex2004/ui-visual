@@ -91,6 +91,8 @@ export const TOP_LEVEL_COLLECTIONS = [
   // Written only by the app (the Sister view).
   'sister_persone',
   'sister_partecipazioni',
+  // Named groups of both views.
+  'gruppi',
 ] as const;
 
 export function connectDb(projectId: string): Firestore {

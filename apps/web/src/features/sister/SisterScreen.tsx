@@ -39,6 +39,10 @@ import { PersoneTable } from './PersoneTable.js';
 import { PersonaDrawer } from './PersonaDrawer.js';
 import { NuovaPersonaForm } from './NuovaPersonaForm.js';
 import { ImportaDialog } from './ImportaDialog.js';
+import { GruppiBar } from '../gruppi/GruppiBar.js';
+import { useGruppi, useGruppiDi } from '../gruppi/hooks.js';
+import { csvPersone } from './esporta.js';
+import { nomeFileCsv, scaricaCsv } from '../../lib/csv.js';
 import { CodaBanner } from './CodaBanner.js';
 import type { PannelloPersona, SisterSearch } from './urlState.js';
 import '../dashboard/dashboard.css';
@@ -54,6 +58,14 @@ export function SisterScreen() {
   const inCorso = useRicercheInCorso();
   const coda = useCoda();
   const [importando, setImportando] = useState(false);
+  const [selezionati, setSelezionati] = useState<ReadonlySet<string>>(new Set());
+  const gruppi = useGruppi('/sister').data?.gruppi ?? [];
+  const gruppiDi = useGruppiDi('/sister');
+  // A link to a group since deleted shows everyone, as the select does.
+  const membriGruppo = useMemo(() => {
+    const g = gruppi.find((x) => x.id === search.gruppo);
+    return g ? new Set(g.membri) : null;
+  }, [gruppi, search.gruppo]);
   // Kept out of the URL on purpose: it holds codes and names.
   const [q, setQ] = useState('');
   const [creando, setCreando] = useState(false);
@@ -68,14 +80,23 @@ export function SisterScreen() {
   const visibili = useMemo(
     () =>
       ordinaPersone(
-        filtraPersone(righe, { q, portafoglio: search.portafoglio, stato: search.stato }),
+        filtraPersone(membriGruppo ? righe.filter((r) => membriGruppo.has(r.id)) : righe, {
+          q,
+          portafoglio: search.portafoglio,
+          stato: search.stato,
+        }),
         search.sort,
         search.dir ?? 'asc',
       ),
-    [righe, q, search.portafoglio, search.stato, search.sort, search.dir],
+    [righe, membriGruppo, q, search.portafoglio, search.stato, search.sort, search.dir],
   );
   const portafogli = useMemo(() => portafogliPresenti(righe), [righe]);
-  const filtriAttivi = Boolean(q || search.portafoglio || search.stato);
+  const filtriAttivi = Boolean(q || search.portafoglio || search.stato || membriGruppo);
+  // A ticked person deleted meanwhile drops out of the selection.
+  const scelti = useMemo(() => {
+    const esistenti = new Set(righe.map((r) => r.id));
+    return [...selezionati].filter((id) => esistenti.has(id));
+  }, [righe, selezionati]);
   const abilitata = data?.abilitata ?? false;
   const daFare = useMemo(() => daCompletare(righe), [righe]);
 
@@ -93,6 +114,18 @@ export function SisterScreen() {
     });
   }
 
+  function scarica(ids: readonly string[], nome: string) {
+    const scelti = new Set(ids);
+    scaricaCsv(
+      nomeFileCsv('persone', nome),
+      csvPersone(
+        righe.filter((r) => scelti.has(r.id)),
+        gruppiDi,
+        t,
+      ),
+    );
+  }
+
   function ordina(key: SortPersone) {
     const dir = search.sort === key && (search.dir ?? 'asc') === 'asc' ? 'desc' : 'asc';
     patch({ sort: key, dir });
@@ -100,7 +133,7 @@ export function SisterScreen() {
 
   function azzera() {
     setQ('');
-    patch({ portafoglio: undefined, stato: undefined });
+    patch({ portafoglio: undefined, stato: undefined, gruppo: undefined });
   }
 
   function inserisci(dati: { codice_fiscale: string; portafoglio: string }) {
@@ -232,6 +265,14 @@ export function SisterScreen() {
               </span>
             </div>
           </div>
+          <GruppiBar
+            base="/sister"
+            gruppo={search.gruppo}
+            onGruppo={(id) => patch({ gruppo: id })}
+            selezionati={scelti}
+            onDeseleziona={() => setSelezionati(new Set())}
+            scarica={scarica}
+          />
           <PersoneTable
             rows={visibili}
             sortKey={search.sort}
@@ -241,6 +282,18 @@ export function SisterScreen() {
             onOpen={(id) => apri(id)}
             emptyMessage={filtriAttivi ? t('table.noMatches') : t('table.empty')}
             onEmptyReset={filtriAttivi ? azzera : undefined}
+            selezione={{
+              selezionati,
+              onCambia: (ids, on) =>
+                setSelezionati((prima) => {
+                  const dopo = new Set(prima);
+                  for (const id of ids) {
+                    if (on) dopo.add(id);
+                    else dopo.delete(id);
+                  }
+                  return dopo;
+                }),
+            }}
           />
         </section>
       ) : null}

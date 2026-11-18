@@ -28,16 +28,21 @@ import {
   type SchedaProceduraPatch,
   type TipoProcedura,
   type UtenteProcedura,
+  EsportaProcedureRequestSchema,
+  EsportaProcedureResponseSchema,
+  schedaVuota,
 } from '@pvp/shared';
 import type { SnapshotCache } from '../../cache/index.js';
 import {
   activityRepo,
   procedureOperatoreRepo,
+  gruppiRepo,
   procedureSchedeRepo,
   usersRepo,
 } from '../../repositories/index.js';
 import { ApiError } from '../../plugins/errorEnvelope.js';
 import { timelineWithActors } from '../activity/index.js';
+import { registerGruppiRoutes } from '../gruppi/index.js';
 import type { ProcedureService, VistaIndicizzata } from './service.js';
 
 export interface ProcedureModuleDeps {
@@ -95,6 +100,42 @@ async function utentiNominabili(db: Firestore, giaNominati: readonly string[] = 
 
 export function registerProcedureModule(app: FastifyInstance, deps: ProcedureModuleDeps): void {
   const { db, cache, service } = deps;
+
+  // Named groups of procedures (API_CONTRACT.md §14).
+  registerGruppiRoutes(app, {
+    db,
+    vista: 'procedure',
+    prefisso: '/procedure',
+    esistenti: async () => new Set((await service.vista()).perId.keys()),
+  });
+
+  // CSV export (API_CONTRACT.md §12.4): one row per procedure, the table's
+  // facts and the questionnaire; the page writes the file.
+  app.post('/procedure/export', vistaProcedure, async (req) => {
+    const parsed = EsportaProcedureRequestSchema.safeParse(req.body);
+    if (!parsed.success) throw new ApiError(400, 'errors.common.validation');
+    const [vista, schede, utenti] = await Promise.all([
+      service.vista(),
+      procedureSchedeRepo.listAll(db),
+      usersRepo.listAll(db),
+    ]);
+    const nome = new Map(utenti.map((u) => [u.id, u.username]));
+    const righe = [...new Set(parsed.data.ids)].flatMap((id) => {
+      const procedura = vista.perId.get(id);
+      if (!procedura) return [];
+      const scheda = schede.get(id) ?? schedaVuota(id);
+      const verificatore = scheda.stato_registro_verificato_by;
+      return [
+        {
+          procedura,
+          scheda,
+          valutato_da_nomi: scheda.valutato_da.map((u) => nome.get(u) ?? u),
+          stato_registro_verificato_by_nome: verificatore ? (nome.get(verificatore) ?? null) : null,
+        },
+      ];
+    });
+    return EsportaProcedureResponseSchema.parse({ righe });
+  });
 
   /** Another listed procedure with the same court, number, year and kind —
    *  entering it twice would split its questionnaire and its chat in two. */
@@ -231,6 +272,7 @@ export function registerProcedureModule(app: FastifyInstance, deps: ProcedureMod
     // silently reattach to nothing. History and chat stay: they are a record
     // of what was said, not part of the procedure.
     await procedureSchedeRepo.remove(db, id);
+    await gruppiRepo.togliOvunque(db, 'procedure', id);
     service.invalida();
     return reply.code(204).send();
   });

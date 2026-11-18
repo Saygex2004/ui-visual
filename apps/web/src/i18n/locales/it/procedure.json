@@ -121,7 +121,9 @@
     "tribunale": "Tribunale",
     "codiceFiscale": "Codice fiscale",
     "inseritaDa": "Inserita da",
-    "fallcoTitle": "Da Fallco"
+    "fallcoTitle": "Da Fallco",
+    "gruppi": "Gruppi",
+    "nessunGruppo": "Nessun gruppo"
   },
   "lotti": {
     "vende": "Vende qualcosa?",
@@ -270,5 +272,36 @@
       "senzaNumero": "Numero o anno della procedura mancanti: cercala per «Sentenza» o «Debitore».",
       "captcha": "Scrivi il codice di controllo, premi Cerca e riporta qui sotto lo stato che vedi."
     }
+  },
+  "csv": {
+    "scarica": "Scarica CSV",
+    "numero": "Numero",
+    "anno": "Anno",
+    "tribunale": "Tribunale",
+    "nome": "Nome procedura",
+    "codiceFiscale": "Codice fiscale",
+    "tipo": "Tipo di procedura",
+    "fonte": "Fonte",
+    "gruppi": "Gruppi",
+    "valutazione": "Valutazione",
+    "relazione": "Presenza della relazione",
+    "lottiAttivi": "Lotti attivi",
+    "lottiPassati": "Lotti passati",
+    "creditiInteressanti": "Crediti / partecipazioni interessanti",
+    "giudiziInCorso": "Giudizi in corso",
+    "assetInteressanti": "Asset interessanti",
+    "creditoPrivilegiato": "Credito privilegiato (€)",
+    "creditoIpotecario": "Credito ipotecario (€)",
+    "creditoPrededuzione": "Credito in prededuzione (€)",
+    "creditoChirografario": "Credito chirografario (€)",
+    "cassa": "Cassa (€)",
+    "attivoMin": "Attivo da realizzare, minimo (€)",
+    "attivoMax": "Attivo da realizzare, massimo (€)",
+    "attivitaSvolta": "Attività svolta",
+    "valutatoDa": "Chi ha valutato",
+    "statoRegistro": "Stato al registro",
+    "dataChiusura": "Data di chiusura",
+    "verificatoIl": "Registro verificato il",
+    "verificatoDa": "Registro verificato da"
   }
 }

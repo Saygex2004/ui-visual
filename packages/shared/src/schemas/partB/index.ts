@@ -15,3 +15,4 @@ export * from './bacheca.js';
 export * from './procedure.js';
 export * from './relazioneCuratore.js';
 export * from './sister.js';
+export * from './gruppi.js';

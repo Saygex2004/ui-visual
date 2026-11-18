@@ -1,0 +1,163 @@
+// Named groups and the CSV downloads (DOMAIN_RULES.md §17), end to end, in
+// both views that have them: rows ticked in the table go into a new group,
+// the group filters the table (by id in the URL — never a codice fiscale),
+// it downloads as a CSV for Italian Excel, a scheda downloads its own row,
+// and the group is renamed and deleted. The API side (shared groups, names
+// unique per view, a deleted item leaving its groups) is asserted in
+// modules/gruppi/gruppi.integration.test.ts.
+//
+// Named dashboard-* so it runs after auth-flow, which needs the first login.
+import { readFile } from 'node:fs/promises';
+import { test, expect, type Download, type Page } from '@playwright/test';
+import { loginAsAdmin } from './helpers.js';
+
+const RUN_ID = String(Date.now()).slice(-6);
+// Fictional codes with the right check character.
+const CF_A = 'FRRLCU82C10H501S';
+const CF_B = 'MRTGLI77D52F205B';
+
+async function scaricato(page: Page, azione: () => Promise<void>): Promise<[Download, string]> {
+  const [download] = await Promise.all([page.waitForEvent('download'), azione()]);
+  const percorso = await download.path();
+  return [download, await readFile(percorso!, 'utf8')];
+}
+
+async function inserisci(page: Page, cf: string) {
+  await page.getByRole('button', { name: 'Nuova ricerca' }).click();
+  const finestra = page.getByRole('dialog', { name: 'Nuova ricerca' });
+  await finestra.getByLabel('Codice fiscale della persona').fill(cf);
+  await finestra.getByLabel('Portafoglio crediti').fill('Adriano');
+  await finestra.getByRole('button', { name: 'Inserisci e cerca' }).click();
+  // The scheda opens on the new person; back to the list.
+  await expect(finestra).toHaveCount(0);
+  await page.getByRole('dialog').getByRole('button', { name: 'Chiudi' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+async function nuovoGruppo(page: Page, nome: string) {
+  await page.getByRole('button', { name: 'Aggiungi a un gruppo' }).click();
+  const finestra = page.getByRole('dialog', { name: /a un gruppo/ });
+  const nuovo = finestra.getByRole('radio', { name: 'Nuovo gruppo' });
+  if (await nuovo.isVisible()) await nuovo.check();
+  await finestra.getByLabel('Nome del gruppo').fill(nome);
+  await finestra.getByRole('button', { name: 'Aggiungi', exact: true }).click();
+  await expect(finestra).toHaveCount(0);
+}
+
+test('people: a named group, filtered and downloaded as CSV', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await loginAsAdmin(page);
+  await page.goto('/sister');
+  await inserisci(page, CF_A);
+  await inserisci(page, CF_B);
+
+  const riga = (cf: string) =>
+    page.locator('.sister-table .data-table-body-row').filter({ hasText: cf });
+  await riga(CF_A).getByRole('checkbox').check();
+  await riga(CF_B).getByRole('checkbox').check();
+  const barra = page.locator('.gruppi-bar');
+  await expect(barra).toContainText('2 selezionati');
+  // Ticking is not opening.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const nome = `Debitori ${RUN_ID}`;
+  await nuovoGruppo(page, nome);
+  await expect(barra).not.toContainText('selezionati');
+
+  await barra.getByLabel('Gruppo').selectOption({ label: `${nome} (2)` });
+  await expect(page).toHaveURL(/gruppo=/);
+  expect(page.url()).not.toContain(CF_A);
+  await expect(page.locator('.sister-table .data-table-body-row')).toHaveCount(2);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'aste-shots/24-sister-gruppo.png' });
+
+  const [file, testo] = await scaricato(page, () =>
+    barra.getByRole('button', { name: 'Scarica CSV del gruppo' }).click(),
+  );
+  expect(file.suggestedFilename()).toMatch(/^persone_Debitori_\d{6}_\d{4}-\d{2}-\d{2}\.csv$/);
+  const linee = testo.split('\r\n');
+  expect(linee[0]).toBe(
+    '\uFEFFCodice fiscale;Nominativo;Portafoglio crediti;Gruppi;Fabbricati;Terreni;Partecipazioni;Stato ricerca;Ultima ricerca;Ricercata da;Inserita il',
+  );
+  expect(linee.filter((l) => l.startsWith(CF_A) || l.startsWith(CF_B))).toHaveLength(2);
+  expect(testo).toContain(`;Adriano;${nome};`);
+
+  // The scheda names its groups and downloads its own row.
+  await riga(CF_A).getByRole('button', { name: 'Apri', exact: true }).click();
+  const scheda = page.getByRole('dialog');
+  await expect(scheda.locator('.workspace-facts')).toContainText(nome);
+  const [, unaRiga] = await scaricato(page, () =>
+    scheda.getByRole('button', { name: 'Scarica CSV' }).click(),
+  );
+  expect(unaRiga.split('\r\n').filter(Boolean)).toHaveLength(2);
+  expect(unaRiga).toContain(CF_A);
+  await scheda.getByRole('button', { name: 'Chiudi' }).click();
+
+  // On a phone the bar wraps and the page does not scroll sideways.
+  await page.setViewportSize({ width: 375, height: 800 });
+  await riga(CF_B).getByRole('checkbox').check();
+  await expect(barra).toContainText('1 selezionato');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.screenshot({ path: 'aste-shots/26-sister-gruppo-telefono.png' });
+});
+
+test('procedures: a named group, renamed, downloaded, deleted', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await loginAsAdmin(page);
+  await page.goto('/procedure');
+  const riga = (testo: string) =>
+    page.locator('.procedure-table .data-table-body-row').filter({ hasText: testo });
+  await riga('IMMOBILIARE TIBERINA').getByRole('checkbox').check();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const nome = `Da seguire ${RUN_ID}`;
+  await nuovoGruppo(page, nome);
+  const barra = page.locator('.gruppi-bar');
+  await barra.getByLabel('Gruppo').selectOption({ label: `${nome} (1)` });
+  await expect(page.locator('.procedure-table .data-table-body-row')).toHaveCount(1);
+
+  const altro = `Tiberina ${RUN_ID}`;
+  await barra.getByRole('button', { name: 'Rinomina' }).click();
+  const finestra = page.getByRole('dialog', { name: 'Rinomina il gruppo' });
+  await finestra.getByLabel('Nome del gruppo').fill(altro);
+  await finestra.getByRole('button', { name: 'Rinomina' }).click();
+  await expect(barra.getByLabel('Gruppo')).toContainText(`${altro} (1)`);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'aste-shots/25-procedure-gruppo.png' });
+
+  // The CSV comes from the server: the questionnaire travels with the row.
+  const [file, testo] = await scaricato(page, () =>
+    barra.getByRole('button', { name: 'Scarica CSV del gruppo' }).click(),
+  );
+  expect(file.suggestedFilename()).toMatch(/^procedure_Tiberina_\d{6}_\d{4}-\d{2}-\d{2}\.csv$/);
+  const [intestazione, ...righe] = testo.split('\r\n').filter(Boolean);
+  expect(intestazione).toMatch(/^\uFEFFNumero;Anno;Tribunale;Nome procedura;Codice fiscale;/);
+  expect(intestazione).toContain('Credito privilegiato (€)');
+  expect(righe).toHaveLength(1);
+  expect(righe[0]).toContain('IMMOBILIARE TIBERINA');
+  expect(righe[0]).toContain(altro);
+  // The number is kept as written, not read as a number or a date.
+  expect(righe[0]).toMatch(/^"=""[^"]+""";"=""\d{4}""";/);
+
+  // The scheda downloads its own row, without a round trip.
+  await riga('IMMOBILIARE TIBERINA').getByRole('button', { name: 'Apri scheda' }).click();
+  const scheda = page.getByRole('dialog');
+  await expect(scheda.locator('.workspace-facts')).toContainText(altro);
+  const [, unaRiga] = await scaricato(page, () =>
+    scheda.getByRole('button', { name: 'Scarica CSV' }).click(),
+  );
+  expect(unaRiga.split('\r\n').filter(Boolean)).toHaveLength(2);
+  await page.keyboard.press('Escape');
+
+  await barra.getByRole('button', { name: 'Elimina gruppo' }).click();
+  await page
+    .getByRole('alertdialog')
+    .or(page.getByRole('dialog'))
+    .getByRole('button', { name: 'Elimina gruppo' })
+    .click();
+  await expect(page).not.toHaveURL(/gruppo=/);
+  await expect(barra.getByLabel('Gruppo')).not.toContainText(altro);
+  // The procedure itself is still there.
+  await expect(riga('IMMOBILIARE TIBERINA')).toBeVisible();
+});

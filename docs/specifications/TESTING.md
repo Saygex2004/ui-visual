@@ -51,7 +51,7 @@ Against the full stack on emulators, seeded; the critical flows:
 4. Calendar: first open of today assigns 18 diversified; reopen identical; rating marks progress; admin assigns by id incl. a corporate listing.
 5. Archive: past-sale rows move on *Aggiorna alla data odierna*; *Svuota archivio* clears only session moves; archived row still ratable.
 6. A11y smoke: axe checks on each principal screen; keyboard-only pass through login → rate → chat.
-7. External services never called: InfoCamere and SISTER are replaced by stand-ins Playwright starts beside the server — `e2e/fake-aiws.ts` (port 8099) and `e2e/fake-sister.ts` (port 8098, answers "processing" once, then fictional properties). `dashboard-sister.spec.ts` covers insert → full search → properties, the duplicate, the portfolio filter and the phone layout.
+7. External services never called: InfoCamere and SISTER are replaced by stand-ins Playwright starts beside the server — `e2e/fake-aiws.ts` (port 8099) and `e2e/fake-sister.ts` (port 8098, answers "processing" once, then fictional properties). `dashboard-sister.spec.ts` covers insert → full search → properties, the duplicate, the portfolio filter and the phone layout. `dashboard-gruppi.spec.ts` covers named groups and the CSV downloads in both views: tick → new group → filter → download (file read back: header, rows, codes kept as text) → scheda download → rename → delete, and the bar on a phone.
 
 ## 6. Frontend unit
 

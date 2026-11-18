@@ -40,8 +40,8 @@ TanStack Router, typed routes, **typed + validated search params** (Zod schemas 
 | `/calendario/:date` | Day view (UI §7.2) | workspace params when opened from here |
 | `/chat` | *Le mie chat* (UI §6.3) | — |
 | `/chat/:listingId` | Standalone chat thread (UI §6.2) — same component the workspace embeds | — |
-| `/procedure` | Procedure concorsuali | `tab`, `q`, `tribunale`, `valutazione`, `tipo`, `relazione`, `fonte`, `sort`, `dir`, `procedura` (open scheda), `pannello` (`dettagli` \| `storico` \| `chat`) |
-| `/sister` | Ricerche Sister (`DOMAIN_RULES.md` §16) | `portafoglio`, `stato`, `sort`, `dir`, `persona` (open scheda, generated id), `pannello` (`dettagli` \| `storico`). The text search is **not** in the URL: it holds codici fiscali and names |
+| `/procedure` | Procedure concorsuali | `tab`, `q`, `tribunale`, `valutazione`, `tipo`, `relazione`, `fonte`, `gruppo` (a named group's id, `DOMAIN_RULES.md` §17), `sort`, `dir`, `procedura` (open scheda), `pannello` (`dettagli` \| `storico` \| `chat`) |
+| `/sister` | Ricerche Sister (`DOMAIN_RULES.md` §16) | `portafoglio`, `stato`, `gruppo` (a named group's id, `DOMAIN_RULES.md` §17), `sort`, `dir`, `persona` (open scheda, generated id), `pannello` (`dettagli` \| `storico`). The text search is **not** in the URL: it holds codici fiscali and names |
 | `/admin` | Accounts (UI §8.1) | — |
 | `/admin/categorie` | Extraction categories (UI §8.2) | — |
 | `/admin/calendario` | Assignment: random / by-id / removal (UI §8.3) | `tab` |

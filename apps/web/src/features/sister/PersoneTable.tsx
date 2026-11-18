@@ -11,6 +11,7 @@ import { formatTimestamp } from '../dashboard/DataTable/formatting.js';
 import type { SortPersone } from './sisterData.js';
 import { Badge } from '../../components/Badge.js';
 import { StatoPersona } from './StatoPersona.js';
+import { SpuntaIntestazione, SpuntaRiga, type Selezione } from '../gruppi/Spunta.js';
 import '../dashboard/DataTable/dataTable.css';
 
 const ROW_HEIGHT_PX = 56;
@@ -34,6 +35,8 @@ export interface PersoneTableProps {
   onOpen: (id: string) => void;
   emptyMessage: string;
   onEmptyReset?: () => void;
+  /** Tick boxes, for the groups and the CSV. */
+  selezione?: Selezione;
 }
 
 /** The shareholdings flag: asked for by the file, and where they stand. */
@@ -57,6 +60,7 @@ export function PersoneTable({
   onOpen,
   emptyMessage,
   onEmptyReset,
+  selezione,
 }: PersoneTableProps) {
   const { t } = useTranslation('sister');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -154,7 +158,7 @@ export function PersoneTable({
   }
 
   function handleRowClick(event: MouseEvent, id: string) {
-    if ((event.target as HTMLElement).closest('a, button')) return;
+    if ((event.target as HTMLElement).closest('a, button, input, label')) return;
     onOpen(id);
   }
 
@@ -166,6 +170,9 @@ export function PersoneTable({
         <caption className="ui-visually-hidden">{t('tableCaption')}</caption>
         <thead className="data-table-head" role="rowgroup">
           <tr className="data-table-row data-table-head-row" role="row">
+            {selezione ? (
+              <SpuntaIntestazione ids={rows.map((r) => r.id)} selezione={selezione} />
+            ) : null}
             {colonne.map((c) => (
               <th
                 key={c.key}
@@ -217,6 +224,13 @@ export function PersoneTable({
                 style={{ height: v.size, transform: `translateY(${v.start}px)` }}
                 onClick={(e) => handleRowClick(e, row.id)}
               >
+                {selezione ? (
+                  <SpuntaRiga
+                    id={row.id}
+                    etichetta={row.nominativo ?? row.codice_fiscale}
+                    selezione={selezione}
+                  />
+                ) : null}
                 {colonne.map((c) => (
                   <td key={c.key} role="cell" className="data-table-cell" style={cellStyle(c)}>
                     {c.render(row)}

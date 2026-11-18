@@ -13,6 +13,8 @@ export type PannelloPersona = (typeof PANNELLI_PERSONA)[number];
 export const sisterSearchSchema = z.object({
   portafoglio: z.string().optional().catch(undefined),
   stato: z.enum(STATI_PERSONA_SISTER).optional().catch(undefined),
+  /** A group's id: only its people are shown. */
+  gruppo: z.string().optional().catch(undefined),
   sort: z.enum(SORT_PERSONE).optional().catch(undefined),
   dir: z.enum(['asc', 'desc']).optional().catch(undefined),
   persona: z.string().optional().catch(undefined),

@@ -138,3 +138,26 @@ export type RelazioneCuratoreResponse = z.infer<typeof RelazioneCuratoreResponse
 export type RichiediDocumentoRelazioneRequest = z.infer<
   typeof RichiediDocumentoRelazioneRequestSchema
 >;
+
+// ---- CSV export (API_CONTRACT.md §12.4) ----
+
+/** The procedures to export: one row each, the table's facts and the
+ *  questionnaire. Ids unknown to the view are left out. */
+export const EsportaProcedureRequestSchema = z.object({
+  ids: z.array(z.string().min(1)).min(1).max(2000),
+});
+
+export const EsportaProcedureResponseSchema = z.object({
+  righe: z.array(
+    z.object({
+      procedura: ProceduraRowSchema,
+      scheda: SchedaProceduraSchema,
+      /** Usernames of `scheda.valutato_da`, in order. */
+      valutato_da_nomi: z.array(z.string()),
+      /** Username of who last checked the registry, if anyone. */
+      stato_registro_verificato_by_nome: z.string().nullable(),
+    }),
+  ),
+});
+
+export type EsportaProcedureResponse = z.infer<typeof EsportaProcedureResponseSchema>;

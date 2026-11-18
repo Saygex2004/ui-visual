@@ -9,7 +9,7 @@
 | `listings`, `omi_prices`, `meta`, `runs` | scraper project only | this application | Part A |
 | `procedure_concorsuali` | scraper project only (a separate, manually-run source within it — §17) | this application | Part A §17 |
 | `settings` | this application (admin panel); the scraper's CLI wrote it as a stopgap before this app existed | scraper (at save time) + this application | Part A §7 |
-| `users`, `sessions`, `ratings`, `chat_threads` (+ subcollections), `attachments`, `user_counters`, `calendar_days`, `assignment_index`, `listing_activity`, `admin_events`, `bacheca` (§18), `procedure_operatore` and `procedure_schede` (§19), `procedure_relazioni` (§20), `sister_persone` (§21), `sister_partecipazioni` (§22) | this application only | this application | Part B |
+| `users`, `sessions`, `ratings`, `chat_threads` (+ subcollections), `attachments`, `user_counters`, `calendar_days`, `assignment_index`, `listing_activity`, `admin_events`, `bacheca` (§18), `procedure_operatore` and `procedure_schede` (§19), `procedure_relazioni` (§20), `sister_persone` (§21), `sister_partecipazioni` (§22), `gruppi` (§23) | this application only | this application | Part B |
 
 Binding rules:
 
@@ -469,3 +469,22 @@ For a person of the "Ricerche Sister" view (§21), their current shares in compa
 | `in_corso` | map, nullable | `{ at, by }` — a reservation held during one paid call (2 minutes at most), so a double click cannot pay twice |
 
 A **shareholding** is `{ impresa, codice_fiscale, quota, diritto, campi }`: the company's name and code, the share (percentage, else nominal value) and the right held, when recognised by field name, and `campi` — every scalar field InfoCamere sent for it, `{ etichetta, valore }`, labelled from the tag name (at most 60). The PAR layout is not published: the server logs its value-free outline on every answer, so the reading can be refined from the real thing.
+
+## 23. Named groups — `gruppi` (Part B, added 2026-11)
+
+> Numbered last for the same append-only reason as §17.
+
+Named groups of people of the "Ricerche Sister" view (§21) or of procedures of the "Procedure concorsuali" view (§19), shared by every account holding that view (`DOMAIN_RULES.md` §17). An item may sit in any number of groups.
+
+**Collection `gruppi`** — document id: auto.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `vista` | `sister` \| `procedure` | The view the group belongs to; each view reads and writes only its own |
+| `nome` | string | As typed, trimmed, spaces squeezed, 1–80 characters |
+| `nome_chiave` | string | `nome` lower-cased — unique within the view, checked inside the creating (or renaming) transaction |
+| `membri` | array of ids | Person ids (`ps-…`) or procedure ids (`fc-…`, `op-…`), at most 2000 — enforced inside the transaction that changes them |
+| `creato_at` / `creato_by` | timestamp / user id | Creation |
+| `modificato_at` / `modificato_by` | timestamp / user id, nullable | Last rename or change of members |
+
+Deleting a person or a hand-entered procedure takes it out of every group of its view; a Fallco procedure no longer listed is left in place and filtered out of the answers. Deleting a group deletes nothing else. Group changes are not in the history (§12): a group is a working list, not a fact about the item. Read whole per view — a few dozen documents.

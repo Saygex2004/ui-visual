@@ -90,7 +90,9 @@
     "portafoglio": "Portafoglio crediti",
     "inseritaDa": "Inserita",
     "daQuando": "{{quando}} da {{chi}}",
-    "nonAncora": "Lo indica SISTER alla prima ricerca."
+    "nonAncora": "Lo indica SISTER alla prima ricerca.",
+    "gruppi": "Gruppi",
+    "nessunGruppo": "Nessun gruppo"
   },
   "ricerca": {
     "title": "Ricerca su SISTER",
@@ -227,5 +229,19 @@
     "interrompi": "Interrompi",
     "siFerma": "Si ferma dopo la persona in corso…",
     "chiudi": "Chiudi il riepilogo"
+  },
+  "csv": {
+    "codiceFiscale": "Codice fiscale",
+    "nominativo": "Nominativo",
+    "portafoglio": "Portafoglio crediti",
+    "gruppi": "Gruppi",
+    "fabbricati": "Fabbricati",
+    "terreni": "Terreni",
+    "partecipazioni": "Partecipazioni",
+    "stato": "Stato ricerca",
+    "ultimaRicerca": "Ultima ricerca",
+    "ricercataDa": "Ricercata da",
+    "inseritaIl": "Inserita il",
+    "scarica": "Scarica CSV"
   }
 }

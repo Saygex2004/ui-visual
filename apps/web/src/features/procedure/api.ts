@@ -3,6 +3,7 @@ import { api, apiUrl } from '../../lib/apiClient.js';
 import type {
   ActivityListResponse,
   CreateProceduraOperatoreRequest,
+  EsportaProcedureResponse,
   PatchSchedaProceduraRequest,
   ProceduraDetailResponse,
   ProcedureListResponse,
@@ -40,6 +41,11 @@ export function patchScheda(
   body: PatchSchedaProceduraRequest,
 ): Promise<ProceduraDetailResponse> {
   return api.patch<ProceduraDetailResponse>(`/procedure/${encodeURIComponent(id)}/scheda`, body);
+}
+
+/** Each procedure's full row, for the CSV (API_CONTRACT.md §12.4). */
+export function esportaProcedure(ids: readonly string[]): Promise<EsportaProcedureResponse> {
+  return api.post<EsportaProcedureResponse>('/procedure/export', { ids });
 }
 
 export function fetchProceduraActivity(id: string): Promise<ActivityListResponse> {

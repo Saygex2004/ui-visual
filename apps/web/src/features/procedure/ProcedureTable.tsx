@@ -16,6 +16,7 @@ import { formatNumeroAnno, formatText } from '../dashboard/DataTable/formatting.
 import type { PannelloProcedura } from './urlState.js';
 import type { SortProcedure } from './procedureData.js';
 import { ValutazioneDot } from './Valutazione.js';
+import { SpuntaIntestazione, SpuntaRiga, type Selezione } from '../gruppi/Spunta.js';
 import '../dashboard/DataTable/dataTable.css';
 
 const ROW_HEIGHT_PX = 56;
@@ -40,6 +41,8 @@ export interface ProcedureTableProps {
   onOpen: (id: string, pannello: PannelloProcedura) => void;
   emptyMessage: string;
   onEmptyReset?: () => void;
+  /** Tick boxes, for the groups and the CSV. */
+  selezione?: Selezione;
 }
 
 export function ProcedureTable({
@@ -51,6 +54,7 @@ export function ProcedureTable({
   onOpen,
   emptyMessage,
   onEmptyReset,
+  selezione,
 }: ProcedureTableProps) {
   const { t } = useTranslation('procedure');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -102,7 +106,8 @@ export function ProcedureTable({
     {
       key: 'nome',
       headerKey: 'columns.nome',
-      width: '260px',
+      // 44px less than before the tick column, so «Fonte» still fits at 1440.
+      width: '216px',
       grow: true,
       render: (r) => (
         <span className="procedure-cell-nome" title={r.nome}>
@@ -146,7 +151,7 @@ export function ProcedureTable({
 
   function handleRowClick(event: MouseEvent, id: string) {
     const target = event.target as HTMLElement;
-    if (target.closest('a, button, [role="menu"], [role="dialog"]')) return;
+    if (target.closest('a, button, input, label, [role="menu"], [role="dialog"]')) return;
     onOpen(id, 'dettagli');
   }
 
@@ -158,6 +163,9 @@ export function ProcedureTable({
         <caption className="ui-visually-hidden">{t('tableCaption')}</caption>
         <thead className="data-table-head" role="rowgroup">
           <tr className="data-table-row data-table-head-row" role="row">
+            {selezione ? (
+              <SpuntaIntestazione ids={rows.map((r) => r.id)} selezione={selezione} />
+            ) : null}
             {colonne.map((c) => (
               <th
                 key={c.key}
@@ -210,6 +218,9 @@ export function ProcedureTable({
                 style={{ height: v.size, transform: `translateY(${v.start}px)` }}
                 onClick={(e) => handleRowClick(e, row.id)}
               >
+                {selezione ? (
+                  <SpuntaRiga id={row.id} etichetta={row.nome} selezione={selezione} />
+                ) : null}
                 {colonne.map((c) => (
                   <td key={c.key} role="cell" className="data-table-cell" style={cellStyle(c)}>
                     {c.render(row)}

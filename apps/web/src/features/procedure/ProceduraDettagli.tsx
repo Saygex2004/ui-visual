@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Download, Pencil, Trash2 } from 'lucide-react';
 import {
   STATI_RELAZIONE,
   hasVista,
@@ -33,6 +33,9 @@ import { ValutazioneControl } from './Valutazione.js';
 import { Questionario } from './Questionario.js';
 import { RelazioneCuratore } from './RelazioneCuratore.js';
 import { StatoRegistro } from './StatoRegistro.js';
+import { csvProcedure } from './esporta.js';
+import { useGruppiDi } from '../gruppi/hooks.js';
+import { nomeFileCsv, scaricaCsv } from '../../lib/csv.js';
 
 function Lotti({ titolo, lotti }: { titolo: string; lotti: readonly LottoProcedura[] }) {
   const { t } = useTranslation('procedure');
@@ -129,6 +132,27 @@ export function ProceduraDettagli({ dettaglio, onEdit, onDelete }: ProceduraDett
 
   const nomeUtente = (id: string | null) =>
     id ? (utenti.find((u) => u.id === id)?.username ?? id) : null;
+  const gruppiDi = useGruppiDi('/procedure');
+  const gruppi = gruppiDi(procedura.id);
+
+  // The scheda already holds everything the CSV row needs.
+  function scarica() {
+    scaricaCsv(
+      nomeFileCsv('procedura', procedura.nome),
+      csvProcedure(
+        [
+          {
+            procedura,
+            scheda,
+            valutato_da_nomi: scheda.valutato_da.map((id) => nomeUtente(id) ?? id),
+            stato_registro_verificato_by_nome: nomeUtente(scheda.stato_registro_verificato_by),
+          },
+        ],
+        gruppiDi,
+        t,
+      ),
+    );
+  }
 
   return (
     <div className="workspace-dettagli procedure-dettagli">
@@ -184,6 +208,10 @@ export function ProceduraDettagli({ dettaglio, onEdit, onDelete }: ProceduraDett
             <dt>{t('dati.codiceFiscale')}</dt>
             <dd>{formatText(procedura.codice_fiscale)}</dd>
           </div>
+          <div>
+            <dt>{t('dati.gruppi')}</dt>
+            <dd>{gruppi.length > 0 ? gruppi.join(', ') : t('dati.nessunGruppo')}</dd>
+          </div>
           {operatore ? (
             <div>
               <dt>{t('dati.inseritaDa')}</dt>
@@ -191,18 +219,24 @@ export function ProceduraDettagli({ dettaglio, onEdit, onDelete }: ProceduraDett
             </div>
           ) : null}
         </dl>
-        {operatore ? (
-          <div className="procedure-dati-actions">
-            <Button severity="secondary" size="small" onClick={onEdit}>
-              <Pencil aria-hidden="true" size={14} />
-              {t('actions.edit')}
-            </Button>
-            <Button severity="secondary" size="small" onClick={onDelete}>
-              <Trash2 aria-hidden="true" size={14} />
-              {t('actions.delete')}
-            </Button>
-          </div>
-        ) : null}
+        <div className="procedure-dati-actions">
+          <Button severity="secondary" size="small" onClick={scarica}>
+            <Download aria-hidden="true" size={14} />
+            {t('csv.scarica')}
+          </Button>
+          {operatore ? (
+            <>
+              <Button severity="secondary" size="small" onClick={onEdit}>
+                <Pencil aria-hidden="true" size={14} />
+                {t('actions.edit')}
+              </Button>
+              <Button severity="secondary" size="small" onClick={onDelete}>
+                <Trash2 aria-hidden="true" size={14} />
+                {t('actions.delete')}
+              </Button>
+            </>
+          ) : null}
+        </div>
       </div>
 
       <StatoRegistro dettaglio={dettaglio} />

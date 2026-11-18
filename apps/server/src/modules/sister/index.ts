@@ -33,6 +33,7 @@ import {
 } from '@pvp/shared';
 import {
   activityRepo,
+  gruppiRepo,
   praticheRepo,
   sisterPartecipazioniRepo,
   sisterPersoneRepo,
@@ -43,6 +44,7 @@ import { SisterError, type SisterClient } from '../../integrations/sister/client
 import { timelineWithActors } from '../activity/index.js';
 import type { AiwsClient } from '../../integrations/aiws/client.js';
 import { registerPartecipazioniRoutes } from './partecipazioni.js';
+import { registerGruppiRoutes } from '../gruppi/index.js';
 
 export interface SisterModuleDeps {
   db: Firestore;
@@ -74,6 +76,13 @@ async function nomiUtenti(db: Firestore): Promise<(id: string | null) => string 
 export function registerSisterModule(app: FastifyInstance, deps: SisterModuleDeps): void {
   const { db, sister, aiws } = deps;
   registerPartecipazioniRoutes(app, { db, aiws });
+  // Named groups of people (API_CONTRACT.md §14).
+  registerGruppiRoutes(app, {
+    db,
+    vista: 'sister',
+    prefisso: '/sister',
+    esistenti: async () => new Set((await sisterPersoneRepo.listAll(db)).map((p) => p.id)),
+  });
 
   async function vista(p: PersonaSister): Promise<PersonaSisterResponse> {
     const nome = await nomiUtenti(db);
@@ -276,6 +285,7 @@ export function registerSisterModule(app: FastifyInstance, deps: SisterModuleDep
       throw new ApiError(404, 'errors.common.notFound');
     // What InfoCamere sent about the person goes with them.
     await sisterPartecipazioniRepo.elimina(db, id);
+    await gruppiRepo.togliOvunque(db, 'sister', id);
     // Kept as a record of who removed whom; no personal data in it.
     await activityRepo.appendEvent(db, {
       listing_id: soggettoPersona(id),

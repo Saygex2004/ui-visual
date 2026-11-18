@@ -75,5 +75,10 @@
       "indisponibile": "InfoCamere non è raggiungibile in questo momento: riprova più tardi.",
       "formato": "La risposta di InfoCamere non è stata riconosciuta. È stata registrata per la correzione."
     }
+  },
+  "gruppi": {
+    "duplicato": "Esiste già un gruppo con questo nome: sceglilo tra i gruppi esistenti o usa un altro nome.",
+    "membroSconosciuto": "Uno degli elementi scelti non esiste più: ricarica la pagina e riprova.",
+    "troppi": "Un gruppo può contenere al massimo 2000 elementi."
   }
 }

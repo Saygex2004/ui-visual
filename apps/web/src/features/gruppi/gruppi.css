@@ -1,0 +1,109 @@
+/* Groups bar and window (DOMAIN_RULES.md §17), shared by the people and the
+ * procedures. Tokens only. */
+
+.gruppi-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.gruppi-riga {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.gruppi-filtro {
+  min-width: min(18rem, 100%);
+}
+
+.gruppi-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.gruppi-azioni-fine {
+  justify-content: flex-end;
+}
+
+.gruppi-selezione {
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.gruppi-window-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--color-scrim);
+  z-index: 40;
+}
+
+.gruppi-window {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  /* `translate`, not `transform`: the open animation animates `transform`. */
+  translate: -50% -50%;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  width: min(28rem, calc(100vw - var(--space-8)));
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-2);
+}
+
+.gruppi-window-header {
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.gruppi-window-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  color: var(--color-text);
+}
+
+.gruppi-window-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.gruppi-modo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.gruppi-modo label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The tick column of the tables. */
+.tabella-spunta {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}

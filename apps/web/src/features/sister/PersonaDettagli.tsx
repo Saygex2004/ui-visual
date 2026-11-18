@@ -3,7 +3,7 @@
 // the properties found, grouped by province and municipality.
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Copy, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { Check, Copy, Download, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
 import {
   descrizioneCategoria,
   riepilogoImmobili,
@@ -17,7 +17,16 @@ import { StatusDisplay } from '../../components/StatusDisplay.js';
 import { Badge } from '../../components/Badge.js';
 import { formatTimestamp, formatText } from '../dashboard/DataTable/formatting.js';
 import { translateApiError } from '../../lib/translateApiError.js';
-import { useAggiornaPortafoglio, useAvanzamento, useAvviaRicerca, usePortafogli } from './hooks.js';
+import {
+  useAggiornaPortafoglio,
+  useAvanzamento,
+  useAvviaRicerca,
+  usePersone,
+  usePortafogli,
+} from './hooks.js';
+import { useGruppiDi } from '../gruppi/hooks.js';
+import { nomeFileCsv, scaricaCsv } from '../../lib/csv.js';
+import { csvPersone } from './esporta.js';
 import { StatoPersona } from './StatoPersona.js';
 import { Partecipazioni, PulsantePartecipazioni } from './Partecipazioni.js';
 
@@ -372,6 +381,10 @@ function Immobili({ persona }: { persona: PersonaSisterView }) {
 export function PersonaDettagli({ persona, abilitata, onDelete }: PersonaDettagliProps) {
   const { t } = useTranslation('sister');
   const n = persona.nominativo;
+  const gruppiDi = useGruppiDi('/sister');
+  const gruppi = gruppiDi(persona.id);
+  // The list row carries the summary the CSV holds (counts, state).
+  const riga = usePersone().data?.persone.find((r) => r.id === persona.id);
   return (
     <div className="sister-dettagli">
       <section aria-labelledby="sister-persona-title">
@@ -411,6 +424,10 @@ export function PersonaDettagli({ persona, abilitata, onDelete }: PersonaDettagl
             </dd>
           </div>
           <div>
+            <dt>{t('persona.gruppi')}</dt>
+            <dd>{gruppi.length > 0 ? gruppi.join(', ') : t('persona.nessunGruppo')}</dd>
+          </div>
+          <div>
             <dt>{t('persona.inseritaDa')}</dt>
             <dd>
               {t('persona.daQuando', {
@@ -422,6 +439,21 @@ export function PersonaDettagli({ persona, abilitata, onDelete }: PersonaDettagl
         </dl>
         <div className="sister-persona-azioni">
           <PulsantePartecipazioni personaId={persona.id} />
+          <Button
+            severity="secondary"
+            size="small"
+            disabled={!riga}
+            onClick={() => {
+              if (!riga) return;
+              scaricaCsv(
+                nomeFileCsv('persona', riga.nominativo ?? ''),
+                csvPersone([riga], gruppiDi, t),
+              );
+            }}
+          >
+            <Download aria-hidden="true" size={14} />
+            {t('csv.scarica')}
+          </Button>
         </div>
       </section>
 
