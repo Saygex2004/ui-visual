@@ -173,7 +173,7 @@ export async function buildApp(
           codAtto: config.PVPDASH_AIWS_COD_ATTO,
           maxBytes: config.PVPDASH_RELAZIONE_MAX_MB * 1024 * 1024,
         });
-        registerSisterModule(instance, { db, sister: sister ?? null });
+        registerSisterModule(instance, { db, sister: sister ?? null, bucket, aiws: aiws ?? null });
         registerPraticheModule(instance, {
           db,
           slack: {

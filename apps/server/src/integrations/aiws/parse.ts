@@ -189,6 +189,28 @@ export function estraiAtti(radice: unknown): AttoRelazione[] {
   );
 }
 
+// ---- shareholders (assetti proprietari) ----
+
+/** Field names AIWS may give a holder's key ("chiave titolare", the
+ *  parameter the shareholdings services take), normalised. */
+const CHIAVI_TITOLARE = ['chiavetitolare', 'ktitolare', 'ktit', 'chiavetit', 'kaltntitolare'];
+
+/** How many distinct positions a shareholders lookup lists, by their holder
+ *  key — the node's own field, as for acts. Null when the answer has data but
+ *  no recognisable key (the caller still knows something was found). */
+export function contaPosizioniSoci(radice: unknown): number | null {
+  const chiavi = new Set<string>();
+  for (const n of nodi(radice)) {
+    for (const [k, v] of Object.entries(n)) {
+      if (CHIAVI_TITOLARE.includes(chiave(k))) {
+        const t = testo(v);
+        if (t !== null) chiavi.add(t);
+      }
+    }
+  }
+  return chiavi.size > 0 ? chiavi.size : haDati(radice) ? null : 0;
+}
+
 /** Whether the response carries any data part at all (beyond the header). */
 export function haDati(radice: unknown): boolean {
   for (const n of nodi(radice)) {

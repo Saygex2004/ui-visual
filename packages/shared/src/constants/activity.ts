@@ -34,6 +34,11 @@ export const ACTIVITY_EVENT_TYPES = [
   'persona_eliminata',
   'sister_ricerca_nazionale',
   'sister_ricerca_provincia',
+  // The person's shareholdings from InfoCamere (DATA_MODEL.md §22): a paid
+  // lookup, a paid PDF request, and the PDF arriving (a system event).
+  'partecipazioni_cercate',
+  'partecipazioni_richieste',
+  'partecipazioni_scaricate',
 ] as const;
 
 export type ActivityEventType = (typeof ACTIVITY_EVENT_TYPES)[number];

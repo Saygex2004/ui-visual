@@ -90,6 +90,7 @@ export const TOP_LEVEL_COLLECTIONS = [
   'procedure_relazioni',
   // Written only by the app (the Sister view).
   'sister_persone',
+  'sister_partecipazioni',
 ] as const;
 
 export function connectDb(projectId: string): Firestore {

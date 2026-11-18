@@ -9,7 +9,7 @@
 | `listings`, `omi_prices`, `meta`, `runs` | scraper project only | this application | Part A |
 | `procedure_concorsuali` | scraper project only (a separate, manually-run source within it — §17) | this application | Part A §17 |
 | `settings` | this application (admin panel); the scraper's CLI wrote it as a stopgap before this app existed | scraper (at save time) + this application | Part A §7 |
-| `users`, `sessions`, `ratings`, `chat_threads` (+ subcollections), `attachments`, `user_counters`, `calendar_days`, `assignment_index`, `listing_activity`, `admin_events`, `bacheca` (§18), `procedure_operatore` and `procedure_schede` (§19), `procedure_relazioni` (§20), `sister_persone` (§21) | this application only | this application | Part B |
+| `users`, `sessions`, `ratings`, `chat_threads` (+ subcollections), `attachments`, `user_counters`, `calendar_days`, `assignment_index`, `listing_activity`, `admin_events`, `bacheca` (§18), `procedure_operatore` and `procedure_schede` (§19), `procedure_relazioni` (§20), `sister_persone` (§21), `sister_partecipazioni` (§22) | this application only | this application | Part B |
 
 Binding rules:
 
@@ -226,7 +226,7 @@ Clearing a rating **deletes the document** — an unrated listing stores nothing
 | `at` | timestamp | When |
 | `details` | map | Small, type-specific payload (e.g. old/new rating value) |
 
-**Event vocabulary (v1, closed):** `rating_set`, `rating_changed`, `rating_cleared`, `thread_opened`, `thread_closed`, `thread_reopened`, `attachment_added`, `calendar_assigned`, `calendar_removed`, `listing_archived`, `listing_reactivated` (the last two are system events recorded when a snapshot rebuild observes the transition); added 2026-10 for the procedure view (§19): `procedura_creata`, `procedura_modificata` (`details.campi`), `procedura_valutata` (`details.da`, `details.a`), `procedura_scheda_aggiornata` (`details.campi`). Added 2026-11 for the curator's report (§20): `relazione_cercata` (`details.esito`, `details.data_deposito`), `relazione_richiesta` and `relazione_scaricata` (`details.kdoc`, `details.data_deposito`; the last one is system-observed, `actor_id` null). Added 2026-11 for the "Ricerche Sister" view (§21): `persona_creata` (`details.portafoglio`), `persona_modificata` (`details.portafoglio_da`, `details.portafoglio_a`), `persona_eliminata`, `sister_ricerca_nazionale` (`details.province`, `details.fabbricati`, `details.terreni`), `sister_ricerca_provincia` (`details.provincia`, `details.tipo_catasto`, `details.immobili`) — never the codice fiscale.
+**Event vocabulary (v1, closed):** `rating_set`, `rating_changed`, `rating_cleared`, `thread_opened`, `thread_closed`, `thread_reopened`, `attachment_added`, `calendar_assigned`, `calendar_removed`, `listing_archived`, `listing_reactivated` (the last two are system events recorded when a snapshot rebuild observes the transition); added 2026-10 for the procedure view (§19): `procedura_creata`, `procedura_modificata` (`details.campi`), `procedura_valutata` (`details.da`, `details.a`), `procedura_scheda_aggiornata` (`details.campi`). Added 2026-11 for the curator's report (§20): `relazione_cercata` (`details.esito`, `details.data_deposito`), `relazione_richiesta` and `relazione_scaricata` (`details.kdoc`, `details.data_deposito`; the last one is system-observed, `actor_id` null). Added 2026-11 for the "Ricerche Sister" view (§21): `persona_creata` (`details.portafoglio`), `persona_modificata` (`details.portafoglio_da`, `details.portafoglio_a`), `persona_eliminata`, `sister_ricerca_nazionale` (`details.province`, `details.fabbricati`, `details.terreni`), `sister_ricerca_provincia` (`details.provincia`, `details.tipo_catasto`, `details.immobili`) — never the codice fiscale; `partecipazioni_cercate` (`details.esito`, `details.posizioni`), `partecipazioni_richieste` (`details.esito`), `partecipazioni_scaricate` (system-observed, `actor_id` null) for the shareholdings (§22).
 
 **Subject of an event.** `listing_id` is a listing id, or `proc-<procedure id>` for an event about a procedure of the "Procedure concorsuali" view (§19). Listing ids are numeric, so the prefix cannot collide; the same string is the procedure's chat thread id (§13). The listing timeline route refuses `proc-` subjects — a procedure's history is served only behind its view. Likewise `per-<person id>` for a person of the "Ricerche Sister" view (§21): served only behind that view, and with no chat thread (the chat routes refuse it). Extending the vocabulary is additive; renaming or reusing a type is not. Events are never edited or deleted; no retention pruning in v1 (volumes are small — revisit only with evidence).
 
@@ -452,3 +452,20 @@ A natural person known by their codice fiscale, and the properties the cadastre 
 A **property** (`immobili[]`) is `{ tipo_catasto, comune, codice_comune, sezione, foglio, particella, subalterno, categoria, classe, consistenza, superficie, rendita, rendita_euro, reddito_dominicale, reddito_agrario, indirizzo, partita, titolarita, quota }`: text as SISTER writes it ("Euro 1.234,56", "Proprieta' per 1/2"); `categoria` is the category for a building and the quality for land; `rendita_euro` and `quota` are read from the text.
 
 Every account holding the `sister` view reads and writes the collection; the history (§12) records who searched whom. Read whole for the list — fine at the expected size of a few hundred documents; the only query (by `codice_fiscale`) uses the automatic single-field index.
+
+## 22. Shareholdings from InfoCamere — `sister_partecipazioni` (Part B, added 2026-11)
+
+> Numbered last for the same append-only reason as §17.
+
+For a person of the "Ricerche Sister" view (§21), their current shares in companies (block PAR, "Assetti proprietari") from the Registro Imprese through InfoCamere AIWS (`DOMAIN_RULES.md` §16). Asked for by hand only: every AIWS call is paid on the Telemaco account.
+
+**Collection `sister_partecipazioni`** — document id: the person id. **Absent** = nobody asked. Deleted with the person, PDF included.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `ricerca` | map, nullable | The last lookup (`assettiproprietari/soci/ricerca/codicefiscale`): `at`, `by`, `esito` (`trovato` \| `nessun_risultato` — no shares, or the code is not on the register), `posizioni` (positions with the code holding at least one share; null when found but not countable), `id_richiesta` |
+| `documento` | map, nullable | The PDF (`assettiproprietari/partecipazioni/codicefiscale/pdf`, prepared asynchronously): `stato` (`in_preparazione` \| `pronto` \| `errore`), `lotto`, `richiesto_at` / `richiesto_by`, `controllato_at`, `pronto_at`, `storage_path` (`sister-partecipazioni/{person id}/partecipazioni.pdf`), `bytes`, `errore` (`nessun_risultato` when InfoCamere had nothing to send) |
+| `in_corso` | map, nullable | `{ at, by }` — a reservation held during one paid call (2 minutes at most), so a double click cannot pay twice |
+
+The PDF lives in the private bucket and is served only by the API to an account holding the `sister` view — no public or signed link.
+

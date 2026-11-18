@@ -182,3 +182,17 @@ Service off → the two search routes answer `503 errors.sister.nonConfigurata` 
 ### 13.1 The SISTER service (our visura-api fork)
 
 A separate private Cloud Run service; the dashboard calls it with a Google identity token (the runtime service account holds `roles/run.invoker` on it). `POST /soggetto/nazionale { codice_fiscale, tipo_catasto: "TF" }` and `POST /soggetto/immobili { codice_fiscale, provincia, tipo_catasto: "F" | "T" }` queue a search and answer `{ request_id }`; `GET /visura/{request_id}` answers `{ status: processing | completed | error, data, error_code }`. `data` is `{ soggetti: [{ cognome, nome, data_nascita, luogo_nascita }], province: [{ provincia, denominazione, fabbricati, terreni }] }` for the nationwide search and `{ immobili: [...] }` (the §21 property fields as text) for a province. `error_code` ∈ `login`, `sessione_occupata`, `timeout`, `pagina_inattesa`. "Nessuna corrispondenza" is an empty result, not an error.
+
+### 13.2 Shareholdings from InfoCamere (`DATA_MODEL.md` §22, added 2026-11)
+
+Same view gate. Nothing is asked by itself: both POSTs are paid on the Telemaco account and the scheda confirms each.
+
+| Method & path | Body → Response | Semantics |
+|---|---|---|
+| `GET /sister/persone/:id/partecipazioni` | → `{ partecipazioni }` | `{ abilitata, ricerca (+ by_nome), documento (+ richiesto_by_nome, without batch name and Storage path), in_corso }`. While the PDF is being prepared, checks InfoCamere at most every 20 seconds and stores it once ready. Unknown person → `404`. |
+| `POST /sister/persone/:id/partecipazioni/ricerca` | — → `{ partecipazioni }` | **Paid.** Does the code hold shares anywhere? `esito: nessun_risultato` is an answer, not an error. Another paid call running → `409 …inCorso`; a lookup within the last 60 seconds answers with that one, unpaid. Records `partecipazioni_cercate`. |
+| `POST /sister/persone/:id/partecipazioni/documento` | — → `{ partecipazioni }` | **Paid, once.** Only after a lookup that found something (`409 …ricercaDaRifare` otherwise); a PDF ready or on its way is never asked again. InfoCamere with nothing to send → the entry fails with `errore: nessun_risultato` and can be asked again. Records `partecipazioni_richieste`. |
+| `GET /sister/persone/:id/partecipazioni/pdf` [`?scarica=1`] | → `application/pdf` | The stored PDF, `Cache-Control: private, no-store`, inline or saved, named `partecipazioni_<name or code>_<date>.pdf`. Not ready → `404`. |
+
+InfoCamere off → the two POSTs answer `503 errors.sister.infocamere.nonConfigurata` (the block is hidden). Failures map to `errors.sister.infocamere.<code>` with the statuses of §12.3.
+

@@ -144,5 +144,36 @@
       "altri_fabbricati": "Altri fabbricati",
       "terreni": "Terreni"
     }
+  },
+  "partecipazioni": {
+    "title": "Partecipazioni in imprese",
+    "intro": "Le quote e le azioni della persona nelle società, dal Registro Imprese (InfoCamere). Si cerca solo quando lo chiedi: ogni passo è a pagamento sul conto Telemaco.",
+    "cerca": "Cerca su InfoCamere",
+    "cercaDiNuovo": "Cerca di nuovo",
+    "chiediPdf": "Scarica la scheda partecipazioni (PDF)",
+    "nessunRisultato": "Nessuna partecipazione su InfoCamere per questo codice fiscale (oppure il codice fiscale non risulta nel Registro Imprese).",
+    "trovate": "Partecipazioni trovate: posizioni nel Registro Imprese {{n}}.",
+    "trovateSenzaNumero": "InfoCamere ha trovato partecipazioni per questo codice fiscale.",
+    "cercataIl": "Ricerca del {{quando}} da {{chi}}.",
+    "inPreparazione": "Scheda in preparazione presso InfoCamere (richiesta il {{quando}} da {{chi}}). Può volerci da qualche minuto al giorno dopo: la scheda si aggiorna da sola.",
+    "pronta": "Scheda partecipazioni del {{quando}}",
+    "apri": "Apri",
+    "scarica": "Scarica",
+    "pdfNessunRisultato": "InfoCamere non ha prodotto la scheda: nessuna partecipazione da riportare.",
+    "pdfErrore": "InfoCamere non ha consegnato la scheda. Puoi richiederla di nuovo.",
+    "inCorso": "Richiesta a InfoCamere in corso…",
+    "erroreGenerico": "Non è stato possibile contattare InfoCamere.",
+    "conferma": {
+      "ricerca": {
+        "title": "Cercare le partecipazioni su InfoCamere?",
+        "description": "La ricerca per codice fiscale è a pagamento sul conto Telemaco. Dopo saprai se la persona ha quote o azioni in qualche società, e deciderai se scaricare la scheda.",
+        "confirm": "Cerca (a pagamento)"
+      },
+      "documento": {
+        "title": "Scaricare la scheda partecipazioni?",
+        "description": "Il PDF è a pagamento sul conto Telemaco. InfoCamere lo prepara in differita; una volta arrivato resta nella scheda e si riapre senza costi.",
+        "confirm": "Scarica (a pagamento)"
+      }
+    }
   }
 }

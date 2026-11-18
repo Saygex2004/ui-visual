@@ -8,6 +8,7 @@
 // config and are never logged. HTTP statuses map to the manual's table (§3).
 import type { AttoRelazione, IdentificativoRelazione } from '@pvp/shared';
 import {
+  contaPosizioniSoci,
   diceNessunRisultato,
   estraiAtti,
   haDati,
@@ -50,10 +51,27 @@ export interface RisultatoRicerca {
 
 export type RisultatoLotto = { stato: 'non_pronto' } | { stato: 'pronto'; pdf: Uint8Array };
 
+/** A shareholders lookup: how many positions with the code hold at least one
+ *  share in a company (0 = none, or the code is not on the register; null =
+ *  found, not counted). */
+export interface RisultatoSoci {
+  posizioni: number | null;
+  idRichiesta: string | null;
+}
+
+/** A shareholdings PDF request: the batch to download, or nothing to send. */
+export type RichiestaPartecipazioni =
+  { esito: 'lotto'; lotto: string } | { esito: 'nessun_risultato' };
+
 export interface AiwsClient {
   cercaAtti(id: { tipo: IdentificativoRelazione; valore: string }): Promise<RisultatoRicerca>;
   richiediDocumento(kdoc: string, idRichiesta: string | null): Promise<{ lotto: string }>;
   scaricaLotto(lotto: string): Promise<RisultatoLotto>;
+  /** Assetti proprietari: positions of a code holding shares (paid). */
+  cercaSoci(codiceFiscale: string): Promise<RisultatoSoci>;
+  /** Assetti proprietari: the current shareholdings (block PAR) as a PDF,
+   *  prepared asynchronously (paid). */
+  richiediPartecipazioni(codiceFiscale: string): Promise<RichiestaPartecipazioni>;
 }
 
 interface Log {
@@ -167,6 +185,53 @@ export function createAiwsClient(opts: AiwsClientOptions): AiwsClient {
         throw new AiwsError('formato', 'richiesta documento: nessun lotto in risposta');
       }
       return { lotto };
+    },
+
+    async cercaSoci(codiceFiscale) {
+      const percorso = 'assettiproprietari/soci/ricerca/codicefiscale';
+      const { status, corpo } = await get(percorso, { codiceFiscale });
+      const radice = corpo.length > 0 ? safeXml(corpo) : null;
+      const idRichiesta = radice ? primoValore(radice, 'IdRichiesta') : null;
+      // "Nothing found" may come as 404 or as a 200 with a notice.
+      if (
+        (status === 404 || status === 200) &&
+        diceNessunRisultato(radice ? messaggio(radice) : null)
+      ) {
+        return { posizioni: 0, idRichiesta };
+      }
+      if (status !== 200) throw erroreDaStatus(status, 'ricerca soci');
+      const posizioni = contaPosizioniSoci(radice);
+      if (posizioni === null) {
+        opts.log.warn(
+          { aiws: percorso, struttura: strutturaAnonima(radice) },
+          'aiws: shareholders answer without holder keys',
+        );
+      }
+      return { posizioni, idRichiesta };
+    },
+
+    async richiediPartecipazioni(codiceFiscale) {
+      const percorso = 'assettiproprietari/partecipazioni/codicefiscale/pdf';
+      const { status, corpo } = await get(percorso, { codiceFiscale });
+      const radice = corpo.length > 0 ? safeXml(corpo) : null;
+      if (
+        (status === 404 || status === 200 || status === 202) &&
+        diceNessunRisultato(radice ? messaggio(radice) : null)
+      ) {
+        return { esito: 'nessun_risultato' };
+      }
+      // 202: "will be processed later" — the expected answer for a PDF.
+      if (status !== 200 && status !== 202)
+        throw erroreDaStatus(status, 'richiesta partecipazioni');
+      const lotto = radice ? primoValore(radice, 'FileOutput') : null;
+      if (!lotto) {
+        opts.log.warn(
+          { aiws: percorso, struttura: strutturaAnonima(radice) },
+          'aiws: shareholdings answer without a batch name',
+        );
+        throw new AiwsError('formato', 'richiesta partecipazioni: nessun lotto in risposta');
+      }
+      return { esito: 'lotto', lotto };
     },
 
     async scaricaLotto(lotto) {

@@ -49,7 +49,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     // The scheda opens and the search runs by itself to the end.
     const scheda = page.locator('.sister-drawer');
-    const ricerca = scheda.locator('.sister-box');
+    const ricerca = scheda.locator('section[aria-labelledby="sister-ricerca-title"]');
     await expect(ricerca.locator('.ui-badge').first()).toHaveText('Completa', { timeout: 30_000 });
     await expect(scheda.getByRole('heading', { name: 'ROSSI MARIO' })).toBeVisible();
     await expect(ricerca).toContainText('Fabbricati: 3 · terreni: 1 · province: 2.');
@@ -67,6 +67,32 @@ for (const theme of ['light', 'dark'] as const) {
       .locator('section[aria-labelledby="sister-immobili-title"]')
       .screenshot({ path: `aste-shots/19-sister-immobili-${theme}.png` });
     await expect(scheda.locator('.sister-immobili').first()).toContainText("Proprieta' per 1/2");
+
+    // Shareholdings from InfoCamere: only when asked, each paid step confirmed.
+    const partecipazioni = scheda.locator('section[aria-labelledby="sister-partecipazioni-title"]');
+    await expect(partecipazioni).toContainText('Si cerca solo quando lo chiedi');
+    await partecipazioni.getByRole('button', { name: 'Cerca su InfoCamere' }).click();
+    await page.getByRole('button', { name: 'Cerca (a pagamento)' }).click();
+    if (theme === 'light') {
+      await expect(partecipazioni).toContainText('posizioni nel Registro Imprese 2');
+      await partecipazioni
+        .getByRole('button', { name: 'Scarica la scheda partecipazioni (PDF)' })
+        .click();
+      await page.getByRole('button', { name: 'Scarica (a pagamento)' }).click();
+      await expect(partecipazioni).toContainText('Scheda in preparazione presso InfoCamere');
+      // The next look at the scheda asks InfoCamere whether the PDF is there.
+      await page.reload();
+      await expect(scheda.getByRole('link', { name: 'Apri' })).toHaveAttribute(
+        'href',
+        /\/api\/sister\/persone\/.+\/partecipazioni\/pdf$/,
+      );
+    } else {
+      await expect(partecipazioni).toContainText('Nessuna partecipazione su InfoCamere');
+      await expect(
+        partecipazioni.getByRole('button', { name: 'Scarica la scheda partecipazioni (PDF)' }),
+      ).toHaveCount(0);
+    }
+    await partecipazioni.screenshot({ path: `aste-shots/20-sister-partecipazioni-${theme}.png` });
 
     // The code is personal data: never in the address.
     expect(page.url()).not.toContain(CF[theme]);
@@ -104,7 +130,9 @@ test('the scheda on a phone', async ({ page }) => {
   await page.goto('/sister');
   await inserisci(page, CF.phone, 'Augusto');
   const scheda = page.locator('.sister-drawer');
-  await expect(scheda.locator('.sister-box .ui-badge').first()).toHaveText('Completa', {
+  await expect(
+    scheda.locator('section[aria-labelledby="sister-ricerca-title"] .ui-badge').first(),
+  ).toHaveText('Completa', {
     timeout: 30_000,
   });
   // The property table scrolls inside its box; the page never scrolls sideways.

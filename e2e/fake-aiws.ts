@@ -21,6 +21,19 @@ const DIFFERITA = `<?xml version="1.0" encoding="ISO-8859-1"?>
 <Messaggio><GravitaErrore>I</GravitaErrore><CodiceErrore>AICAB011</CodiceErrore>
 <DescrizioneErrore>LA RICHIESTA VERRA EVASA IN DIFFERITA</DescrizioneErrore></Messaggio></Testata></Risposta>`;
 
+// Assetti proprietari: one fictional code with shares (two positions), one
+// without — "nothing found", as InfoCamere says it.
+const SENZA_PARTECIPAZIONI = 'BNCLRA75M41F205A';
+const SOCI = `<?xml version="1.0" encoding="ISO-8859-1" standalone="yes"?>
+<Risposta><Testata><Riepilogo><IdRichiesta>AWE2E0000000000000002</IdRichiesta></Riepilogo></Testata>
+<dati><ListaPosizioni>
+  <Posizione><ChiaveTitolare>900001</ChiaveTitolare><Nominativo>ROSSI MARIO</Nominativo></Posizione>
+  <Posizione><ChiaveTitolare>900002</ChiaveTitolare><Nominativo>ROSSI MARIO</Nominativo></Posizione>
+</ListaPosizioni></dati></Risposta>`;
+const NESSUN_RISULTATO = `<?xml version="1.0" encoding="ISO-8859-1"?>
+<Risposta><Testata><Messaggio><GravitaErrore>I</GravitaErrore><CodiceErrore>AICAB001</CodiceErrore>
+<DescrizioneErrore>NESSUN RISULTATO PER I PARAMETRI IMPOSTATI</DescrizioneErrore></Messaggio></Testata></Risposta>`;
+
 const PDF = Buffer.from(
   '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 0/Kids[]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
 );
@@ -39,6 +52,14 @@ createServer((req, res) => {
   };
   if (url.pathname.endsWith('/registroimprese/atti/ricerca/codicefiscale')) return xml(200, ATTI);
   if (url.pathname.endsWith('/registroimprese/atti/documento/chiave')) return xml(202, DIFFERITA);
+  if (url.pathname.endsWith('/assettiproprietari/soci/ricerca/codicefiscale')) {
+    return url.searchParams.get('codiceFiscale') === SENZA_PARTECIPAZIONI
+      ? xml(200, NESSUN_RISULTATO)
+      : xml(200, SOCI);
+  }
+  if (url.pathname.endsWith('/assettiproprietari/partecipazioni/codicefiscale/pdf')) {
+    return xml(202, DIFFERITA);
+  }
   if (url.pathname.endsWith('/storage/download')) {
     res.setHeader('Content-Type', 'application/pdf');
     return res.end(PDF);

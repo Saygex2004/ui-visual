@@ -1,10 +1,11 @@
 // "Ricerche Sister" API calls (API_CONTRACT.md §13). The codice fiscale only
 // ever travels in request bodies, never in a URL.
-import { api } from '../../lib/apiClient.js';
+import { api, apiUrl } from '../../lib/apiClient.js';
 import type {
   ActivityListResponse,
   CercaProvinciaSisterRequest,
   CreaPersonaSisterRequest,
+  PartecipazioniSisterResponse,
   PersonaSisterResponse,
   PersoneSisterListResponse,
   PortafogliSisterResponse,
@@ -52,4 +53,27 @@ export function cercaProvincia(
 
 export function fetchPersonaActivity(id: string): Promise<ActivityListResponse> {
   return api.get<ActivityListResponse>(`${persona(id)}/activity`);
+}
+
+// ---- shareholdings from InfoCamere (API_CONTRACT.md §13.2) ----
+
+const partecipazioni = (id: string) => `${persona(id)}/partecipazioni`;
+
+export function fetchPartecipazioni(id: string): Promise<PartecipazioniSisterResponse> {
+  return api.get<PartecipazioniSisterResponse>(partecipazioni(id));
+}
+
+/** Paid: does the code hold shares in any company? */
+export function cercaPartecipazioni(id: string): Promise<PartecipazioniSisterResponse> {
+  return api.post<PartecipazioniSisterResponse>(`${partecipazioni(id)}/ricerca`);
+}
+
+/** Paid: the shareholdings PDF, prepared by InfoCamere. */
+export function richiediPartecipazioni(id: string): Promise<PartecipazioniSisterResponse> {
+  return api.post<PartecipazioniSisterResponse>(`${partecipazioni(id)}/documento`);
+}
+
+/** The stored PDF, behind the session: opened in the browser or saved. */
+export function urlPdfPartecipazioni(id: string, scarica = false): string {
+  return apiUrl(`${partecipazioni(id)}/pdf${scarica ? '?scarica=1' : ''}`);
 }

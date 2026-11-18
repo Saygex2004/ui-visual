@@ -3,7 +3,9 @@
 import { z } from 'zod';
 import { instant } from '../common.js';
 import {
+  DocumentoPartecipazioniSchema,
   NominativoSisterSchema,
+  RicercaPartecipazioniSchema,
   PersonaSisterInputSchema,
   PersonaSisterPatchSchema,
   RicercaNazionaleSchema,
@@ -75,7 +77,25 @@ export const CercaProvinciaSisterRequestSchema = z.object({
   tipo_catasto: TipoCatastoSchema,
 });
 
+/** The shareholdings block of the scheda (§13.2). The batch name and the
+ *  Storage path stay on the server. */
+export const PartecipazioniSisterViewSchema = z.object({
+  /** False while the InfoCamere credentials are not configured. */
+  abilitata: z.boolean(),
+  ricerca: RicercaPartecipazioniSchema.extend({ by_nome: z.string().nullable() }).nullable(),
+  documento: DocumentoPartecipazioniSchema.omit({ lotto: true, storage_path: true })
+    .extend({ richiesto_by_nome: z.string().nullable() })
+    .nullable(),
+  in_corso: z.boolean(),
+});
+
+export const PartecipazioniSisterResponseSchema = z.object({
+  partecipazioni: PartecipazioniSisterViewSchema,
+});
+
 export type StatoPersonaSister = z.infer<typeof StatoPersonaSisterSchema>;
+export type PartecipazioniSisterView = z.infer<typeof PartecipazioniSisterViewSchema>;
+export type PartecipazioniSisterResponse = z.infer<typeof PartecipazioniSisterResponseSchema>;
 export type PersonaSisterRow = z.infer<typeof PersonaSisterRowSchema>;
 export type PersoneSisterListResponse = z.infer<typeof PersoneSisterListResponseSchema>;
 export type PersonaSisterView = z.infer<typeof PersonaSisterViewSchema>;

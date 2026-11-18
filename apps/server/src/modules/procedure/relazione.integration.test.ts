@@ -59,6 +59,12 @@ class FakeAiws implements AiwsClient {
   async scaricaLotto(): Promise<RisultatoLotto> {
     return this.lotti.shift() ?? { stato: 'non_pronto' };
   }
+  async cercaSoci() {
+    return { posizioni: 0, idRichiesta: null };
+  }
+  async richiediPartecipazioni() {
+    return { esito: 'nessun_risultato' as const };
+  }
 }
 
 describe('procedure — relazione del curatore (HTTP, over the emulators)', () => {

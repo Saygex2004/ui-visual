@@ -32,3 +32,4 @@ export * as procedureOperatoreRepo from './procedureOperatore.js';
 export * as procedureSchedeRepo from './procedureSchede.js';
 export * as procedureRelazioniRepo from './procedureRelazioni.js';
 export * as sisterPersoneRepo from './sisterPersone.js';
+export * as sisterPartecipazioniRepo from './sisterPartecipazioni.js';

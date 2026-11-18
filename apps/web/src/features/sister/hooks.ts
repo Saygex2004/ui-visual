@@ -8,7 +8,12 @@
 // provinces not reached stay "da cercare" for «Continua ricerca».
 import { useCallback, useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import type { CreaPersonaSisterRequest, PersonaSisterResponse, TipoCatasto } from '@pvp/shared';
+import type {
+  CreaPersonaSisterRequest,
+  PartecipazioniSisterResponse,
+  PersonaSisterResponse,
+  TipoCatasto,
+} from '@pvp/shared';
 import { ApiError } from '../../lib/apiClient.js';
 import * as sisterApi from './api.js';
 
@@ -16,6 +21,7 @@ export const personeQueryKey = ['sister'] as const;
 export const personaQueryKey = (id: string) => ['sister', 'persona', id] as const;
 export const personaActivityQueryKey = (id: string) => ['sister', 'storico', id] as const;
 export const portafogliQueryKey = ['sister', 'portafogli'] as const;
+export const partecipazioniQueryKey = (id: string) => ['sister', 'partecipazioni', id] as const;
 
 export function usePersone() {
   return useQuery({ queryKey: personeQueryKey, queryFn: sisterApi.fetchPersone });
@@ -193,4 +199,42 @@ export function useAvanzamento(id: string): { avanzamento: Avanzamento | null; e
 export function useRicercheInCorso(): (id: string) => boolean {
   useSyncExternalStore(iscrivi, () => versione);
   return (id) => avanzamenti.has(id);
+}
+
+// ---- shareholdings from InfoCamere ----
+
+/** Re-asked every 30 seconds while InfoCamere prepares the PDF: each answer
+ *  is also the server's look at the batch. */
+export function usePartecipazioni(id: string) {
+  return useQuery({
+    queryKey: partecipazioniQueryKey(id),
+    queryFn: () => sisterApi.fetchPartecipazioni(id),
+    refetchInterval: (q) =>
+      q.state.data?.partecipazioni.documento?.stato === 'in_preparazione' ? 30_000 : false,
+  });
+}
+
+function dopoPartecipazioni(
+  queryClient: QueryClient,
+  id: string,
+  res: PartecipazioniSisterResponse,
+) {
+  queryClient.setQueryData(partecipazioniQueryKey(id), res);
+  void queryClient.invalidateQueries({ queryKey: personaActivityQueryKey(id) });
+}
+
+export function useCercaPartecipazioni(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => sisterApi.cercaPartecipazioni(id),
+    onSuccess: (res) => dopoPartecipazioni(queryClient, id, res),
+  });
+}
+
+export function useRichiediPartecipazioni(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => sisterApi.richiediPartecipazioni(id),
+    onSuccess: (res) => dopoPartecipazioni(queryClient, id, res),
+  });
 }

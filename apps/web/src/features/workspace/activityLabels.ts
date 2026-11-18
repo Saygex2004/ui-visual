@@ -141,6 +141,15 @@ export function activityLabelFor(
             },
           };
     }
+    case 'partecipazioni_cercate':
+      return {
+        key: `activity.event.partecipazioni_cercate_${d.esito === 'trovato' ? 'trovato' : 'nessun_risultato'}`,
+        params: {},
+      };
+    case 'partecipazioni_richieste':
+      return { key: 'activity.event.partecipazioni_richieste', params: {} };
+    case 'partecipazioni_scaricate':
+      return { key: 'activity.event.partecipazioni_scaricate', params: {} };
     case 'sister_ricerca_provincia':
       return {
         key: `activity.event.sister_ricerca_provincia_${d.tipo_catasto === 'T' ? 'T' : 'F'}`,

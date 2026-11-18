@@ -60,6 +60,20 @@
     "coda_piena": "Troppe ricerche in coda su SISTER: riprova tra qualche minuto.",
     "login": "SISTER ha rifiutato l'accesso: le credenziali della convenzione vanno verificate.",
     "sessione_occupata": "La sessione SISTER è occupata (forse è aperta a mano altrove): riprova tra qualche minuto.",
-    "risposta_inattesa": "La risposta di SISTER non è stata riconosciuta: la pagina potrebbe essere cambiata."
+    "risposta_inattesa": "La risposta di SISTER non è stata riconosciuta: la pagina potrebbe essere cambiata.",
+    "infocamere": {
+      "nonConfigurata": "Il collegamento a InfoCamere non è configurato.",
+      "inCorso": "Una richiesta a InfoCamere per questa persona è già in corso: attendi qualche secondo.",
+      "ricercaDaRifare": "Prima cerca le partecipazioni: la scheda si scarica solo se la ricerca ha trovato qualcosa.",
+      "credenziali": "InfoCamere ha rifiutato le credenziali: vanno aggiornate.",
+      "credito": "Credito Telemaco insufficiente: ricarica il conto e riprova.",
+      "non_abilitato": "L'utenza InfoCamere non è abilitata a questo servizio (assetti proprietari).",
+      "richiesta_errata": "InfoCamere ha rifiutato la richiesta.",
+      "scaduto": "La richiesta a InfoCamere è scaduta: rifai la ricerca.",
+      "limite": "Troppe richieste a InfoCamere: riprova tra poco.",
+      "timeout": "InfoCamere non ha risposto in tempo: riprova.",
+      "indisponibile": "InfoCamere non è raggiungibile in questo momento: riprova più tardi.",
+      "formato": "La risposta di InfoCamere non è stata riconosciuta. È stata registrata per la correzione."
+    }
   }
 }

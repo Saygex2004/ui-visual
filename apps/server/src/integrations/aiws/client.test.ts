@@ -113,3 +113,59 @@ describe('AIWS client', () => {
     expect(chiamate[0]!.url.searchParams.get('nomeLotto')).toBe('OP16B9B8');
   });
 });
+
+const SOCI = `<?xml version="1.0" encoding="ISO-8859-1"?><Risposta><Testata><Riepilogo>
+  <IdRichiesta>AW01N287YL215D011D31</IdRichiesta></Riepilogo></Testata><dati><ListaPosizioni>
+  <Posizione><ChiaveTitolare>123456</ChiaveTitolare><Nominativo>ROSSI MARIO</Nominativo></Posizione>
+  <Posizione><ChiaveTitolare>654321</ChiaveTitolare><Nominativo>ROSSI MARIO</Nominativo></Posizione>
+  </ListaPosizioni></dati></Risposta>`;
+const NESSUN_RISULTATO = `<?xml version="1.0" encoding="ISO-8859-1"?><Risposta><Testata>
+  <Messaggio><GravitaErrore>I</GravitaErrore><CodiceErrore>AICAB001</CodiceErrore>
+  <DescrizioneErrore>NESSUN RISULTATO PER I PARAMETRI IMPOSTATI</DescrizioneErrore></Messaggio>
+  </Testata></Risposta>`;
+const LOTTO = `<?xml version="1.0" encoding="ISO-8859-1"?><Risposta><Testata><Riepilogo>
+  <FileOutput>OPPAR001</FileOutput></Riepilogo></Testata></Risposta>`;
+
+describe('AIWS client — assetti proprietari', () => {
+  const CF = 'RSSMRA80A01H501U';
+
+  it('counts the positions holding shares, by holder key', async () => {
+    const { client, chiamate, righe } = cliente([[200, SOCI]]);
+    const r = await client.cercaSoci(CF);
+    expect(r).toEqual({ posizioni: 2, idRichiesta: 'AW01N287YL215D011D31' });
+    expect(chiamate[0]!.url.pathname).toBe(
+      '/aiws/rest/assettiproprietari/soci/ricerca/codicefiscale',
+    );
+    expect(chiamate[0]!.url.searchParams.get('codiceFiscale')).toBe(CF);
+    expect(JSON.stringify(righe)).not.toContain(CF);
+  });
+
+  it('"nothing found" is an answer, as 404 or as a notice', async () => {
+    for (const status of [200, 404]) {
+      const { client } = cliente([[status, NESSUN_RISULTATO]]);
+      expect((await client.cercaSoci(CF)).posizioni).toBe(0);
+    }
+  });
+
+  it('data without holder keys: found, not counted', async () => {
+    const { client, righe } = cliente([[200, '<Risposta><dati><X><Y>1</Y></X></dati></Risposta>']]);
+    expect((await client.cercaSoci(CF)).posizioni).toBeNull();
+    // Logged as its value-free outline, to adapt the reading to the real format.
+    expect(righe).toContainEqual(expect.objectContaining({ struttura: expect.anything() }));
+  });
+
+  it('asks for the shareholdings PDF and returns the batch, or nothing to send', async () => {
+    const { client, chiamate } = cliente([[202, LOTTO]]);
+    expect(await client.richiediPartecipazioni(CF)).toEqual({ esito: 'lotto', lotto: 'OPPAR001' });
+    expect(chiamate[0]!.url.pathname).toBe(
+      '/aiws/rest/assettiproprietari/partecipazioni/codicefiscale/pdf',
+    );
+    const vuoto = cliente([[404, NESSUN_RISULTATO]]);
+    expect(await vuoto.client.richiediPartecipazioni(CF)).toEqual({ esito: 'nessun_risultato' });
+  });
+
+  it('maps the HTTP statuses as for the other calls', async () => {
+    const { client } = cliente([[402, '']]);
+    await expect(client.cercaSoci(CF)).rejects.toMatchObject({ codice: 'credito' });
+  });
+});

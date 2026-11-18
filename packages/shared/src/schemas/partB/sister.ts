@@ -12,6 +12,7 @@
 //     same person at once (SISTER allows one session).
 import { z } from 'zod';
 import { instant } from '../common.js';
+import { STATI_DOCUMENTO_RELAZIONE } from './relazioneCuratore.js';
 import { codiceFiscalePersonaValido, normalizzaCodiceFiscale } from '../../domain/codiceFiscale.js';
 
 export const TIPI_CATASTO = ['F', 'T'] as const;
@@ -129,6 +130,44 @@ export function chiaveProvinciaSister(provincia: string, tipo: TipoCatasto): str
   return `${provincia}-${tipo}`;
 }
 
+// ---- sister_partecipazioni (DATA_MODEL.md §22) ----
+// The person's shareholdings in companies, from the Registro Imprese through
+// InfoCamere AIWS ("Assetti proprietari", block PAR). Asked for by hand only:
+// every call is paid on the Telemaco account.
+
+export const ESITI_RICERCA_PARTECIPAZIONI = ['trovato', 'nessun_risultato'] as const;
+
+export const RicercaPartecipazioniSchema = z.object({
+  at: instant,
+  by: z.string(),
+  esito: z.enum(ESITI_RICERCA_PARTECIPAZIONI),
+  /** Positions on the register with this code holding at least one share;
+   *  null when InfoCamere answered with data it did not count. */
+  posizioni: z.number().int().nonnegative().nullable(),
+  /** InfoCamere's id of the lookup. */
+  id_richiesta: z.string().nullable(),
+});
+
+/** The PDF of the shareholdings, prepared asynchronously by InfoCamere. */
+export const DocumentoPartecipazioniSchema = z.object({
+  stato: z.enum(STATI_DOCUMENTO_RELAZIONE),
+  lotto: z.string().nullable(),
+  richiesto_at: instant,
+  richiesto_by: z.string(),
+  controllato_at: instant.nullable(),
+  pronto_at: instant.nullable(),
+  storage_path: z.string().nullable(),
+  bytes: z.number().int().nonnegative().nullable(),
+  errore: z.string().nullable(),
+});
+
+export const PartecipazioniSisterSchema = z.object({
+  persona_id: z.string(),
+  ricerca: RicercaPartecipazioniSchema.nullable().default(null),
+  documento: DocumentoPartecipazioniSchema.nullable().default(null),
+  in_corso: z.object({ at: instant, by: z.string() }).nullable().default(null),
+});
+
 export type TipoCatasto = z.infer<typeof TipoCatastoSchema>;
 export type ImmobileSister = z.infer<typeof ImmobileSisterSchema>;
 export type NominativoSister = z.infer<typeof NominativoSisterSchema>;
@@ -138,3 +177,6 @@ export type RicercaProvincia = z.infer<typeof RicercaProvinciaSchema>;
 export type PersonaSister = z.infer<typeof PersonaSisterSchema>;
 export type PersonaSisterInput = z.infer<typeof PersonaSisterInputSchema>;
 export type PersonaSisterPatch = z.infer<typeof PersonaSisterPatchSchema>;
+export type RicercaPartecipazioni = z.infer<typeof RicercaPartecipazioniSchema>;
+export type DocumentoPartecipazioni = z.infer<typeof DocumentoPartecipazioniSchema>;
+export type PartecipazioniSister = z.infer<typeof PartecipazioniSisterSchema>;

@@ -61,7 +61,11 @@
       "sister_ricerca_nazionale": "ha cercato su SISTER in tutta Italia: fabbricati {{fabbricati}}, terreni {{terreni}} ({{province}})",
       "sister_ricerca_nazionale_vuota": "ha cercato su SISTER in tutta Italia: nessun immobile",
       "sister_ricerca_provincia_F": "ha recuperato da SISTER i fabbricati in provincia di {{provincia}}: {{immobili}}",
-      "sister_ricerca_provincia_T": "ha recuperato da SISTER i terreni in provincia di {{provincia}}: {{immobili}}"
+      "sister_ricerca_provincia_T": "ha recuperato da SISTER i terreni in provincia di {{provincia}}: {{immobili}}",
+      "partecipazioni_cercate_trovato": "ha cercato le partecipazioni su InfoCamere: trovate",
+      "partecipazioni_cercate_nessun_risultato": "ha cercato le partecipazioni su InfoCamere: nessuna",
+      "partecipazioni_richieste": "ha richiesto a InfoCamere la scheda partecipazioni",
+      "partecipazioni_scaricate": "ha ricevuto da InfoCamere la scheda partecipazioni"
     }
   },
   "documenti": {
