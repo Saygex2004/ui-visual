@@ -1,11 +1,11 @@
 // Integration — a person's shareholdings from InfoCamere (API_CONTRACT.md
-// §13.2), over the Firestore and Storage emulators with a fake AIWS client
-// that counts the paid calls. What matters: nothing is asked by itself;
-// "nothing found" is an answer; the PDF is asked for only after a lookup that
-// found something, and never paid for twice; it comes only through the API
-// behind the session, and goes with the person.
+// §13.2), over the Firestore emulator with a fake AIWS client that counts the
+// paid calls. What matters: nothing is asked by itself; "nothing found" is an
+// answer; the data are asked for only after a lookup that found something, a
+// quick second click never pays twice, and they go with the person.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import type { Partecipazione } from '@pvp/shared';
 import { loadConfig } from '../../config.js';
 import { buildApp } from '../../app.js';
 import type { SnapshotCache } from '../../cache/index.js';
@@ -14,10 +14,9 @@ import { loginAs } from '../../testSupport/auth.js';
 import {
   AiwsError,
   type AiwsClient,
-  type RichiestaPartecipazioni,
   type RisultatoLotto,
+  type RisultatoPartecipazioni,
 } from '../../integrations/aiws/client.js';
-import { nomeFilePartecipazioni } from './partecipazioni.js';
 
 const TEST_ENV = {
   PVPDASH_FIRESTORE_PROJECT_ID: 'demo-pvp-dashboard',
@@ -29,14 +28,23 @@ const TEST_ENV = {
 } satisfies NodeJS.ProcessEnv;
 
 const CF = 'RSSMRA80A01H501U';
-const PDF = new TextEncoder().encode('%PDF-1.4 scheda partecipazioni');
+
+const ALFA: Partecipazione = {
+  impresa: 'ALFA SRL',
+  codice_fiscale: '01234567890',
+  quota: '50%',
+  diritto: "PROPRIETA'",
+  campi: [
+    { etichetta: 'Denominazione', valore: 'ALFA SRL' },
+    { etichetta: 'Percentuale', valore: '50' },
+  ],
+};
 
 class FakeAiws implements AiwsClient {
   soci: string[] = [];
-  richieste: string[] = [];
-  posizioni: number | null = 2;
-  richiesta: RichiestaPartecipazioni = { esito: 'lotto', lotto: 'OPPAR001' };
-  lotti: RisultatoLotto[] = [];
+  dati: string[] = [];
+  posizioni: number | null = 1;
+  risposta: RisultatoPartecipazioni = { esito: 'trovato', partecipazioni: [ALFA] };
   errore: AiwsError | null = null;
   attesa = 0;
 
@@ -47,7 +55,7 @@ class FakeAiws implements AiwsClient {
     return { lotto: 'X' };
   }
   async scaricaLotto(): Promise<RisultatoLotto> {
-    return this.lotti.shift() ?? { stato: 'non_pronto' };
+    return { stato: 'non_pronto' };
   }
   async cercaSoci(cf: string) {
     this.soci.push(cf);
@@ -55,13 +63,14 @@ class FakeAiws implements AiwsClient {
     if (this.errore) throw this.errore;
     return { posizioni: this.posizioni, idRichiesta: 'AW0002' };
   }
-  async richiediPartecipazioni(cf: string) {
-    this.richieste.push(cf);
-    return this.richiesta;
+  async datiPartecipazioni(cf: string) {
+    this.dati.push(cf);
+    if (this.attesa) await new Promise((r) => setTimeout(r, this.attesa));
+    return this.risposta;
   }
 }
 
-describe('ricerche Sister — partecipazioni da InfoCamere (HTTP, over the emulators)', () => {
+describe('ricerche Sister — partecipazioni da InfoCamere (HTTP, over the emulator)', () => {
   let app: FastifyInstance;
   let cache: SnapshotCache | null;
   let cookie: string;
@@ -100,13 +109,6 @@ describe('ricerche Sister — partecipazioni da InfoCamere (HTTP, over the emula
     return res.json().persona.id;
   }
 
-  /** Makes the last batch check look old, so the next GET checks again. */
-  const invecchiaControllo = (id: string) =>
-    testDb()
-      .collection('sister_partecipazioni')
-      .doc(id)
-      .update({ 'documento.controllato_at': new Date(Date.now() - 60_000) });
-
   it('nothing is asked by itself: a new person has no lookup and no paid call', async () => {
     const id = await persona();
     const r = await send('GET', `/sister/persone/${id}/partecipazioni`);
@@ -114,13 +116,14 @@ describe('ricerche Sister — partecipazioni da InfoCamere (HTTP, over the emula
     expect(r.json().partecipazioni).toEqual({
       abilitata: true,
       ricerca: null,
-      documento: null,
+      dati: null,
       in_corso: false,
     });
     expect(aiws.soci).toEqual([]);
+    expect(aiws.dati).toEqual([]);
   });
 
-  it('"nothing found" is an answer, and then no PDF can be asked for', async () => {
+  it('"nothing found" is an answer, and then no data can be asked for', async () => {
     aiws.posizioni = 0;
     const id = await persona();
     const r = await send('POST', `/sister/persone/${id}/partecipazioni/ricerca`);
@@ -132,76 +135,47 @@ describe('ricerche Sister — partecipazioni da InfoCamere (HTTP, over the emula
     });
     expect(aiws.soci).toEqual([CF]);
 
-    const doc = await send('POST', `/sister/persone/${id}/partecipazioni/documento`);
-    expect(doc.statusCode).toBe(409);
-    expect(doc.json().error.key).toBe('errors.sister.infocamere.ricercaDaRifare');
-    expect(aiws.richieste).toEqual([]);
+    const dati = await send('POST', `/sister/persone/${id}/partecipazioni/dati`);
+    expect(dati.statusCode).toBe(409);
+    expect(dati.json().error.key).toBe('errors.sister.infocamere.ricercaDaRifare');
+    expect(aiws.dati).toEqual([]);
   });
 
-  it('lookup, PDF asked once, prepared, stored and served behind the session', async () => {
+  it('lookup, then the shareholdings as data, kept in the scheda', async () => {
     const id = await persona();
     await send('POST', `/sister/persone/${id}/partecipazioni/ricerca`);
-    const richiesta = await send('POST', `/sister/persone/${id}/partecipazioni/documento`);
-    expect(richiesta.statusCode).toBe(200);
-    expect(richiesta.json().partecipazioni.documento).toMatchObject({
-      stato: 'in_preparazione',
-      richiesto_by_nome: 'admin',
+    const r = await send('POST', `/sister/persone/${id}/partecipazioni/dati`);
+    expect(r.statusCode).toBe(200);
+    expect(r.json().partecipazioni.dati).toMatchObject({
+      esito: 'trovato',
+      by_nome: 'admin',
+      partecipazioni: [{ impresa: 'ALFA SRL', quota: '50%', diritto: "PROPRIETA'" }],
     });
-    // The batch name and the storage path stay on the server.
-    expect(richiesta.json().partecipazioni.documento).not.toHaveProperty('lotto');
-
-    // Already asked: a second request pays nothing.
-    await send('POST', `/sister/persone/${id}/partecipazioni/documento`);
-    expect(aiws.richieste).toEqual([CF]);
-
-    aiws.lotti.push({ stato: 'non_pronto' }, { stato: 'pronto', pdf: PDF });
-    await invecchiaControllo(id);
-    let stato = (await send('GET', `/sister/persone/${id}/partecipazioni`)).json().partecipazioni;
-    expect(stato.documento.stato).toBe('in_preparazione');
-    await invecchiaControllo(id);
-    stato = (await send('GET', `/sister/persone/${id}/partecipazioni`)).json().partecipazioni;
-    expect(stato.documento).toMatchObject({ stato: 'pronto', bytes: PDF.length });
-
-    const pdf = await send('GET', `/sister/persone/${id}/partecipazioni/pdf?scarica=1`);
-    expect(pdf.statusCode).toBe(200);
-    expect(pdf.headers['content-type']).toBe('application/pdf');
-    expect(pdf.headers['cache-control']).toBe('private, no-store');
-    expect(pdf.headers['content-disposition']).toContain(
-      `attachment; filename="partecipazioni_${CF}_`,
-    );
-    expect(pdf.rawPayload.equals(Buffer.from(PDF))).toBe(true);
-    expect((await send('GET', `/sister/persone/${id}/partecipazioni/pdf`, null)).statusCode).toBe(
-      401,
-    );
+    // Read again: what was paid for stays, nothing is asked again.
+    const di_nuovo = await send('GET', `/sister/persone/${id}/partecipazioni`);
+    expect(di_nuovo.json().partecipazioni.dati.partecipazioni).toHaveLength(1);
+    expect(aiws.dati).toEqual([CF]);
 
     const storico = (await send('GET', `/sister/persone/${id}/activity`)).json().events;
     expect(storico.map((e: { type: string }) => e.type)).toEqual(
-      expect.arrayContaining([
-        'partecipazioni_cercate',
-        'partecipazioni_richieste',
-        'partecipazioni_scaricate',
-      ]),
+      expect.arrayContaining(['partecipazioni_cercate', 'partecipazioni_richieste']),
     );
     expect(JSON.stringify(storico)).not.toContain(CF);
+    expect(JSON.stringify(storico)).not.toContain('ALFA SRL');
   });
 
-  it('InfoCamere with nothing to send for the PDF: a failed entry, asked again later', async () => {
-    aiws.richiesta = { esito: 'nessun_risultato' };
+  it('InfoCamere with nothing to report for the data: an empty answer, shown as such', async () => {
+    aiws.risposta = { esito: 'nessun_risultato' };
     const id = await persona();
     await send('POST', `/sister/persone/${id}/partecipazioni/ricerca`);
-    const r = await send('POST', `/sister/persone/${id}/partecipazioni/documento`);
-    expect(r.json().partecipazioni.documento).toMatchObject({
-      stato: 'errore',
-      errore: 'nessun_risultato',
+    const r = await send('POST', `/sister/persone/${id}/partecipazioni/dati`);
+    expect(r.json().partecipazioni.dati).toMatchObject({
+      esito: 'nessun_risultato',
+      partecipazioni: [],
     });
-    // A failed entry does not block a new request.
-    aiws.richiesta = { esito: 'lotto', lotto: 'OPPAR002' };
-    const di_nuovo = await send('POST', `/sister/persone/${id}/partecipazioni/documento`);
-    expect(di_nuovo.json().partecipazioni.documento.stato).toBe('in_preparazione');
-    expect(aiws.richieste).toHaveLength(2);
   });
 
-  it('a quick second click does not pay twice', async () => {
+  it('a quick second click does not pay twice, at either step', async () => {
     const id = await persona();
     aiws.attesa = 200;
     const [a, b] = await Promise.all([
@@ -210,6 +184,13 @@ describe('ricerche Sister — partecipazioni da InfoCamere (HTTP, over the emula
     ]);
     for (const r of [a, b]) expect([200, 409]).toContain(r.statusCode);
     expect(aiws.soci).toHaveLength(1);
+
+    const [c, d] = await Promise.all([
+      send('POST', `/sister/persone/${id}/partecipazioni/dati`),
+      send('POST', `/sister/persone/${id}/partecipazioni/dati`),
+    ]);
+    for (const r of [c, d]) expect([200, 409]).toContain(r.statusCode);
+    expect(aiws.dati).toHaveLength(1);
   });
 
   it('InfoCamere errors map to a status and a message key', async () => {
@@ -218,14 +199,14 @@ describe('ricerche Sister — partecipazioni da InfoCamere (HTTP, over the emula
     const r = await send('POST', `/sister/persone/${id}/partecipazioni/ricerca`);
     expect(r.statusCode).toBe(402);
     expect(r.json().error.key).toBe('errors.sister.infocamere.credito');
-    expect(
-      (await send('GET', `/sister/persone/${id}/partecipazioni`)).json().partecipazioni,
-    ).toMatchObject({ ricerca: null, in_corso: false });
+    const stato = (await send('GET', `/sister/persone/${id}/partecipazioni`)).json();
+    expect(stato.partecipazioni).toMatchObject({ ricerca: null, in_corso: false });
   });
 
   it('deleting the person deletes what InfoCamere sent', async () => {
     const id = await persona();
     await send('POST', `/sister/persone/${id}/partecipazioni/ricerca`);
+    await send('POST', `/sister/persone/${id}/partecipazioni/dati`);
     expect((await testDb().collection('sister_partecipazioni').doc(id).get()).exists).toBe(true);
     expect((await send('DELETE', `/sister/persone/${id}`)).statusCode).toBe(204);
     expect((await testDb().collection('sister_partecipazioni').doc(id).get()).exists).toBe(false);
@@ -237,20 +218,10 @@ describe('ricerche Sister — partecipazioni da InfoCamere (HTTP, over the emula
     await app.close();
     await avvia(null);
     const id = await persona();
-    expect(
-      (await send('GET', `/sister/persone/${id}/partecipazioni`)).json().partecipazioni.abilitata,
-    ).toBe(false);
+    const stato = (await send('GET', `/sister/persone/${id}/partecipazioni`)).json();
+    expect(stato.partecipazioni.abilitata).toBe(false);
     const r = await send('POST', `/sister/persone/${id}/partecipazioni/ricerca`);
     expect(r.statusCode).toBe(503);
     expect(r.json().error.key).toBe('errors.sister.infocamere.nonConfigurata');
-  });
-
-  it('file name: no accents nor forbidden characters, date last', () => {
-    expect(nomeFilePartecipazioni('ROSSI MARIO', '2026-11-18')).toBe(
-      'partecipazioni_ROSSI_MARIO_2026-11-18.pdf',
-    );
-    expect(nomeFilePartecipazioni('NICOLÒ D/AMICO', null)).toBe(
-      'partecipazioni_NICOLO_D_AMICO_senza-data.pdf',
-    );
   });
 });

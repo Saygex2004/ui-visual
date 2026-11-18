@@ -203,14 +203,10 @@ export function useRicercheInCorso(): (id: string) => boolean {
 
 // ---- shareholdings from InfoCamere ----
 
-/** Re-asked every 30 seconds while InfoCamere prepares the PDF: each answer
- *  is also the server's look at the batch. */
 export function usePartecipazioni(id: string) {
   return useQuery({
     queryKey: partecipazioniQueryKey(id),
     queryFn: () => sisterApi.fetchPartecipazioni(id),
-    refetchInterval: (q) =>
-      q.state.data?.partecipazioni.documento?.stato === 'in_preparazione' ? 30_000 : false,
   });
 }
 
@@ -231,10 +227,10 @@ export function useCercaPartecipazioni(id: string) {
   });
 }
 
-export function useRichiediPartecipazioni(id: string) {
+export function useDatiPartecipazioni(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => sisterApi.richiediPartecipazioni(id),
+    mutationFn: () => sisterApi.datiPartecipazioni(id),
     onSuccess: (res) => dopoPartecipazioni(queryClient, id, res),
   });
 }

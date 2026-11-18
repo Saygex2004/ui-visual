@@ -123,8 +123,20 @@ const NESSUN_RISULTATO = `<?xml version="1.0" encoding="ISO-8859-1"?><Risposta><
   <Messaggio><GravitaErrore>I</GravitaErrore><CodiceErrore>AICAB001</CodiceErrore>
   <DescrizioneErrore>NESSUN RISULTATO PER I PARAMETRI IMPOSTATI</DescrizioneErrore></Messaggio>
   </Testata></Risposta>`;
-const LOTTO = `<?xml version="1.0" encoding="ISO-8859-1"?><Risposta><Testata><Riepilogo>
-  <FileOutput>OPPAR001</FileOutput></Riepilogo></Testata></Risposta>`;
+// A PAR answer in a plausible shape: the real layout is not published, the
+// reader must find the records whatever their names.
+const PAR = `<?xml version="1.0" encoding="ISO-8859-1"?><Risposta><Testata><Riepilogo>
+  <IdRichiesta>AW01N287YL215D011D32</IdRichiesta></Riepilogo></Testata><dati><BloccoPAR>
+  <Partecipazione><Impresa><Denominazione>ALFA SRL</Denominazione><CodiceFiscale>01234567890</CodiceFiscale>
+    <Cciaa>RM</Cciaa><NRea>123456</NRea></Impresa><Diritto><Codice>P</Codice><Descrizione>PROPRIETA'</Descrizione></Diritto>
+    <Quota><ValoreNominale>5000,00</ValoreNominale><Percentuale>50</Percentuale></Quota>
+    <Contitolari><Contitolare><Nominativo>BIANCHI LAURA</Nominativo></Contitolare>
+    <Contitolare><Nominativo>VERDI LUCA</Nominativo></Contitolare><Contitolare><Nominativo>NERI ANNA</Nominativo></Contitolare></Contitolari>
+  </Partecipazione>
+  <Partecipazione><Impresa><Denominazione>BETA SPA</Denominazione><CodiceFiscale>09876543210</CodiceFiscale></Impresa>
+    <Diritto><Descrizione>USUFRUTTO</Descrizione></Diritto><Quota><ValoreNominale>1000,00</ValoreNominale></Quota>
+  </Partecipazione>
+  </BloccoPAR></dati></Risposta>`;
 
 describe('AIWS client — assetti proprietari', () => {
   const CF = 'RSSMRA80A01H501U';
@@ -154,14 +166,54 @@ describe('AIWS client — assetti proprietari', () => {
     expect(righe).toContainEqual(expect.objectContaining({ struttura: expect.anything() }));
   });
 
-  it('asks for the shareholdings PDF and returns the batch, or nothing to send', async () => {
-    const { client, chiamate } = cliente([[202, LOTTO]]);
-    expect(await client.richiediPartecipazioni(CF)).toEqual({ esito: 'lotto', lotto: 'OPPAR001' });
+  it('reads the shareholdings as data, whatever the element names', async () => {
+    const { client, chiamate, righe } = cliente([[200, PAR]]);
+    const r = await client.datiPartecipazioni(CF);
     expect(chiamate[0]!.url.pathname).toBe(
-      '/aiws/rest/assettiproprietari/partecipazioni/codicefiscale/pdf',
+      '/aiws/rest/assettiproprietari/partecipazioni/codicefiscale/xml',
     );
-    const vuoto = cliente([[404, NESSUN_RISULTATO]]);
-    expect(await vuoto.client.richiediPartecipazioni(CF)).toEqual({ esito: 'nessun_risultato' });
+    if (r.esito !== 'trovato') throw new Error('expected data');
+    // The outer list, not the co-holders inside the first one.
+    expect(r.partecipazioni).toHaveLength(2);
+    expect(r.partecipazioni[0]).toMatchObject({
+      impresa: 'ALFA SRL',
+      codice_fiscale: '01234567890',
+      quota: '50%',
+      diritto: "PROPRIETA'",
+    });
+    expect(r.partecipazioni[1]).toMatchObject({
+      impresa: 'BETA SPA',
+      quota: '1000,00',
+      diritto: 'USUFRUTTO',
+    });
+    const etichette = r.partecipazioni[0]!.campi.map((c) => c.etichetta);
+    expect(etichette).toEqual(
+      expect.arrayContaining([
+        'Denominazione',
+        'N. REA',
+        'Valore nominale',
+        'Contitolare 1 · nominativo',
+        'Diritto · descrizione',
+      ]),
+    );
+    // The outline is logged, never a value.
+    expect(JSON.stringify(righe)).not.toContain('ALFA SRL');
+    expect(JSON.stringify(righe)).not.toContain(CF);
+  });
+
+  it('a single shareholding is read too', async () => {
+    const uno = `<Risposta><dati><Partecipazioni><Partecipazione><Denominazione>GAMMA SRL</Denominazione>
+      <Percentuale>100</Percentuale></Partecipazione></Partecipazioni></dati></Risposta>`;
+    const { client } = cliente([[200, uno]]);
+    expect(await client.datiPartecipazioni(CF)).toMatchObject({
+      esito: 'trovato',
+      partecipazioni: [{ impresa: 'GAMMA SRL', quota: '100%' }],
+    });
+  });
+
+  it('"nothing found" is an answer here too', async () => {
+    const { client } = cliente([[404, NESSUN_RISULTATO]]);
+    expect(await client.datiPartecipazioni(CF)).toEqual({ esito: 'nessun_risultato' });
   });
 
   it('maps the HTTP statuses as for the other calls', async () => {

@@ -62,7 +62,7 @@ class FakeAiws implements AiwsClient {
   async cercaSoci() {
     return { posizioni: 0, idRichiesta: null };
   }
-  async richiediPartecipazioni() {
+  async datiPartecipazioni() {
     return { esito: 'nessun_risultato' as const };
   }
 }

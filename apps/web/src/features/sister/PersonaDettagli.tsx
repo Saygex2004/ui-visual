@@ -19,7 +19,7 @@ import { formatTimestamp, formatText } from '../dashboard/DataTable/formatting.j
 import { translateApiError } from '../../lib/translateApiError.js';
 import { useAggiornaPortafoglio, useAvanzamento, useAvviaRicerca, usePortafogli } from './hooks.js';
 import { StatoPersona } from './StatoPersona.js';
-import { Partecipazioni } from './Partecipazioni.js';
+import { Partecipazioni, PulsantePartecipazioni } from './Partecipazioni.js';
 
 export interface PersonaDettagliProps {
   persona: PersonaSisterView;
@@ -420,6 +420,9 @@ export function PersonaDettagli({ persona, abilitata, onDelete }: PersonaDettagl
             </dd>
           </div>
         </dl>
+        <div className="sister-persona-azioni">
+          <PulsantePartecipazioni personaId={persona.id} />
+        </div>
       </section>
 
       <Ricerca persona={persona} abilitata={abilitata} />

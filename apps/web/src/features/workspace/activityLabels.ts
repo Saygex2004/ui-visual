@@ -147,9 +147,10 @@ export function activityLabelFor(
         params: {},
       };
     case 'partecipazioni_richieste':
-      return { key: 'activity.event.partecipazioni_richieste', params: {} };
-    case 'partecipazioni_scaricate':
-      return { key: 'activity.event.partecipazioni_scaricate', params: {} };
+      return {
+        key: 'activity.event.partecipazioni_richieste',
+        params: { n: String(Number(d.partecipazioni) || 0) },
+      };
     case 'sister_ricerca_provincia':
       return {
         key: `activity.event.sister_ricerca_provincia_${d.tipo_catasto === 'T' ? 'T' : 'F'}`,

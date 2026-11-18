@@ -185,14 +185,12 @@ A separate private Cloud Run service; the dashboard calls it with a Google ident
 
 ### 13.2 Shareholdings from InfoCamere (`DATA_MODEL.md` §22, added 2026-11)
 
-Same view gate. Nothing is asked by itself: both POSTs are paid on the Telemaco account and the scheda confirms each.
+Same view gate. Nothing is asked by itself: both POSTs are paid on the Telemaco account and the scheda confirms each (from the block, or from the button at the top of the scheda).
 
 | Method & path | Body → Response | Semantics |
 |---|---|---|
-| `GET /sister/persone/:id/partecipazioni` | → `{ partecipazioni }` | `{ abilitata, ricerca (+ by_nome), documento (+ richiesto_by_nome, without batch name and Storage path), in_corso }`. While the PDF is being prepared, checks InfoCamere at most every 20 seconds and stores it once ready. Unknown person → `404`. |
+| `GET /sister/persone/:id/partecipazioni` | → `{ partecipazioni }` | `{ abilitata, ricerca (+ by_nome), dati (+ by_nome), in_corso }`. Unknown person → `404`. |
 | `POST /sister/persone/:id/partecipazioni/ricerca` | — → `{ partecipazioni }` | **Paid.** Does the code hold shares anywhere? `esito: nessun_risultato` is an answer, not an error. Another paid call running → `409 …inCorso`; a lookup within the last 60 seconds answers with that one, unpaid. Records `partecipazioni_cercate`. |
-| `POST /sister/persone/:id/partecipazioni/documento` | — → `{ partecipazioni }` | **Paid, once.** Only after a lookup that found something (`409 …ricercaDaRifare` otherwise); a PDF ready or on its way is never asked again. InfoCamere with nothing to send → the entry fails with `errore: nessun_risultato` and can be asked again. Records `partecipazioni_richieste`. |
-| `GET /sister/persone/:id/partecipazioni/pdf` [`?scarica=1`] | → `application/pdf` | The stored PDF, `Cache-Control: private, no-store`, inline or saved, named `partecipazioni_<name or code>_<date>.pdf`. Not ready → `404`. |
+| `POST /sister/persone/:id/partecipazioni/dati` | — → `{ partecipazioni }` | **Paid.** The shareholdings as data, online. Only after a lookup that found something (`409 …ricercaDaRifare` otherwise); a request within 60 seconds of the last data answers with them, unpaid; an answer with nothing to report is kept as `esito: nessun_risultato` with an empty list. Records `partecipazioni_richieste`. |
 
 InfoCamere off → the two POSTs answer `503 errors.sister.infocamere.nonConfigurata` (the block is hidden). Failures map to `errors.sister.infocamere.<code>` with the statuses of §12.3.
-

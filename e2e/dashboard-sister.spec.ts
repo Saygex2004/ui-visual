@@ -68,28 +68,34 @@ for (const theme of ['light', 'dark'] as const) {
       .screenshot({ path: `aste-shots/19-sister-immobili-${theme}.png` });
     await expect(scheda.locator('.sister-immobili').first()).toContainText("Proprieta' per 1/2");
 
-    // Shareholdings from InfoCamere: only when asked, each paid step confirmed.
+    // Shareholdings from InfoCamere: only when asked, each paid step confirmed —
+    // from the button at the top of the scheda, or from the block itself.
     const partecipazioni = scheda.locator('section[aria-labelledby="sister-partecipazioni-title"]');
     await expect(partecipazioni).toContainText('Si cerca solo quando lo chiedi');
-    await partecipazioni.getByRole('button', { name: 'Cerca su InfoCamere' }).click();
+    await scheda
+      .locator('section[aria-labelledby="sister-persona-title"]')
+      .screenshot({ path: `aste-shots/21-sister-persona-${theme}.png` });
+    await scheda.getByRole('button', { name: 'Cerca partecipazioni (InfoCamere)' }).click();
     await page.getByRole('button', { name: 'Cerca (a pagamento)' }).click();
     if (theme === 'light') {
       await expect(partecipazioni).toContainText('posizioni nel Registro Imprese 2');
       await partecipazioni
-        .getByRole('button', { name: 'Scarica la scheda partecipazioni (PDF)' })
+        .getByRole('button', { name: 'Recupera i dati delle partecipazioni' })
         .click();
-      await page.getByRole('button', { name: 'Scarica (a pagamento)' }).click();
-      await expect(partecipazioni).toContainText('Scheda in preparazione presso InfoCamere');
-      // The next look at the scheda asks InfoCamere whether the PDF is there.
-      await page.reload();
-      await expect(scheda.getByRole('link', { name: 'Apri' })).toHaveAttribute(
-        'href',
-        /\/api\/sister\/persone\/.+\/partecipazioni\/pdf$/,
-      );
+      await page.getByRole('button', { name: 'Recupera (a pagamento)' }).click();
+      const schede = partecipazioni.locator('.sister-partecipazione');
+      await expect(schede).toHaveCount(2);
+      await expect(schede.first()).toContainText('ALFA COSTRUZIONI SRL');
+      await expect(schede.first()).toContainText('50%');
+      await expect(schede.first()).toContainText("PROPRIETA'");
+      await schede.first().getByText('Tutti i dati', { exact: false }).click();
+      await expect(schede.first()).toContainText('N. REA');
+      // Nothing left to ask: the top button now just shows the block.
+      await expect(scheda.getByRole('button', { name: 'Vedi partecipazioni' })).toBeVisible();
     } else {
       await expect(partecipazioni).toContainText('Nessuna partecipazione su InfoCamere');
       await expect(
-        partecipazioni.getByRole('button', { name: 'Scarica la scheda partecipazioni (PDF)' }),
+        partecipazioni.getByRole('button', { name: 'Recupera i dati delle partecipazioni' }),
       ).toHaveCount(0);
     }
     await partecipazioni.screenshot({ path: `aste-shots/20-sister-partecipazioni-${theme}.png` });

@@ -34,6 +34,18 @@ const NESSUN_RISULTATO = `<?xml version="1.0" encoding="ISO-8859-1"?>
 <Risposta><Testata><Messaggio><GravitaErrore>I</GravitaErrore><CodiceErrore>AICAB001</CodiceErrore>
 <DescrizioneErrore>NESSUN RISULTATO PER I PARAMETRI IMPOSTATI</DescrizioneErrore></Messaggio></Testata></Risposta>`;
 
+// The PAR block as data, in a plausible shape (the real layout is not
+// published): two shareholdings.
+const PAR = `<?xml version="1.0" encoding="ISO-8859-1"?>
+<Risposta><Testata><Riepilogo><IdRichiesta>AWE2E0000000000000003</IdRichiesta></Riepilogo></Testata>
+<dati><BloccoPAR>
+  <Partecipazione><Impresa><Denominazione>ALFA COSTRUZIONI SRL</Denominazione><CodiceFiscale>01234567890</CodiceFiscale>
+    <Cciaa>RM</Cciaa><NRea>123456</NRea></Impresa><Diritto><Descrizione>PROPRIETA'</Descrizione></Diritto>
+    <Quota><ValoreNominale>5.000,00</ValoreNominale><Percentuale>50</Percentuale></Quota></Partecipazione>
+  <Partecipazione><Impresa><Denominazione>BETA IMMOBILIARE SPA</Denominazione><CodiceFiscale>09876543210</CodiceFiscale></Impresa>
+    <Diritto><Descrizione>USUFRUTTO</Descrizione></Diritto><Quota><ValoreNominale>1.000,00</ValoreNominale></Quota></Partecipazione>
+</BloccoPAR></dati></Risposta>`;
+
 const PDF = Buffer.from(
   '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 0/Kids[]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
 );
@@ -57,8 +69,8 @@ createServer((req, res) => {
       ? xml(200, NESSUN_RISULTATO)
       : xml(200, SOCI);
   }
-  if (url.pathname.endsWith('/assettiproprietari/partecipazioni/codicefiscale/pdf')) {
-    return xml(202, DIFFERITA);
+  if (url.pathname.endsWith('/assettiproprietari/partecipazioni/codicefiscale/xml')) {
+    return xml(200, PAR);
   }
   if (url.pathname.endsWith('/storage/download')) {
     res.setHeader('Content-Type', 'application/pdf');

@@ -39,7 +39,6 @@ import {
 import { ApiError } from '../../plugins/errorEnvelope.js';
 import { SisterError, type SisterClient } from '../../integrations/sister/client.js';
 import { timelineWithActors } from '../activity/index.js';
-import type { Bucket } from '../../storage.js';
 import type { AiwsClient } from '../../integrations/aiws/client.js';
 import { registerPartecipazioniRoutes } from './partecipazioni.js';
 
@@ -47,8 +46,6 @@ export interface SisterModuleDeps {
   db: Firestore;
   /** Null when the service is not configured: searches are off. */
   sister: SisterClient | null;
-  /** The private bucket, for the shareholdings PDF. */
-  bucket: Bucket;
   /** InfoCamere, for the shareholdings; null when not configured. */
   aiws: AiwsClient | null;
 }
@@ -73,8 +70,8 @@ async function nomiUtenti(db: Firestore): Promise<(id: string | null) => string 
 }
 
 export function registerSisterModule(app: FastifyInstance, deps: SisterModuleDeps): void {
-  const { db, sister, bucket, aiws } = deps;
-  registerPartecipazioniRoutes(app, { db, bucket, aiws });
+  const { db, sister, aiws } = deps;
+  registerPartecipazioniRoutes(app, { db, aiws });
 
   async function vista(p: PersonaSister): Promise<PersonaSisterResponse> {
     const nome = await nomiUtenti(db);
@@ -230,8 +227,7 @@ export function registerSisterModule(app: FastifyInstance, deps: SisterModuleDep
     if (!(await sisterPersoneRepo.elimina(db, id)))
       throw new ApiError(404, 'errors.common.notFound');
     // What InfoCamere sent about the person goes with them.
-    const pdf = await sisterPartecipazioniRepo.elimina(db, id);
-    if (pdf) await bucket.file(pdf).delete({ ignoreNotFound: true });
+    await sisterPartecipazioniRepo.elimina(db, id);
     // Kept as a record of who removed whom; no personal data in it.
     await activityRepo.appendEvent(db, {
       listing_id: soggettoPersona(id),

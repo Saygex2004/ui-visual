@@ -12,7 +12,6 @@
 //     same person at once (SISTER allows one session).
 import { z } from 'zod';
 import { instant } from '../common.js';
-import { STATI_DOCUMENTO_RELAZIONE } from './relazioneCuratore.js';
 import { codiceFiscalePersonaValido, normalizzaCodiceFiscale } from '../../domain/codiceFiscale.js';
 
 export const TIPI_CATASTO = ['F', 'T'] as const;
@@ -132,8 +131,8 @@ export function chiaveProvinciaSister(provincia: string, tipo: TipoCatasto): str
 
 // ---- sister_partecipazioni (DATA_MODEL.md §22) ----
 // The person's shareholdings in companies, from the Registro Imprese through
-// InfoCamere AIWS ("Assetti proprietari", block PAR). Asked for by hand only:
-// every call is paid on the Telemaco account.
+// InfoCamere AIWS ("Assetti proprietari", block PAR, read as data). Asked for
+// by hand only: every call is paid on the Telemaco account.
 
 export const ESITI_RICERCA_PARTECIPAZIONI = ['trovato', 'nessun_risultato'] as const;
 
@@ -148,23 +147,37 @@ export const RicercaPartecipazioniSchema = z.object({
   id_richiesta: z.string().nullable(),
 });
 
-/** The PDF of the shareholdings, prepared asynchronously by InfoCamere. */
-export const DocumentoPartecipazioniSchema = z.object({
-  stato: z.enum(STATI_DOCUMENTO_RELAZIONE),
-  lotto: z.string().nullable(),
-  richiesto_at: instant,
-  richiesto_by: z.string(),
-  controllato_at: instant.nullable(),
-  pronto_at: instant.nullable(),
-  storage_path: z.string().nullable(),
-  bytes: z.number().int().nonnegative().nullable(),
-  errore: z.string().nullable(),
+/** One field of a shareholding as InfoCamere sent it, labelled for reading. */
+export const CampoPartecipazioneSchema = z.object({
+  etichetta: z.string(),
+  valore: z.string(),
+});
+
+/** One shareholding: the main facts when recognised, and every field read. */
+export const PartecipazioneSchema = z.object({
+  /** The company's name. */
+  impresa: z.string().nullable(),
+  /** The company's codice fiscale / partita IVA. */
+  codice_fiscale: z.string().nullable(),
+  /** The share: percentage or nominal value, as written. */
+  quota: z.string().nullable(),
+  /** The right held: ownership, bare ownership, usufruct, pledge… */
+  diritto: z.string().nullable(),
+  campi: z.array(CampoPartecipazioneSchema),
+});
+
+/** The shareholdings data (block PAR, XML, online). */
+export const DatiPartecipazioniSchema = z.object({
+  at: instant,
+  by: z.string(),
+  esito: z.enum(ESITI_RICERCA_PARTECIPAZIONI),
+  partecipazioni: z.array(PartecipazioneSchema),
 });
 
 export const PartecipazioniSisterSchema = z.object({
   persona_id: z.string(),
   ricerca: RicercaPartecipazioniSchema.nullable().default(null),
-  documento: DocumentoPartecipazioniSchema.nullable().default(null),
+  dati: DatiPartecipazioniSchema.nullable().default(null),
   in_corso: z.object({ at: instant, by: z.string() }).nullable().default(null),
 });
 
@@ -178,5 +191,7 @@ export type PersonaSister = z.infer<typeof PersonaSisterSchema>;
 export type PersonaSisterInput = z.infer<typeof PersonaSisterInputSchema>;
 export type PersonaSisterPatch = z.infer<typeof PersonaSisterPatchSchema>;
 export type RicercaPartecipazioni = z.infer<typeof RicercaPartecipazioniSchema>;
-export type DocumentoPartecipazioni = z.infer<typeof DocumentoPartecipazioniSchema>;
+export type CampoPartecipazione = z.infer<typeof CampoPartecipazioneSchema>;
+export type Partecipazione = z.infer<typeof PartecipazioneSchema>;
+export type DatiPartecipazioni = z.infer<typeof DatiPartecipazioniSchema>;
 export type PartecipazioniSister = z.infer<typeof PartecipazioniSisterSchema>;

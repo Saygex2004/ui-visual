@@ -12,7 +12,7 @@
 // without ever logging a tax code or a name.
 import { XMLParser } from 'fast-xml-parser';
 import { unzipSync } from 'fflate';
-import type { AttoRelazione } from '@pvp/shared';
+import type { AttoRelazione, CampoPartecipazione, Partecipazione } from '@pvp/shared';
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -209,6 +209,185 @@ export function contaPosizioniSoci(radice: unknown): number | null {
     }
   }
   return chiavi.size > 0 ? chiavi.size : haDati(radice) ? null : 0;
+}
+
+// ---- shareholdings (block PAR, XML) ----
+//
+// The manual does not publish the PAR layout either. A shareholding is found
+// as a repeated element under `dati` (the list holding the most items, with a
+// name that speaks of shares, companies or positions preferred); a single one
+// as the innermost wrapper. Every scalar field of it is kept, labelled from
+// its tag name, and the four facts the scheda leads with are picked by name.
+
+/** Tag names that are XML plumbing, not data. */
+const PLUMBING = /^(xmlns|xsi|nonamespaceschemalocation|schemalocation|#text)$/;
+/** Containers that name the list of shareholdings. */
+const NOME_ELENCO = /partecip|impres|posizion|soc|titol|quot|elenco|lista/;
+/** Tokens rendered in capitals or spelled out. */
+const SIGLE: Record<string, string> = {
+  cf: 'CF',
+  rea: 'REA',
+  nrea: 'n. REA',
+  cciaa: 'CCIAA',
+  piva: 'P.IVA',
+  n: 'n.',
+  dt: 'data',
+  perc: 'percentuale',
+  val: 'valore',
+  nom: 'nominale',
+  cod: 'codice',
+  desc: 'descrizione',
+  denom: 'denominazione',
+  fisc: 'fiscale',
+};
+
+/** `ValoreNominale` → "Valore nominale"; `NRea` → "n. REA"; `dtIscrizione` →
+ *  "Data iscrizione". */
+export function etichettaCampo(tag: string): string {
+  const tokens = tag
+    .replace(/[_\-.]+/g, ' ')
+    .match(/[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+/g) ?? [tag];
+  const parole = tokens.map((t) => SIGLE[t.toLowerCase()] ?? t.toLowerCase());
+  const testo = parole.join(' ').trim();
+  return testo.charAt(0).toUpperCase() + testo.slice(1);
+}
+
+function radiceDati(radice: unknown): unknown {
+  for (const n of nodi(radice)) {
+    for (const [k, v] of Object.entries(n)) if (chiave(k) === 'dati' && isNodo(v)) return v;
+  }
+  return null;
+}
+
+/** The records: the best list of objects under `dati`, else the innermost
+ *  single wrapper, else `dati` itself. */
+function recordPartecipazioni(dati: Nodo): Nodo[] {
+  // Named lists first; among them the outermost (a list inside a shareholding,
+  // e.g. its co-holders, must not pass for the shareholdings); then the longest.
+  type Candidato = { nome: boolean; profondita: number; n: number; elementi: Nodo[] };
+  let migliore: Candidato | null = null;
+  const meglio = (a: Candidato, b: Candidato) =>
+    a.nome !== b.nome
+      ? a.nome
+      : a.profondita !== b.profondita
+        ? a.profondita < b.profondita
+        : a.n > b.n;
+  const visita = (v: unknown, profondita: number) => {
+    if (!isNodo(v)) return;
+    for (const [k, figlio] of Object.entries(v)) {
+      if (Array.isArray(figlio)) {
+        const elementi = figlio.filter(isNodo);
+        if (elementi.length > 0) {
+          const c: Candidato = {
+            nome: NOME_ELENCO.test(chiave(k)),
+            profondita,
+            n: elementi.length,
+            elementi,
+          };
+          if (!migliore || meglio(c, migliore)) migliore = c;
+        }
+        for (const e of elementi) visita(e, profondita + 1);
+      } else {
+        visita(figlio, profondita + 1);
+      }
+    }
+  };
+  visita(dati, 0);
+  if (migliore) return (migliore as { elementi: Nodo[] }).elementi;
+  // One record only: go down the wrappers that hold a single object.
+  let n: Nodo = dati;
+  for (;;) {
+    const figli = Object.entries(n).filter(([k]) => !PLUMBING.test(chiave(k)));
+    if (figli.length === 1 && isNodo(figli[0]![1])) n = figli[0]![1] as Nodo;
+    else return [n];
+  }
+}
+
+/** Every scalar field of a record, nested ones labelled with their parent
+ *  when their own name says little ("Codice", "Descrizione"). */
+function campiRecord(r: Nodo): { chiave: string; campo: CampoPartecipazione }[] {
+  const out: { chiave: string; campo: CampoPartecipazione }[] = [];
+  const generico = /^(codice|cod|descrizione|desc|valore|val|tipo|data|dt)$/;
+  const visita = (v: unknown, percorso: string[]) => {
+    if (out.length >= 60) return;
+    const t = testo(v);
+    if (t !== null && !isNodo(v)) {
+      const ultimo = percorso[percorso.length - 1] ?? '';
+      const padre = percorso[percorso.length - 2];
+      const etichetta =
+        padre && (generico.test(chiave(ultimo)) || /\s\d+$/.test(padre))
+          ? `${etichettaCampo(padre)} · ${etichettaCampo(ultimo).toLowerCase()}`
+          : etichettaCampo(ultimo);
+      out.push({ chiave: percorso.map(chiave).join('.'), campo: { etichetta, valore: t } });
+      return;
+    }
+    if (Array.isArray(v)) {
+      v.forEach((x, i) =>
+        visita(x, [...percorso.slice(0, -1), `${percorso.at(-1) ?? ''} ${i + 1}`]),
+      );
+      return;
+    }
+    if (isNodo(v)) {
+      if (typeof v['#text'] === 'string' && testo(v['#text']) !== null) {
+        visita(v['#text'], percorso);
+        return;
+      }
+      for (const [k, figlio] of Object.entries(v)) {
+        if (!PLUMBING.test(chiave(k))) visita(figlio, [...percorso, k]);
+      }
+    }
+  };
+  visita(r, []);
+  return out;
+}
+
+/** The first field matching a preference, in order. A RegExp is tested on
+ *  the field's own name; `{ percorso }` on its whole path ("diritto.descrizione"). */
+function primo(
+  campi: { chiave: string; campo: CampoPartecipazione }[],
+  ...preferenze: (RegExp | { percorso: RegExp })[]
+): string | null {
+  for (const p of preferenze) {
+    const c = campi.find((x) =>
+      p instanceof RegExp ? p.test(x.chiave.split('.').at(-1) ?? '') : p.percorso.test(x.chiave),
+    );
+    if (c) return c.campo.valore;
+  }
+  return null;
+}
+
+/** The shareholdings in a PAR response; empty when it has no data part. */
+export function estraiPartecipazioni(radice: unknown): Partecipazione[] {
+  const dati = radiceDati(radice);
+  if (!isNodo(dati)) return [];
+  return recordPartecipazioni(dati)
+    .map((r) => {
+      const campi = campiRecord(r);
+      const percentuale = primo(campi, /percentuale|perc/);
+      return {
+        impresa: primo(
+          campi,
+          /^(denominazione|ragionesociale|denominazioneimpresa)$/,
+          /denominaz|ragionesoc/,
+        ),
+        codice_fiscale: primo(
+          campi,
+          /^(codicefiscale|codfisc|cf|codicefiscaleimpresa)$/,
+          /codicefisc|piva|partitaiva/,
+        ),
+        quota: percentuale
+          ? `${percentuale}${/%/.test(percentuale) ? '' : '%'}`
+          : primo(campi, /valorenominale|quota|valore/),
+        diritto: primo(
+          campi,
+          /^(diritto|tipodiritto|desdiritto|descrizionediritto)$/,
+          { percorso: /(diritt|titolar)[a-z0-9]*\.(descrizione|desc|des)[a-z0-9]*$/ },
+          { percorso: /diritt|titolar/ },
+        ),
+        campi: campi.map((c) => c.campo),
+      };
+    })
+    .filter((p) => p.campi.length > 0);
 }
 
 /** Whether the response carries any data part at all (beyond the header). */

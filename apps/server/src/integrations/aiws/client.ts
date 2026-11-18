@@ -6,11 +6,12 @@
 // Internet access authenticates with the Telemaco username and password as
 // request headers (§3.1.2–3.1.3). They come from Secret Manager through the
 // config and are never logged. HTTP statuses map to the manual's table (§3).
-import type { AttoRelazione, IdentificativoRelazione } from '@pvp/shared';
+import type { AttoRelazione, IdentificativoRelazione, Partecipazione } from '@pvp/shared';
 import {
   contaPosizioniSoci,
   diceNessunRisultato,
   estraiAtti,
+  estraiPartecipazioni,
   haDati,
   leggiXml,
   messaggio,
@@ -59,9 +60,9 @@ export interface RisultatoSoci {
   idRichiesta: string | null;
 }
 
-/** A shareholdings PDF request: the batch to download, or nothing to send. */
-export type RichiestaPartecipazioni =
-  { esito: 'lotto'; lotto: string } | { esito: 'nessun_risultato' };
+/** The shareholdings data: the list, or nothing to report. */
+export type RisultatoPartecipazioni =
+  { esito: 'trovato'; partecipazioni: Partecipazione[] } | { esito: 'nessun_risultato' };
 
 export interface AiwsClient {
   cercaAtti(id: { tipo: IdentificativoRelazione; valore: string }): Promise<RisultatoRicerca>;
@@ -69,9 +70,9 @@ export interface AiwsClient {
   scaricaLotto(lotto: string): Promise<RisultatoLotto>;
   /** Assetti proprietari: positions of a code holding shares (paid). */
   cercaSoci(codiceFiscale: string): Promise<RisultatoSoci>;
-  /** Assetti proprietari: the current shareholdings (block PAR) as a PDF,
-   *  prepared asynchronously (paid). */
-  richiediPartecipazioni(codiceFiscale: string): Promise<RichiestaPartecipazioni>;
+  /** Assetti proprietari: the current shareholdings (block PAR) as data,
+   *  online (paid). */
+  datiPartecipazioni(codiceFiscale: string): Promise<RisultatoPartecipazioni>;
 }
 
 interface Log {
@@ -210,28 +211,26 @@ export function createAiwsClient(opts: AiwsClientOptions): AiwsClient {
       return { posizioni, idRichiesta };
     },
 
-    async richiediPartecipazioni(codiceFiscale) {
-      const percorso = 'assettiproprietari/partecipazioni/codicefiscale/pdf';
+    async datiPartecipazioni(codiceFiscale) {
+      const percorso = 'assettiproprietari/partecipazioni/codicefiscale/xml';
       const { status, corpo } = await get(percorso, { codiceFiscale });
       const radice = corpo.length > 0 ? safeXml(corpo) : null;
       if (
-        (status === 404 || status === 200 || status === 202) &&
+        (status === 404 || status === 200) &&
         diceNessunRisultato(radice ? messaggio(radice) : null)
       ) {
         return { esito: 'nessun_risultato' };
       }
-      // 202: "will be processed later" — the expected answer for a PDF.
-      if (status !== 200 && status !== 202)
-        throw erroreDaStatus(status, 'richiesta partecipazioni');
-      const lotto = radice ? primoValore(radice, 'FileOutput') : null;
-      if (!lotto) {
-        opts.log.warn(
-          { aiws: percorso, struttura: strutturaAnonima(radice) },
-          'aiws: shareholdings answer without a batch name',
-        );
-        throw new AiwsError('formato', 'richiesta partecipazioni: nessun lotto in risposta');
+      if (status !== 200) throw erroreDaStatus(status, 'dati partecipazioni');
+      // The PAR layout is not published: its value-free outline is logged on
+      // every answer, so the labels can be refined from the real thing.
+      opts.log.info({ aiws: percorso, struttura: strutturaAnonima(radice) }, 'aiws: PAR outline');
+      const partecipazioni = estraiPartecipazioni(radice);
+      if (partecipazioni.length > 0) return { esito: 'trovato', partecipazioni };
+      if (haDati(radice)) {
+        throw new AiwsError('formato', 'dati partecipazioni: risposta non riconosciuta');
       }
-      return { esito: 'lotto', lotto };
+      return { esito: 'nessun_risultato' };
     },
 
     async scaricaLotto(lotto) {

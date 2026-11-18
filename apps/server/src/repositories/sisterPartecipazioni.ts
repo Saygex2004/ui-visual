@@ -4,7 +4,7 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import {
   PartecipazioniSisterSchema,
-  type DocumentoPartecipazioni,
+  type DatiPartecipazioni,
   type PartecipazioniSister,
   type RicercaPartecipazioni,
 } from '@pvp/shared';
@@ -16,7 +16,7 @@ const COLLECTION = 'sister_partecipazioni';
 export const PRENOTAZIONE_MS = 2 * 60_000;
 
 function vuota(personaId: string): PartecipazioniSister {
-  return { persona_id: personaId, ricerca: null, documento: null, in_corso: null };
+  return { persona_id: personaId, ricerca: null, dati: null, in_corso: null };
 }
 
 function parse(id: string, data: unknown): PartecipazioniSister {
@@ -53,49 +53,31 @@ export async function rilascia(db: Firestore, personaId: string): Promise<void> 
   await db.collection(COLLECTION).doc(personaId).set({ in_corso: null }, { merge: true });
 }
 
-type Istanti<T, K extends keyof T> = Omit<T, K> & { [P in K]: Date | string | null };
-
-/** The lookup, whole. A new lookup also drops a PDF that failed, so the
- *  scheda offers to ask again. Releases the reservation. */
+/** The lookup, whole. Releases the reservation. */
 export async function salvaRicerca(
   db: Firestore,
   personaId: string,
-  ricerca: Istanti<RicercaPartecipazioni, 'at'>,
+  ricerca: Omit<RicercaPartecipazioni, 'at'> & { at: Date },
 ): Promise<void> {
-  const attuale = await get(db, personaId);
-  await db
-    .collection(COLLECTION)
-    .doc(personaId)
-    .set(
-      {
-        ricerca,
-        in_corso: null,
-        ...(attuale.documento?.stato === 'errore' ? { documento: null } : {}),
-      },
-      { merge: true },
-    );
+  await db.collection(COLLECTION).doc(personaId).set({ ricerca, in_corso: null }, { merge: true });
 }
 
-/** The PDF entry, whole (set+merge would keep stale keys inside it).
- *  Releases the reservation when asked. */
-export async function salvaDocumento(
+/** The shareholdings data, replaced whole (set+merge would keep stale
+ *  entries inside it). Releases the reservation. */
+export async function salvaDati(
   db: Firestore,
   personaId: string,
-  documento: Istanti<DocumentoPartecipazioni, 'richiesto_at' | 'controllato_at' | 'pronto_at'>,
-  opts: { rilascia?: boolean } = {},
+  dati: Omit<DatiPartecipazioni, 'at'> & { at: Date },
 ): Promise<void> {
   const ref = db.collection(COLLECTION).doc(personaId);
-  if (!(await ref.get()).exists) await ref.set({ documento: null }, { merge: true });
-  await ref.update({ documento, ...(opts.rilascia ? { in_corso: null } : {}) });
+  if (!(await ref.get()).exists) await ref.set({ dati: null }, { merge: true });
+  await ref.update({ dati, in_corso: null });
 }
 
-/** Removes the record; the stored PDF's path, if any, so the caller can
- *  delete the file too. */
-export async function elimina(db: Firestore, personaId: string): Promise<string | null> {
+/** Removes the record; false when there was none. */
+export async function elimina(db: Firestore, personaId: string): Promise<boolean> {
   const ref = db.collection(COLLECTION).doc(personaId);
-  const snap = await ref.get();
-  if (!snap.exists) return null;
-  const percorso = parse(personaId, snap.data()).documento?.storage_path ?? null;
+  if (!(await ref.get()).exists) return false;
   await ref.delete();
-  return percorso;
+  return true;
 }

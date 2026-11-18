@@ -64,7 +64,7 @@
     "infocamere": {
       "nonConfigurata": "Il collegamento a InfoCamere non è configurato.",
       "inCorso": "Una richiesta a InfoCamere per questa persona è già in corso: attendi qualche secondo.",
-      "ricercaDaRifare": "Prima cerca le partecipazioni: la scheda si scarica solo se la ricerca ha trovato qualcosa.",
+      "ricercaDaRifare": "Prima cerca le partecipazioni: i dati si recuperano solo se la ricerca ha trovato qualcosa.",
       "credenziali": "InfoCamere ha rifiutato le credenziali: vanno aggiornate.",
       "credito": "Credito Telemaco insufficiente: ricarica il conto e riprova.",
       "non_abilitato": "L'utenza InfoCamere non è abilitata a questo servizio (assetti proprietari).",
