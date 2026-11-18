@@ -464,8 +464,8 @@ For a person of the "Ricerche Sister" view (§21), their current shares in compa
 
 | Field | Type | Meaning |
 |---|---|---|
-| `ricerca` | map, nullable | The last lookup (`assettiproprietari/soci/ricerca/codicefiscale`): `at`, `by`, `esito` (`trovato` \| `nessun_risultato` — no shares, or the code is not on the register), `posizioni` (positions with the code holding at least one share; null when found but not countable), `id_richiesta` |
-| `dati` | map, nullable | The last data (`assettiproprietari/partecipazioni/codicefiscale/xml`, online): `at`, `by`, `esito`, `partecipazioni` (below) |
+| `ricerca` | map, nullable | The last lookup (`registroimprese/assettiproprietari/soci/ricerca/codicefiscale`): `at`, `by`, `esito` (`trovato` \| `nessun_risultato` — no shares, or the code is not on the register), `posizioni` (positions with the code holding at least one share; null when found but not countable), `id_richiesta` |
+| `dati` | map, nullable | The last data (`registroimprese/assettiproprietari/partecipazioni/codicefiscale/xml`, online): `at`, `by`, `esito`, `partecipazioni` (below) |
 | `in_corso` | map, nullable | `{ at, by }` — a reservation held during one paid call (2 minutes at most), so a double click cannot pay twice |
 
 A **shareholding** is `{ impresa, codice_fiscale, quota, diritto, campi }`: the company's name and code, the share (percentage, else nominal value) and the right held, when recognised by field name, and `campi` — every scalar field InfoCamere sent for it, `{ etichetta, valore }`, labelled from the tag name (at most 60). The PAR layout is not published: the server logs its value-free outline on every answer, so the reading can be refined from the real thing.

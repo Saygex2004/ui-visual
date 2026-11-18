@@ -189,7 +189,7 @@ export function createAiwsClient(opts: AiwsClientOptions): AiwsClient {
     },
 
     async cercaSoci(codiceFiscale) {
-      const percorso = 'assettiproprietari/soci/ricerca/codicefiscale';
+      const percorso = 'registroimprese/assettiproprietari/soci/ricerca/codicefiscale';
       const { status, corpo } = await get(percorso, { codiceFiscale });
       const radice = corpo.length > 0 ? safeXml(corpo) : null;
       const idRichiesta = radice ? primoValore(radice, 'IdRichiesta') : null;
@@ -212,7 +212,7 @@ export function createAiwsClient(opts: AiwsClientOptions): AiwsClient {
     },
 
     async datiPartecipazioni(codiceFiscale) {
-      const percorso = 'assettiproprietari/partecipazioni/codicefiscale/xml';
+      const percorso = 'registroimprese/assettiproprietari/partecipazioni/codicefiscale/xml';
       const { status, corpo } = await get(percorso, { codiceFiscale });
       const radice = corpo.length > 0 ? safeXml(corpo) : null;
       if (

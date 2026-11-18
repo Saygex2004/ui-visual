@@ -146,7 +146,7 @@ describe('AIWS client — assetti proprietari', () => {
     const r = await client.cercaSoci(CF);
     expect(r).toEqual({ posizioni: 2, idRichiesta: 'AW01N287YL215D011D31' });
     expect(chiamate[0]!.url.pathname).toBe(
-      '/aiws/rest/assettiproprietari/soci/ricerca/codicefiscale',
+      '/aiws/rest/registroimprese/assettiproprietari/soci/ricerca/codicefiscale',
     );
     expect(chiamate[0]!.url.searchParams.get('codiceFiscale')).toBe(CF);
     expect(JSON.stringify(righe)).not.toContain(CF);
@@ -170,7 +170,7 @@ describe('AIWS client — assetti proprietari', () => {
     const { client, chiamate, righe } = cliente([[200, PAR]]);
     const r = await client.datiPartecipazioni(CF);
     expect(chiamate[0]!.url.pathname).toBe(
-      '/aiws/rest/assettiproprietari/partecipazioni/codicefiscale/xml',
+      '/aiws/rest/registroimprese/assettiproprietari/partecipazioni/codicefiscale/xml',
     );
     if (r.esito !== 'trovato') throw new Error('expected data');
     // The outer list, not the co-holders inside the first one.
@@ -219,5 +219,33 @@ describe('AIWS client — assetti proprietari', () => {
   it('maps the HTTP statuses as for the other calls', async () => {
     const { client } = cliente([[402, '']]);
     await expect(client.cercaSoci(CF)).rejects.toMatchObject({ codice: 'credito' });
+  });
+});
+
+// Every AIWS service lives under /aiws/rest/{main area}/{sub-area} (manual §5):
+// registroimprese/… for the register, storage/… for batches. A path missing its
+// main area answers AICAW404 "path not found" — observed 2026-11-18 on the
+// shareholdings, which had been written without «registroimprese/».
+describe('AIWS client — paths', () => {
+  it('every call goes under registroimprese/ or storage/', async () => {
+    const CF = 'RSSMRA80A01H501U';
+    const vuoto =
+      '<Risposta><Testata><Riepilogo><FileOutput>L1</FileOutput></Riepilogo></Testata></Risposta>';
+    const { client, chiamate } = cliente([
+      [200, vuoto],
+      [202, vuoto],
+      [404, ''],
+      [200, vuoto],
+      [200, vuoto],
+    ]);
+    await client.cercaAtti({ tipo: 'codice_fiscale', valore: '05412330728' }).catch(() => null);
+    await client.richiediDocumento('222', null).catch(() => null);
+    await client.scaricaLotto('L1').catch(() => null);
+    await client.cercaSoci(CF).catch(() => null);
+    await client.datiPartecipazioni(CF).catch(() => null);
+    expect(chiamate).toHaveLength(5);
+    for (const c of chiamate) {
+      expect(c.url.pathname).toMatch(/^\/aiws\/rest\/(registroimprese|storage)\//);
+    }
   });
 });

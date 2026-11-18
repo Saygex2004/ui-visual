@@ -64,12 +64,15 @@ createServer((req, res) => {
   };
   if (url.pathname.endsWith('/registroimprese/atti/ricerca/codicefiscale')) return xml(200, ATTI);
   if (url.pathname.endsWith('/registroimprese/atti/documento/chiave')) return xml(202, DIFFERITA);
-  if (url.pathname.endsWith('/assettiproprietari/soci/ricerca/codicefiscale')) {
+  if (url.pathname === '/aiws/rest/registroimprese/assettiproprietari/soci/ricerca/codicefiscale') {
     return SENZA_PARTECIPAZIONI.has(url.searchParams.get('codiceFiscale') ?? '')
       ? xml(200, NESSUN_RISULTATO)
       : xml(200, SOCI);
   }
-  if (url.pathname.endsWith('/assettiproprietari/partecipazioni/codicefiscale/xml')) {
+  if (
+    url.pathname ===
+    '/aiws/rest/registroimprese/assettiproprietari/partecipazioni/codicefiscale/xml'
+  ) {
     return xml(200, PAR);
   }
   if (url.pathname.endsWith('/storage/download')) {
