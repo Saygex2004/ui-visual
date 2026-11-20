@@ -500,7 +500,7 @@ One document per update of a scope digested on Slack (`DOMAIN_RULES.md` §18), s
 | Field | Type | Meaning |
 |---|---|---|
 | `scope` | `immobili` \| `corporate` | The scope updated |
-| `started_at` | timestamp | When the update started: its lots are those with `first_seen_at` at or after it |
+| `started_at` | timestamp | When the update started. The next digest of the scope takes the lots first seen after this document's `at` (when posted) — see `DOMAIN_RULES.md` §18 |
 | `stato` | `in_corso` \| `inviato` \| `errore` | Posting; posted; failed (may be asked again). An `in_corso` older than 10 minutes — a process that died — may be taken over |
 | `at` | timestamp | Last change |
 | `lotti` / `messaggi` | integer | New lots found; messages posted |

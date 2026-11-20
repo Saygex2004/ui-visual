@@ -119,6 +119,31 @@ describe('slack digest (HTTP, over the emulator)', () => {
     expect(inviati.join('\n')).toBe(testo);
   });
 
+  it('takes every lot first seen since the last posted digest, not only since this update', async () => {
+    // Yesterday's digest went out 5 hours ago; an update 2 hours ago failed
+    // at its very end, after storing its new lot; then this update ran.
+    await testDb()
+      .collection('slack_digest')
+      .doc('immobili-ieri')
+      .set({
+        scope: 'immobili',
+        stato: 'inviato',
+        at: Timestamp.fromMillis(inizio.getTime() - 4 * 60 * 60 * 1000),
+      });
+    await nuovoLotto(7003, {
+      first_seen_at: Timestamp.fromMillis(inizio.getTime() - 60 * 60 * 1000),
+    });
+    // First seen before yesterday's digest: already told.
+    await nuovoLotto(7004, {
+      first_seen_at: Timestamp.fromMillis(inizio.getTime() - 6 * 60 * 60 * 1000),
+    });
+    const res = await chiedi(richiesta);
+    expect(res.json()).toMatchObject({ esito: 'inviato', lotti: 3 });
+    const testo = inviati.join('\n');
+    expect(testo).toContain('/aste/immobili/lotto/7003');
+    expect(testo).not.toContain('/aste/immobili/lotto/7004');
+  });
+
   it('refuses an update still running, or too old', async () => {
     await concluso(new Date(inizio.getTime() - 24 * 60 * 60 * 1000));
     const inCorso = await chiedi(richiesta);

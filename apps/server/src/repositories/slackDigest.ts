@@ -38,6 +38,24 @@ export async function prenota(
   });
 }
 
+/** When the scope's last digest was posted — not counting `escludi` (the
+ *  update being posted again) — or null if none. */
+export async function ultimoInviato(
+  db: Firestore,
+  scope: Scope,
+  escludi: string,
+): Promise<Date | null> {
+  // Single-field filter (automatic index); a couple of documents a day.
+  const snap = await db.collection(COLLECTION).where('scope', '==', scope).get();
+  let ultimo: number | null = null;
+  for (const doc of snap.docs) {
+    const d = doc.data();
+    if (doc.id === escludi || d.stato !== 'inviato' || !(d.at instanceof Timestamp)) continue;
+    ultimo = Math.max(ultimo ?? 0, d.at.toMillis());
+  }
+  return ultimo === null ? null : new Date(ultimo);
+}
+
 export async function concludi(
   db: Firestore,
   id: string,

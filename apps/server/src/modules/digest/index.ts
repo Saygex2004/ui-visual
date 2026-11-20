@@ -37,6 +37,8 @@ const RichiestaSchema = z.object({
 /** An older update is not digested: a late or replayed call must not post
  *  stale news. */
 const MAX_ETA_MS = 36 * 60 * 60 * 1000;
+/** However long since the last digest, never more than a week of news. */
+const FINESTRA_MAX_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function inviaConWebhook(url: string, timeoutMs = 15_000): InviaSlack {
   return async (testo) => {
@@ -92,10 +94,21 @@ export function registerDigestModule(app: FastifyInstance, deps: DigestDeps): vo
     const lotti: Listing[] = [];
     let inviati = 0;
     try {
+      // The window opens where the scope's last posted digest left off, not at
+      // this update's start: lots first seen by an update that failed at its
+      // very end are not lost (20/11/2026). Never later than this update's
+      // start, never more than a week back.
+      const ultimo = await slackDigestRepo.ultimoInviato(db, scope, id);
+      const dal = new Date(
+        Math.max(
+          Date.now() - FINESTRA_MAX_MS,
+          Math.min(inizio.getTime(), ultimo?.getTime() ?? inizio.getTime()),
+        ),
+      );
       // Single-field range: the automatic index serves it.
       const snap = await db
         .collection('listings')
-        .where('first_seen_at', '>=', Timestamp.fromDate(inizio))
+        .where('first_seen_at', '>=', Timestamp.fromDate(dal))
         .get();
       for (const doc of snap.docs) {
         const l = ListingSchema.safeParse(firestoreToPlain(doc.data()));
