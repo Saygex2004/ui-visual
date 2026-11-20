@@ -30,5 +30,24 @@
     "scegli": "Scegli un gruppo…",
     "nome": "Nome del gruppo",
     "conferma": "Aggiungi"
+  },
+  "colonna": "Gruppi",
+  "altri_one": "+{{count}}",
+  "altri_other": "+{{count}}",
+  "colore": {
+    "label": "Colore",
+    "cambia": "Colore",
+    "titolo": "Colore del gruppo «{{nome}}»",
+    "salva": "Salva colore",
+    "nomi": {
+      "blu": "Blu",
+      "azzurro": "Azzurro",
+      "verde": "Verde",
+      "giallo": "Giallo",
+      "arancio": "Arancio",
+      "rosa": "Rosa",
+      "viola": "Viola",
+      "grigio": "Grigio"
+    }
   }
 }

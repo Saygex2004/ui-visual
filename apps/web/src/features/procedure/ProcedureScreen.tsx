@@ -34,7 +34,7 @@ import { useCreateProcedura, useProcedure } from './hooks.js';
 import { esportaProcedure } from './api.js';
 import { csvProcedure } from './esporta.js';
 import { GruppiBar } from '../gruppi/GruppiBar.js';
-import { useGruppi, useGruppiDi } from '../gruppi/hooks.js';
+import { useGruppi, useGruppiDelleRighe, useGruppiDi } from '../gruppi/hooks.js';
 import { nomeFileCsv, scaricaCsv } from '../../lib/csv.js';
 import {
   NESSUNA,
@@ -74,6 +74,7 @@ export function ProcedureScreen() {
   const [selezionati, setSelezionati] = useState<ReadonlySet<string>>(new Set());
   const gruppi = useGruppi('/procedure').data?.gruppi ?? [];
   const gruppiDi = useGruppiDi('/procedure');
+  const gruppiRighe = useGruppiDelleRighe('/procedure');
   // A link to a group since deleted shows everything, as the select does.
   const membriGruppo = useMemo(() => {
     const g = gruppi.find((x) => x.id === search.gruppo);
@@ -365,6 +366,7 @@ export function ProcedureScreen() {
                   emptyMessage={attivi ? t('table.noMatches') : t('table.empty')}
                   onEmptyReset={attivi ? reset : undefined}
                   selezione={selezione}
+                  gruppi={gruppiRighe}
                 />
               </TabsPanel>
             ))}

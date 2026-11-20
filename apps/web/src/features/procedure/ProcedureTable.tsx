@@ -17,6 +17,8 @@ import type { PannelloProcedura } from './urlState.js';
 import type { SortProcedure } from './procedureData.js';
 import { ValutazioneDot } from './Valutazione.js';
 import { SpuntaIntestazione, SpuntaRiga, type Selezione } from '../gruppi/Spunta.js';
+import { GruppiCella, rigaGruppo } from '../gruppi/Colori.js';
+import type { GruppiDelleRighe } from '../gruppi/hooks.js';
 import '../dashboard/DataTable/dataTable.css';
 
 const ROW_HEIGHT_PX = 56;
@@ -43,6 +45,8 @@ export interface ProcedureTableProps {
   onEmptyReset?: () => void;
   /** Tick boxes, for the groups and the CSV. */
   selezione?: Selezione;
+  /** The groups column and the row colours (DOMAIN_RULES.md §17). */
+  gruppi?: GruppiDelleRighe;
 }
 
 export function ProcedureTable({
@@ -55,6 +59,7 @@ export function ProcedureTable({
   emptyMessage,
   onEmptyReset,
   selezione,
+  gruppi,
 }: ProcedureTableProps) {
   const { t } = useTranslation('procedure');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -109,11 +114,19 @@ export function ProcedureTable({
       // 44px less than before the tick column, so «Fonte» still fits at 1440.
       width: '216px',
       grow: true,
-      render: (r) => (
-        <span className="procedure-cell-nome" title={r.nome}>
-          {r.nome}
-        </span>
-      ),
+      // The procedure's groups under its name: a column of their own would
+      // push the table past the screen at 1440 (DOMAIN_RULES.md §17).
+      render: (r) => {
+        const suoi = gruppi?.gruppiDi(r.id) ?? [];
+        return (
+          <span className="procedure-cell-nome-gruppi">
+            <span className="procedure-cell-nome" title={r.nome}>
+              {r.nome}
+            </span>
+            {suoi.length > 0 ? <GruppiCella gruppi={suoi} /> : null}
+          </span>
+        );
+      },
     },
     {
       key: 'codice_fiscale',
@@ -208,14 +221,15 @@ export function ProcedureTable({
         >
           {virtualizer.getVirtualItems().map((v) => {
             const row = rows[v.index]!;
+            const riga = rigaGruppo(gruppi?.coloreDi(row.id) ?? null);
             const unread = unreadById.get(row.id) ?? 0;
             return (
               <tr
                 key={row.id}
                 role="row"
-                className="data-table-row data-table-body-row"
+                className={`data-table-row data-table-body-row${riga.className}`}
                 data-valutazione={row.valutazione ?? undefined}
-                style={{ height: v.size, transform: `translateY(${v.start}px)` }}
+                style={{ height: v.size, transform: `translateY(${v.start}px)`, ...riga.style }}
                 onClick={(e) => handleRowClick(e, row.id)}
               >
                 {selezione ? (

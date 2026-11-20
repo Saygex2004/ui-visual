@@ -12,9 +12,12 @@ import type { SortPersone } from './sisterData.js';
 import { Badge } from '../../components/Badge.js';
 import { StatoPersona } from './StatoPersona.js';
 import { SpuntaIntestazione, SpuntaRiga, type Selezione } from '../gruppi/Spunta.js';
+import { GruppiCella, rigaGruppo } from '../gruppi/Colori.js';
+import type { GruppiDelleRighe } from '../gruppi/hooks.js';
 import '../dashboard/DataTable/dataTable.css';
 
 const ROW_HEIGHT_PX = 56;
+const GRUPPI_WIDTH = '170px';
 const VIEWPORT_MAX_PX = 560;
 const ACTIONS_WIDTH = '96px';
 
@@ -37,6 +40,8 @@ export interface PersoneTableProps {
   onEmptyReset?: () => void;
   /** Tick boxes, for the groups and the CSV. */
   selezione?: Selezione;
+  /** The groups column and the row colours (DOMAIN_RULES.md §17). */
+  gruppi?: GruppiDelleRighe;
 }
 
 /** The shareholdings flag: asked for by the file, and where they stand. */
@@ -61,6 +66,7 @@ export function PersoneTable({
   emptyMessage,
   onEmptyReset,
   selezione,
+  gruppi,
 }: PersoneTableProps) {
   const { t } = useTranslation('sister');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -199,6 +205,15 @@ export function PersoneTable({
                 </button>
               </th>
             ))}
+            {gruppi ? (
+              <th
+                role="columnheader"
+                className="data-table-cell"
+                style={{ flexBasis: GRUPPI_WIDTH, flexGrow: 0 }}
+              >
+                {t('gruppi:colonna')}
+              </th>
+            ) : null}
             <th
               role="columnheader"
               className="data-table-cell data-table-cell-right data-table-actions-cell"
@@ -215,13 +230,14 @@ export function PersoneTable({
         >
           {virtualizer.getVirtualItems().map((v) => {
             const row = rows[v.index]!;
+            const riga = rigaGruppo(gruppi?.coloreDi(row.id) ?? null);
             return (
               <tr
                 key={row.id}
                 role="row"
-                className="data-table-row data-table-body-row"
+                className={`data-table-row data-table-body-row${riga.className}`}
                 data-stato={row.stato}
-                style={{ height: v.size, transform: `translateY(${v.start}px)` }}
+                style={{ height: v.size, transform: `translateY(${v.start}px)`, ...riga.style }}
                 onClick={(e) => handleRowClick(e, row.id)}
               >
                 {selezione ? (
@@ -236,6 +252,15 @@ export function PersoneTable({
                     {c.render(row)}
                   </td>
                 ))}
+                {gruppi ? (
+                  <td
+                    role="cell"
+                    className="data-table-cell"
+                    style={{ flexBasis: GRUPPI_WIDTH, flexGrow: 0 }}
+                  >
+                    <GruppiCella gruppi={gruppi.gruppiDi(row.id)} />
+                  </td>
+                ) : null}
                 <td
                   role="cell"
                   className="data-table-cell data-table-actions-cell"

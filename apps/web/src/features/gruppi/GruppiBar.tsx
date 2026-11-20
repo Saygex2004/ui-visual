@@ -6,16 +6,25 @@
 //     CSV, take them out of the group shown, untick them.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download, FolderMinus, FolderPlus, Pencil, Trash2, X } from 'lucide-react';
+import { Download, FolderMinus, FolderPlus, Palette, Pencil, Trash2, X } from 'lucide-react';
+import type { ColoreGruppo } from '@pvp/shared';
 import { Button } from '../../components/Button.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
 import { PromptDialog } from '../../components/PromptDialog.js';
+import {
+  DialogRoot,
+  DialogPortal,
+  DialogOverlay,
+  DialogContent,
+  DialogTitle,
+} from '../../components/Dialog.js';
 import { SelectField } from '../../components/SelectField.js';
 import { StatusDisplay } from '../../components/StatusDisplay.js';
 import { translateApiError } from '../../lib/translateApiError.js';
 import type { BaseGruppi } from './api.js';
 import { AggiungiAGruppoDialog } from './AggiungiAGruppoDialog.js';
-import { useEliminaGruppo, useGruppi, useMembriGruppo, useRinominaGruppo } from './hooks.js';
+import { useEliminaGruppo, useGruppi, useMembriGruppo, useModificaGruppo } from './hooks.js';
+import { Pallino, ScegliColore } from './Colori.js';
 import './gruppi.css';
 
 export interface GruppiBarProps {
@@ -39,12 +48,13 @@ export function GruppiBar({
 }: GruppiBarProps) {
   const { t } = useTranslation('gruppi');
   const gruppi = useGruppi(base).data?.gruppi ?? [];
-  const rinomina = useRinominaGruppo(base);
+  const rinomina = useModificaGruppo(base);
   const elimina = useEliminaGruppo(base);
   const membri = useMembriGruppo(base);
   const [aggiungendo, setAggiungendo] = useState(false);
   const [rinominando, setRinominando] = useState(false);
   const [eliminando, setEliminando] = useState(false);
+  const [colorando, setColorando] = useState<ColoreGruppo | null>(null);
   const [scaricando, setScaricando] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
   const corrente = gruppi.find((g) => g.id === gruppo);
@@ -83,6 +93,7 @@ export function GruppiBar({
         </SelectField>
         {corrente ? (
           <div className="gruppi-azioni">
+            <Pallino colore={corrente.colore} />
             <Button
               size="small"
               disabled={scaricando || corrente.membri.length === 0}
@@ -94,6 +105,10 @@ export function GruppiBar({
             <Button severity="secondary" size="small" onClick={() => setRinominando(true)}>
               <Pencil aria-hidden="true" size={14} />
               {t('rinomina')}
+            </Button>
+            <Button severity="secondary" size="small" onClick={() => setColorando(corrente.colore)}>
+              <Palette aria-hidden="true" size={14} />
+              {t('colore.cambia')}
             </Button>
             <Button severity="secondary" size="small" onClick={() => setEliminando(true)}>
               <Trash2 aria-hidden="true" size={14} />
@@ -167,6 +182,46 @@ export function GruppiBar({
         }}
         onOpenChange={setRinominando}
       />
+      <DialogRoot
+        open={colorando !== null}
+        onOpenChange={(aperta) => {
+          if (!aperta) setColorando(null);
+        }}
+      >
+        <DialogPortal>
+          <DialogOverlay className="gruppi-window-backdrop" />
+          <DialogContent className="gruppi-window">
+            <div className="gruppi-window-header">
+              <DialogTitle className="gruppi-window-title">
+                {t('colore.titolo', { nome: corrente?.nome ?? '' })}
+              </DialogTitle>
+            </div>
+            <form
+              className="gruppi-window-content"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!corrente || !colorando) return;
+                rinomina.mutate({ id: corrente.id, colore: colorando }, { onError });
+                setColorando(null);
+              }}
+            >
+              {colorando ? (
+                <ScegliColore
+                  value={colorando}
+                  onChange={setColorando}
+                  name="gruppi-colore-cambia"
+                />
+              ) : null}
+              <div className="gruppi-azioni gruppi-azioni-fine">
+                <Button severity="secondary" type="button" onClick={() => setColorando(null)}>
+                  {t('annulla')}
+                </Button>
+                <Button type="submit">{t('colore.salva')}</Button>
+              </div>
+            </form>
+          </DialogContent>
+        </DialogPortal>
+      </DialogRoot>
       <ConfirmDialog
         open={eliminando}
         title={t('eliminaTitolo', { nome: corrente?.nome ?? '' })}

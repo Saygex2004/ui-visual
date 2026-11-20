@@ -34,12 +34,15 @@ async function inserisci(page: Page, cf: string) {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
-async function nuovoGruppo(page: Page, nome: string) {
+async function nuovoGruppo(page: Page, nome: string, colore?: string) {
   await page.getByRole('button', { name: 'Aggiungi a un gruppo' }).click();
   const finestra = page.getByRole('dialog', { name: /a un gruppo/ });
   const nuovo = finestra.getByRole('radio', { name: 'Nuovo gruppo' });
   if (await nuovo.isVisible()) await nuovo.check();
   await finestra.getByLabel('Nome del gruppo').fill(nome);
+  // A free colour is proposed; the operator may pick another.
+  await expect(finestra.getByRole('radio', { checked: true }).last()).toBeVisible();
+  if (colore) await finestra.getByRole('radio', { name: colore, exact: true }).check();
   await finestra.getByRole('button', { name: 'Aggiungi', exact: true }).click();
   await expect(finestra).toHaveCount(0);
 }
@@ -62,8 +65,16 @@ test('people: a named group, filtered and downloaded as CSV', async ({ page }) =
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const nome = `Debitori ${RUN_ID}`;
-  await nuovoGruppo(page, nome);
+  await nuovoGruppo(page, nome, 'Viola');
   await expect(barra).not.toContainText('selezionati');
+
+  // The rows take the group's colour; the «Gruppi» column names it.
+  const righe = page.locator('.sister-table .data-table-body-row');
+  await expect(riga(CF_A)).toHaveClass(/riga-gruppo/);
+  await expect(riga(CF_A)).toHaveAttribute('style', /--riga-gruppo: var\(--gruppo-viola\)/);
+  await expect(riga(CF_A).locator('.gruppi-chip')).toContainText(nome);
+  await expect(page.locator('.sister-table thead')).toContainText('Gruppi');
+  expect(await righe.count()).toBeGreaterThanOrEqual(2);
 
   await barra.getByLabel('Gruppo').selectOption({ label: `${nome} (2)` });
   await expect(page).toHaveURL(/gruppo=/);
@@ -123,8 +134,25 @@ test('procedures: a named group, renamed, downloaded, deleted', async ({ page })
   await finestra.getByLabel('Nome del gruppo').fill(altro);
   await finestra.getByRole('button', { name: 'Rinomina' }).click();
   await expect(barra.getByLabel('Gruppo')).toContainText(`${altro} (1)`);
+
+  // Its colour, changed: the row follows.
+  await barra.getByRole('button', { name: 'Colore' }).click();
+  const colori = page.getByRole('dialog', { name: /Colore del gruppo/ });
+  await colori.getByRole('radio', { name: 'Verde', exact: true }).check();
+  await colori.getByRole('button', { name: 'Salva colore' }).click();
+  const tiberina = riga('IMMOBILIARE TIBERINA');
+  await expect(tiberina).toHaveAttribute('style', /--riga-gruppo: var\(--gruppo-verde\)/);
+  await expect(tiberina.locator('.gruppi-chip')).toContainText(altro);
   await page.waitForTimeout(300);
   await page.screenshot({ path: 'aste-shots/25-procedure-gruppo.png' });
+  // The same in the dark theme.
+  await page.evaluate(() => localStorage.setItem('pvpdash.theme', 'dark'));
+  await page.reload();
+  await expect(tiberina).toHaveClass(/riga-gruppo/);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'aste-shots/27-procedure-gruppo-scuro.png' });
+  await page.evaluate(() => localStorage.setItem('pvpdash.theme', 'light'));
+  await page.reload();
 
   // The CSV comes from the server: the questionnaire travels with the row.
   const [file, testo] = await scaricato(page, () =>

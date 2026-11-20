@@ -106,6 +106,40 @@ describe('gruppi (HTTP, over the emulator)', () => {
     expect((await send('GET', '/sister/gruppi')).json().gruppi).toHaveLength(1);
   });
 
+  it('colours: a free one by default, a chosen one, changed later; join times kept', async () => {
+    const a = await persona('RSSMRA80A01H501U');
+    const b = await persona('BNCLRA75M41F205A');
+    const primo = (await send('POST', '/sister/gruppi', { nome: 'Uno', membri: [a] })).json()
+      .gruppo;
+    expect(primo.colore).toBe('blu');
+    expect(Object.keys(primo.aggiunti)).toEqual([a]);
+    // The next free colour, then the one asked for.
+    expect((await send('POST', '/sister/gruppi', { nome: 'Due' })).json().gruppo.colore).toBe(
+      'azzurro',
+    );
+    const rosa = await send('POST', '/sister/gruppi', { nome: 'Tre', colore: 'rosa' });
+    expect(rosa.json().gruppo.colore).toBe('rosa');
+    expect((await send('POST', '/sister/gruppi', { nome: 'X', colore: 'fucsia' })).statusCode).toBe(
+      400,
+    );
+
+    const verde = await send('PATCH', `/sister/gruppi/${primo.id}`, { colore: 'verde' });
+    expect(verde.json().gruppo).toMatchObject({ nome: 'Uno', colore: 'verde' });
+    expect((await send('PATCH', `/sister/gruppi/${primo.id}`, {})).statusCode).toBe(400);
+
+    // Added later: a later time; taken out: no time left behind.
+    const dopo = (await send('POST', `/sister/gruppi/${primo.id}/membri`, { aggiungi: [b] })).json()
+      .gruppo;
+    expect(Date.parse(dopo.aggiunti[b])).toBeGreaterThanOrEqual(Date.parse(dopo.aggiunti[a]));
+    const tolto = (await send('POST', `/sister/gruppi/${primo.id}/membri`, { togli: [a] })).json()
+      .gruppo;
+    expect(Object.keys(tolto.aggiunti)).toEqual([b]);
+    // A deleted person leaves no time behind either.
+    expect((await send('DELETE', `/sister/persone/${b}`)).statusCode).toBe(204);
+    const doc = (await testDb().collection('gruppi').doc(primo.id).get()).data()!;
+    expect(doc.aggiunti).toEqual({});
+  });
+
   it('a deleted person leaves every group', async () => {
     const a = await persona('RSSMRA80A01H501U');
     const g = (await send('POST', '/sister/gruppi', { nome: 'Uno', membri: [a] })).json().gruppo;

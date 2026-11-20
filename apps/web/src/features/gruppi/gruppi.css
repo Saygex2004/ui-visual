@@ -22,6 +22,7 @@
 .gruppi-azioni {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
 
@@ -106,4 +107,121 @@
   height: 1rem;
   accent-color: var(--color-accent);
   cursor: pointer;
+}
+
+/* ---- colours (DOMAIN_RULES.md §17) ---- */
+
+/* A member's row: the background takes its group's colour, mixed into the
+ * surface so the text keeps its contrast; a verdict's stripe on the left
+ * (procedures) stays as it is. Opaque, so the sticky actions cell can take
+ * the same colour. Beats the verdict's background on purpose. */
+.data-table .data-table-body-row.riga-gruppo,
+.data-table .data-table-body-row.riga-gruppo[data-valutazione] {
+  background: color-mix(in oklab, var(--riga-gruppo) 16%, var(--color-surface));
+}
+
+.data-table .data-table-body-row.riga-gruppo:hover,
+.data-table .data-table-body-row.riga-gruppo[data-valutazione]:hover {
+  background: color-mix(in oklab, var(--riga-gruppo) 26%, var(--color-surface));
+}
+
+.data-table .data-table-body-row.riga-gruppo .data-table-actions-cell {
+  background: inherit;
+}
+
+.gruppi-pallino {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--pallino);
+}
+
+.gruppi-cella {
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.gruppi-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-size: var(--text-xs, 0.75rem);
+  line-height: 1.6;
+}
+
+.gruppi-chip-nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gruppi-chip-altri {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.gruppi-cella-vuota {
+  color: var(--color-text-muted);
+}
+
+.gruppi-colori {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gruppi-colori-legenda {
+  width: 100%;
+  margin-bottom: var(--space-1);
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.gruppi-colore {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.gruppi-colore input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.gruppi-colore-tinta {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--pallino);
+  border: 2px solid var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.gruppi-colore input:checked + .gruppi-colore-tinta {
+  box-shadow:
+    0 0 0 2px var(--color-surface),
+    0 0 0 4px var(--color-text);
+}
+
+.gruppi-colore input:focus-visible + .gruppi-colore-tinta {
+  outline: 2px solid var(--color-focus, var(--color-accent));
+  outline-offset: 3px;
 }

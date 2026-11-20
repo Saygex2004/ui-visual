@@ -15,6 +15,8 @@ import {
   DialogTitle,
 } from '../../components/Dialog.js';
 import { translateApiError } from '../../lib/translateApiError.js';
+import { coloreLibero, type ColoreGruppo } from '@pvp/shared';
+import { ScegliColore } from './Colori.js';
 import type { BaseGruppi } from './api.js';
 import { useCreaGruppo, useGruppi, useMembriGruppo } from './hooks.js';
 
@@ -43,6 +45,9 @@ export function AggiungiAGruppoDialog({
   );
   const [scelto, setScelto] = useState('');
   const [nome, setNome] = useState('');
+  // A colour no other group uses, proposed; the operator may pick another.
+  const [colore, setColore] = useState<ColoreGruppo | null>(null);
+  const coloreScelto = colore ?? coloreLibero(gruppi.map((g) => g.colore));
   const [errore, setErrore] = useState<string | null>(null);
   const inCorso = crea.isPending || membri.isPending;
   const usaEsistente = modo === 'esistente' && gruppi.length > 0;
@@ -50,6 +55,7 @@ export function AggiungiAGruppoDialog({
   function chiudi(aperta: boolean) {
     if (!aperta) {
       setNome('');
+      setColore(null);
       setScelto('');
       setErrore(null);
     }
@@ -74,7 +80,7 @@ export function AggiungiAGruppoDialog({
     } else {
       if (!nome.trim()) return;
       crea.mutate(
-        { nome, membri: [...ids] },
+        { nome, membri: [...ids], colore: coloreScelto },
         {
           onSuccess: (res) => {
             onFatto(res.gruppo.id);
@@ -140,15 +146,22 @@ export function AggiungiAGruppoDialog({
                 ))}
               </SelectField>
             ) : (
-              <Field label={t('aggiungi.nome')} htmlFor="gruppi-nome">
-                <TextInput
-                  id="gruppi-nome"
-                  value={nome}
-                  maxLength={80}
-                  autoComplete="off"
-                  onChange={(e) => setNome(e.target.value)}
+              <>
+                <Field label={t('aggiungi.nome')} htmlFor="gruppi-nome">
+                  <TextInput
+                    id="gruppi-nome"
+                    value={nome}
+                    maxLength={80}
+                    autoComplete="off"
+                    onChange={(e) => setNome(e.target.value)}
+                  />
+                </Field>
+                <ScegliColore
+                  value={coloreScelto}
+                  onChange={setColore}
+                  name="gruppi-colore-nuovo"
                 />
-              </Field>
+              </>
             )}
             {errore ? <StatusDisplay variant="error" message={errore} /> : null}
             <div className="gruppi-azioni gruppi-azioni-fine">

@@ -6,6 +6,7 @@ import type {
   GruppiListResponse,
   GruppoResponse,
   MembriGruppoRequest,
+  ModificaGruppoRequest,
 } from '@pvp/shared';
 
 export type BaseGruppi = '/sister' | '/procedure';
@@ -18,12 +19,12 @@ export function creaGruppo(base: BaseGruppi, body: CreaGruppoRequest): Promise<G
   return api.post<GruppoResponse>(`${base}/gruppi`, body);
 }
 
-export function rinominaGruppo(
+export function modificaGruppo(
   base: BaseGruppi,
   id: string,
-  nome: string,
+  body: ModificaGruppoRequest,
 ): Promise<GruppoResponse> {
-  return api.patch<GruppoResponse>(`${base}/gruppi/${encodeURIComponent(id)}`, { nome });
+  return api.patch<GruppoResponse>(`${base}/gruppi/${encodeURIComponent(id)}`, body);
 }
 
 export function membriGruppo(

@@ -484,6 +484,8 @@ Named groups of people of the "Ricerche Sister" view (§21) or of procedures of 
 | `nome` | string | As typed, trimmed, spaces squeezed, 1–80 characters |
 | `nome_chiave` | string | `nome` lower-cased — unique within the view, checked inside the creating (or renaming) transaction |
 | `membri` | array of ids | Person ids (`ps-…`) or procedure ids (`fc-…`, `op-…`), at most 2000 — enforced inside the transaction that changes them |
+| `colore` | `blu` \| `azzurro` \| `verde` \| `giallo` \| `arancio` \| `rosa` \| `viola` \| `grigio` | Tints the members' rows. Absent on groups made before colours: a steady colour derived from the id |
+| `aggiunti` | map: member id → timestamp | When each member was put in (again): a row takes the colour of the group its item joined last. Kept with `membri` in the same transaction; absent for members added before it existed |
 | `creato_at` / `creato_by` | timestamp / user id | Creation |
 | `modificato_at` / `modificato_by` | timestamp / user id, nullable | Last rename or change of members |
 

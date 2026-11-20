@@ -18,6 +18,17 @@
  * for the full token table and the reasoning behind each pair.
  */
 :root {
+  /* Group colours (DOMAIN_RULES.md §17): a group's dot and, mixed into the
+     surface, its members' rows. Mid-lightness so the tint reads on white. */
+  --gruppo-blu: oklch(55% 0.18 260);
+  --gruppo-azzurro: oklch(68% 0.13 220);
+  --gruppo-verde: oklch(62% 0.15 150);
+  --gruppo-giallo: oklch(80% 0.15 90);
+  --gruppo-arancio: oklch(70% 0.17 55);
+  --gruppo-rosa: oklch(66% 0.19 350);
+  --gruppo-viola: oklch(55% 0.2 300);
+  --gruppo-grigio: oklch(60% 0.02 265);
+
   /* --- Palette: grounds & ink (cool blue-greys, never pure #000) --- */
   --color-paper: oklch(97.3% 0.006 265); /* page background (#f4f6fa) */
   --color-surface: oklch(100% 0 0); /* cards, table, app bar */
@@ -180,6 +191,16 @@
  * carries over: shadows raise opacity rather than changing geometry.
  */
 :root[data-theme='dark'] {
+  /* Group colours, lifted for the dark surface. */
+  --gruppo-blu: oklch(68% 0.15 260);
+  --gruppo-azzurro: oklch(75% 0.12 220);
+  --gruppo-verde: oklch(72% 0.14 150);
+  --gruppo-giallo: oklch(84% 0.14 90);
+  --gruppo-arancio: oklch(76% 0.15 55);
+  --gruppo-rosa: oklch(74% 0.16 350);
+  --gruppo-viola: oklch(68% 0.17 300);
+  --gruppo-grigio: oklch(70% 0.02 265);
+
   --color-paper: oklch(20% 0.012 265);
   --color-surface: oklch(24% 0.014 265);
   --color-surface-2: oklch(28% 0.016 265);

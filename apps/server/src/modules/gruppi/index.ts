@@ -10,7 +10,9 @@ import {
   GruppiListResponseSchema,
   GruppoResponseSchema,
   MembriGruppoRequestSchema,
-  RinominaGruppoRequestSchema,
+  ModificaGruppoRequestSchema,
+  coloreDiRiserva,
+  coloreLibero,
   type Gruppo,
   type Vista,
   type VistaGruppi,
@@ -38,6 +40,8 @@ export function registerGruppiRoutes(app: FastifyInstance, deps: GruppiDeps): vo
       id: g.id,
       nome: g.nome,
       membri: g.membri.filter((m) => ok.has(m)),
+      colore: g.colore ?? coloreDiRiserva(g.id),
+      aggiunti: Object.fromEntries(Object.entries(g.aggiunti).filter(([m]) => ok.has(m))),
       creato_at: g.creato_at,
       creato_by_nome: nome.get(g.creato_by) ?? null,
       modificato_at: g.modificato_at,
@@ -68,11 +72,17 @@ export function registerGruppiRoutes(app: FastifyInstance, deps: GruppiDeps): vo
     const parsed = CreaGruppoRequestSchema.safeParse(req.body);
     if (!parsed.success) throw new ApiError(400, 'errors.common.validation');
     await controllaMembri(parsed.data.membri);
+    const colore =
+      parsed.data.colore ??
+      coloreLibero(
+        (await gruppiRepo.list(db, vista)).map((g) => g.colore ?? coloreDiRiserva(g.id)),
+      );
     const esito = await gruppiRepo.crea(
       db,
       vista,
       parsed.data.nome,
       parsed.data.membri,
+      colore,
       req.user!.id,
     );
     if ('esistente' in esito) {
@@ -83,15 +93,9 @@ export function registerGruppiRoutes(app: FastifyInstance, deps: GruppiDeps): vo
   });
 
   app.patch<{ Params: { gid: string } }>(`${prefisso}/gruppi/:gid`, gate, async (req) => {
-    const parsed = RinominaGruppoRequestSchema.safeParse(req.body);
+    const parsed = ModificaGruppoRequestSchema.safeParse(req.body);
     if (!parsed.success) throw new ApiError(400, 'errors.common.validation');
-    const esito = await gruppiRepo.rinomina(
-      db,
-      vista,
-      req.params.gid,
-      parsed.data.nome,
-      req.user!.id,
-    );
+    const esito = await gruppiRepo.modifica(db, vista, req.params.gid, parsed.data, req.user!.id);
     if (esito === 'assente') throw new ApiError(404, 'errors.common.notFound');
     if (esito === 'duplicato') throw new ApiError(409, 'errors.gruppi.duplicato');
     return GruppoResponseSchema.parse({ gruppo: await vistaGruppo(await gruppo(req.params.gid)) });

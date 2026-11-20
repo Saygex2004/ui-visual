@@ -2,11 +2,12 @@
 // of a view, shared by everyone holding the view. Generated ids; the name is
 // unique within a view (case and spacing ignored), checked inside the
 // writing transaction.
-import { FieldValue, type Firestore } from 'firebase-admin/firestore';
+import { FieldPath, FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore';
 import {
   GruppoSchema,
   MAX_MEMBRI_GRUPPO,
   chiaveNomeGruppo,
+  type ColoreGruppo,
   type Gruppo,
   type VistaGruppi,
 } from '@pvp/shared';
@@ -38,6 +39,7 @@ export async function crea(
   vista: VistaGruppi,
   nome: string,
   membri: string[],
+  colore: ColoreGruppo,
   by: string,
 ): Promise<{ creato: Gruppo } | { esistente: string }> {
   const col = db.collection(COLLECTION);
@@ -53,6 +55,8 @@ export async function crea(
       nome: nome.trim().replace(/\s+/g, ' '),
       nome_chiave: chiave,
       membri: [...new Set(membri)],
+      colore,
+      aggiunti: Object.fromEntries([...new Set(membri)].map((m) => [m, Timestamp.now()])),
       creato_at: FieldValue.serverTimestamp(),
       creato_by: by,
       modificato_at: null,
@@ -64,30 +68,35 @@ export async function crea(
   return { creato: parse(ref.id, (await ref.get()).data()) };
 }
 
-/** Renames; 'duplicato' when another group of the view has the name. */
-export async function rinomina(
+/** Renames, recolours, or both; 'duplicato' when another group of the view
+ *  has the name. */
+export async function modifica(
   db: Firestore,
   vista: VistaGruppi,
   id: string,
-  nome: string,
+  cambi: { nome?: string; colore?: ColoreGruppo },
   by: string,
 ): Promise<'ok' | 'assente' | 'duplicato'> {
   const col = db.collection(COLLECTION);
   const ref = col.doc(id);
-  const chiave = chiaveNomeGruppo(nome);
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists || parse(id, snap.data()).vista !== vista) return 'assente';
-    const stesso = await tx.get(
-      col.where('vista', '==', vista).where('nome_chiave', '==', chiave).limit(1),
-    );
-    if (!stesso.empty && stesso.docs[0]!.id !== id) return 'duplicato';
-    tx.update(ref, {
-      nome: nome.trim().replace(/\s+/g, ' '),
-      nome_chiave: chiave,
+    const campi: Record<string, unknown> = {
       modificato_at: FieldValue.serverTimestamp(),
       modificato_by: by,
-    });
+    };
+    if (cambi.nome !== undefined) {
+      const chiave = chiaveNomeGruppo(cambi.nome);
+      const stesso = await tx.get(
+        col.where('vista', '==', vista).where('nome_chiave', '==', chiave).limit(1),
+      );
+      if (!stesso.empty && stesso.docs[0]!.id !== id) return 'duplicato';
+      campi.nome = cambi.nome.trim().replace(/\s+/g, ' ');
+      campi.nome_chiave = chiave;
+    }
+    if (cambi.colore !== undefined) campi.colore = cambi.colore;
+    tx.update(ref, campi);
     return 'ok';
   });
 }
@@ -113,7 +122,22 @@ export async function modificaMembri(
     const via = new Set(togli);
     const membri = [...new Set([...g.membri, ...aggiungi])].filter((m) => !via.has(m));
     if (membri.length > MAX_MEMBRI_GRUPPO) return 'troppi';
-    tx.update(ref, { membri, modificato_at: FieldValue.serverTimestamp(), modificato_by: by });
+    // When each member came in: kept for those staying, now for those added
+    // (again) — the row takes the colour of the group it joined last.
+    const prima = (snap.data()?.aggiunti ?? {}) as Record<string, Timestamp>;
+    const adesso = Timestamp.now();
+    const nuovi = new Set(aggiungi);
+    const aggiunti = Object.fromEntries(
+      membri.flatMap((m) =>
+        nuovi.has(m) ? [[m, adesso]] : prima[m] instanceof Timestamp ? [[m, prima[m]]] : [],
+      ),
+    );
+    tx.update(ref, {
+      membri,
+      aggiunti,
+      modificato_at: FieldValue.serverTimestamp(),
+      modificato_by: by,
+    });
     return 'ok';
   });
 }
@@ -137,7 +161,12 @@ export async function togliOvunque(
       await db
         .collection(COLLECTION)
         .doc(g.id)
-        .update({ membri: FieldValue.arrayRemove(membro) });
+        .update(
+          'membri',
+          FieldValue.arrayRemove(membro),
+          new FieldPath('aggiunti', membro),
+          FieldValue.delete(),
+        );
     }
   }
 }

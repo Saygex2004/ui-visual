@@ -559,3 +559,11 @@ a.procedure-lotto-link:focus-visible {
 .procedure-view .gruppi-bar {
   margin-top: var(--space-3);
 }
+
+/* Name, and under it the procedure's groups (DOMAIN_RULES.md §17). */
+.procedure-cell-nome-gruppi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}

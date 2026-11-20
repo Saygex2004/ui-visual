@@ -210,9 +210,9 @@ The same routes under each view's prefix, behind that view's gate (`403` otherwi
 
 | Method & path | Body → Response | Semantics |
 |---|---|---|
-| `GET …/gruppi` | → `{ gruppi }` | The view's groups by name: `{ id, nome, membri, creato_at, creato_by_nome, modificato_at }`; `membri` leaves out items no longer in the view. |
-| `POST …/gruppi` | `{ nome, membri? }` → `201 { gruppo }` | Creates a group, optionally with members. Name taken in this view (ignoring case and spacing) → `409 errors.gruppi.duplicato` with `details.id` of the existing group. |
-| `PATCH …/gruppi/:gid` | `{ nome }` → `{ gruppo }` | Renames. Same `409` (without `details`). |
+| `GET …/gruppi` | → `{ gruppi }` | The view's groups by name: `{ id, nome, membri, colore, aggiunti, creato_at, creato_by_nome, modificato_at }`; `membri` (and `aggiunti`, member → when put in) leave out items no longer in the view. |
+| `POST …/gruppi` | `{ nome, membri?, colore? }` → `201 { gruppo }` | Creates a group, optionally with members. No `colore` → the first colour no group of the view uses (the least used when all are). Name taken in this view (ignoring case and spacing) → `409 errors.gruppi.duplicato` with `details.id` of the existing group. |
+| `PATCH …/gruppi/:gid` | `{ nome?, colore? }` (at least one) → `{ gruppo }` | Renames, recolours, or both. Same `409` (without `details`). |
 | `POST …/gruppi/:gid/membri` | `{ aggiungi?, togli? }` → `{ gruppo }` | Adds and removes members at once; adding one already there is harmless. An id the view does not know → `400 errors.gruppi.membroSconosciuto`; past 2000 members → `400 errors.gruppi.troppi`. |
 | `DELETE …/gruppi/:gid` | — → `204` | Deletes the group only. |
 

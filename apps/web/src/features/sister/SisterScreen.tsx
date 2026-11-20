@@ -40,7 +40,7 @@ import { PersonaDrawer } from './PersonaDrawer.js';
 import { NuovaPersonaForm } from './NuovaPersonaForm.js';
 import { ImportaDialog } from './ImportaDialog.js';
 import { GruppiBar } from '../gruppi/GruppiBar.js';
-import { useGruppi, useGruppiDi } from '../gruppi/hooks.js';
+import { useGruppi, useGruppiDelleRighe, useGruppiDi } from '../gruppi/hooks.js';
 import { csvPersone } from './esporta.js';
 import { nomeFileCsv, scaricaCsv } from '../../lib/csv.js';
 import { CodaBanner } from './CodaBanner.js';
@@ -61,6 +61,7 @@ export function SisterScreen() {
   const [selezionati, setSelezionati] = useState<ReadonlySet<string>>(new Set());
   const gruppi = useGruppi('/sister').data?.gruppi ?? [];
   const gruppiDi = useGruppiDi('/sister');
+  const gruppiRighe = useGruppiDelleRighe('/sister');
   // A link to a group since deleted shows everyone, as the select does.
   const membriGruppo = useMemo(() => {
     const g = gruppi.find((x) => x.id === search.gruppo);
@@ -282,6 +283,7 @@ export function SisterScreen() {
             onOpen={(id) => apri(id)}
             emptyMessage={filtriAttivi ? t('table.noMatches') : t('table.empty')}
             onEmptyReset={filtriAttivi ? azzera : undefined}
+            gruppi={gruppiRighe}
             selezione={{
               selezionati,
               onCambia: (ids, on) =>
