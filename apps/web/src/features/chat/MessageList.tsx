@@ -5,7 +5,7 @@
 // never triggers a re-render), checked once per message-count change.
 import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
+import { Download, FileText, Image as ImageIcon } from 'lucide-react';
 import type { ChatMessageView, AttachmentDescriptor } from '@pvp/shared';
 import { formatTimestamp } from '../dashboard/DataTable/formatting.js';
 import { RichTextRenderer } from './RichTextRenderer.js';
@@ -21,36 +21,45 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+// A file chip that reads on both bubbles: it takes the bubble's own text
+// colour (currentColor), so it stays visible on the accent of one's own
+// messages as on the grey of the others'. Opening shows the file in a new tab;
+// the icon saves it. Both are the API's own address, which needs a session.
 function AttachmentItem({ attachment }: { attachment: AttachmentDescriptor }) {
   const { t } = useTranslation('chat');
   const isImage = attachment.content_type.startsWith('image/');
-  const { data } = useQuery({
-    queryKey: ['attachments', attachment.id, 'url'],
-    queryFn: () => chatApi.fetchAttachmentUrl(attachment.id),
-    staleTime: 10 * 60 * 1000, // the server's signed URL TTL defaults to 15 min
-  });
+  const apri = chatApi.attachmentFileUrl(attachment.id);
+  const Icona = isImage ? ImageIcon : FileText;
 
   return (
     <div className="chat-attachment">
-      {isImage && data ? (
-        <a href={data.url} target="_blank" rel="noopener noreferrer">
-          <img src={data.url} alt={attachment.filename} className="chat-attachment-preview" />
+      {isImage ? (
+        <a href={apri} target="_blank" rel="noopener noreferrer">
+          <img src={apri} alt={attachment.filename} className="chat-attachment-preview" />
         </a>
       ) : null}
-      <a
-        href={data?.url}
-        download={attachment.filename}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="chat-attachment-download"
-      >
-        {t('attachments.download')}
-        {' — '}
-        {attachment.filename}
-        {' ('}
-        {formatBytes(attachment.size_bytes)}
-        {')'}
-      </a>
+      <div className="chat-attachment-file">
+        <a
+          href={apri}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="chat-attachment-open"
+          title={t('attachments.open', { name: attachment.filename })}
+        >
+          <Icona aria-hidden="true" size={16} className="chat-attachment-icon" />
+          <span className="chat-attachment-name">{attachment.filename}</span>
+          <span className="chat-attachment-size">{formatBytes(attachment.size_bytes)}</span>
+        </a>
+        <a
+          href={chatApi.attachmentFileUrl(attachment.id, true)}
+          download={attachment.filename}
+          className="chat-attachment-download"
+          aria-label={t('attachments.downloadNamed', { name: attachment.filename })}
+          title={t('attachments.download')}
+        >
+          <Download aria-hidden="true" size={16} />
+        </a>
+      </div>
     </div>
   );
 }

@@ -273,7 +273,7 @@ A message carries text, attachments, or both — never neither. Bodies are sanit
 | `storage_path` | string | Object path in the Firebase Storage bucket |
 | `uploaded_at` | timestamp | When |
 
-Blobs live in Firebase Storage under `attachments/{listing_id}/{attachment_id}` — a server-generated path; the original filename is metadata only (never a path segment). Size/type limits are configuration (`CONFIGURATION.md`); downloads are short-lived signed URLs minted after an authorization check; the bucket is closed to direct client access (`DEPLOYMENT.md`).
+Blobs live in Firebase Storage under `attachments/{listing_id}/{attachment_id}` — a server-generated path; the original filename is metadata only (never a path segment). Size/type limits are configuration (`CONFIGURATION.md`); downloads are served by the API itself after an authorization check — no signed or public link; the bucket is closed to direct client access (`DEPLOYMENT.md`).
 
 ## 15. Admin events
 
@@ -427,7 +427,7 @@ For a procedure of the view (§19), the newest act with the configured code (`PV
 
 An **act** (`atto`) is `{ kdoc, codice, descrizione, data_deposito, data_atto, protocollo }`: `kdoc` is AIWS's `KDocFisico` (what a document request takes); `data_deposito` is when the act was filed — the date the operator sees before deciding to buy the PDF; dates are `YYYY-MM-DD`.
 
-**The PDFs** live in the private Storage bucket — `procedure-relazioni/{procedure id}/{kdoc}.pdf` from InfoCamere, `…/caricate/{id}.pdf` uploaded by hand — (Storage rules deny every direct access). Unlike chat attachments (§14) it never gets a signed URL: the API reads it and serves it to a signed-in account holding the `procedure` view, and nothing else.
+**The PDFs** live in the private Storage bucket — `procedure-relazioni/{procedure id}/{kdoc}.pdf` from InfoCamere, `…/caricate/{id}.pdf` uploaded by hand — (Storage rules deny every direct access). Like chat attachments (§14) it never gets a signed URL: the API reads it and serves it to a signed-in account holding the `procedure` view, and nothing else.
 
 Every account holding the `procedure` view reads the collection and may trigger the paid calls; the history (§12) records who did.
 

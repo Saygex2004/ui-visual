@@ -1,8 +1,9 @@
 rules_version = '2';
 
 // Deny-all: attachment uploads/downloads are mediated by the Fastify API via
-// the Admin SDK; the browser never touches Storage directly. Downloads use
-// short-lived signed URLs (SPECIFICATIONS.md §11). Hardened in Phase 10.
+// the Admin SDK; the browser never touches Storage directly. Downloads are
+// served by the API to a signed-in thread participant — no signed or public
+// link exists (SPECIFICATIONS.md §11). Hardened in Phase 10.
 service firebase.storage {
   match /b/{bucket}/o {
     match /{allPaths=**} {

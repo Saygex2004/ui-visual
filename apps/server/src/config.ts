@@ -39,7 +39,6 @@ const ConfigSchema = z.object({
     .default('image/png,image/jpeg,image/webp,application/pdf')
     .transform(csv),
   PVPDASH_STORAGE_BUCKET: z.string().optional(),
-  PVPDASH_SIGNED_URL_TTL_MINUTES: z.coerce.number().int().positive().default(15),
   PVPDASH_MESSAGE_MAX_CHARS: z.coerce.number().int().positive().default(4000),
   PVPDASH_CALENDAR_DAILY_TARGET: z.coerce.number().int().positive().default(18),
   // Slack Incoming Webhook for the pratiche register. Both optional: absent

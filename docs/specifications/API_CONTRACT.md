@@ -77,7 +77,7 @@ A `:listingId` of the form `proc-<procedure id>` is a procedure's thread (§12):
 | Method & path | Body → Response | Semantics |
 |---|---|---|
 | `POST /attachments?listing_id=<id>` | multipart file → `{ attachment }` | Uploads ahead of send; enforces size/type limits (`CONFIGURATION.md` §5) with `413 errors.attachments.tooLarge` / `415 errors.attachments.type`; stores blob + metadata doc. Unreferenced uploads older than a day are pruned by a startup sweep. |
-| `GET /attachments/:id/url` | → `{ url, expires_at }` | Short-lived signed download URL after checking the caller may read the thread. Image previews use the same URL. |
+| `GET /attachments/:id/file` [`?scarica=1`] | → the file | Served by the API itself after checking the caller participates in the thread: the stored type, `Content-Disposition` `inline` (or `attachment` with `scarica=1`) carrying the original filename (ASCII fallback + RFC 5987), `Cache-Control: private, no-store`, `nosniff`. Image previews use the same address. Not a participant → `403`; no session → `401`; blob gone → `404`. The only way to a file — no signed or public link exists, so a copied link opens nothing outside the app (owner's call, 2026-11-23; it replaced `GET /attachments/:id/url`, a 15-minute signed URL anyone holding it could open). |
 
 ## 7. Calendar (`/api/calendar`)
 

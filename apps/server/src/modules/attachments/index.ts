@@ -1,12 +1,14 @@
-// Attachments module (API_CONTRACT.md §6). Uploads are mediated entirely by
+// Attachments module (API_CONTRACT.md §6). Both ways are mediated entirely by
 // the server — the browser never touches Storage directly (SPECIFICATIONS.md
-// §11); downloads are short-lived signed URLs minted after checking the
-// caller participates in the attachment's thread.
+// §11). A download is the API itself reading the blob and serving it to a
+// signed-in participant of the attachment's thread: no signed or public link
+// exists, so a link copied out of the app opens nothing without a session
+// (owner's call, 2026-11-23 — a 15-minute signed URL worked for anyone).
 import type { Firestore } from 'firebase-admin/firestore';
 import type { FastifyInstance } from 'fastify';
 import multipart from '@fastify/multipart';
 import { z } from 'zod';
-import { SignedUrlResponseSchema, AttachmentDescriptorSchema } from '@pvp/shared';
+import { AttachmentDescriptorSchema } from '@pvp/shared';
 import { attachmentsRepo, chatRepo } from '../../repositories/index.js';
 import { ApiError } from '../../plugins/errorEnvelope.js';
 import type { Bucket } from '../../storage.js';
@@ -18,14 +20,25 @@ export interface AttachmentsModuleDeps {
   bucket: Bucket;
   maxBytes: number;
   allowedTypes: readonly string[];
-  signedUrlTtlMinutes: number;
+}
+
+/** `inline` opens in the browser, `attachment` saves. The filename is the
+ *  uploader's: quoted ASCII for old clients, RFC 5987 UTF-8 for the rest —
+ *  never a raw byte that could break the header. */
+export function contentDisposition(modo: 'inline' | 'attachment', nome: string): string {
+  const ascii = nome.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_') || 'allegato';
+  const utf8 = encodeURIComponent(nome).replace(
+    /['()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return `${modo}; filename="${ascii}"; filename*=UTF-8''${utf8}`;
 }
 
 export async function registerAttachmentsModule(
   app: FastifyInstance,
   deps: AttachmentsModuleDeps,
 ): Promise<void> {
-  const { db, bucket, maxBytes, allowedTypes, signedUrlTtlMinutes } = deps;
+  const { db, bucket, maxBytes, allowedTypes } = deps;
 
   await app.register(multipart, { limits: { files: 1, fileSize: maxBytes } });
 
@@ -87,23 +100,38 @@ export async function registerAttachmentsModule(
     });
   });
 
-  app.get<{ Params: { id: string } }>('/attachments/:id/url', async (req) => {
-    const attachment = await attachmentsRepo.getById(db, req.params.id);
-    if (!attachment) throw new ApiError(404, 'errors.common.notFound');
+  app.get<{ Params: { id: string }; Querystring: { scarica?: string } }>(
+    '/attachments/:id/file',
+    async (req, reply) => {
+      const attachment = await attachmentsRepo.getById(db, req.params.id);
+      if (!attachment) throw new ApiError(404, 'errors.common.notFound');
 
-    const thread = await chatRepo.getThread(db, attachment.listing_id);
-    if (thread === null || !thread.participant_ids.includes(req.user!.id)) {
-      throw new ApiError(403, 'errors.auth.forbidden');
-    }
+      const thread = await chatRepo.getThread(db, attachment.listing_id);
+      if (thread === null || !thread.participant_ids.includes(req.user!.id)) {
+        throw new ApiError(403, 'errors.auth.forbidden');
+      }
 
-    const expiresAt = new Date(Date.now() + signedUrlTtlMinutes * 60_000);
-    const [url] = await bucket.file(attachment.storage_path).getSignedUrl({
-      action: 'read',
-      expires: expiresAt,
-    });
-
-    return SignedUrlResponseSchema.parse({ url, expires_at: expiresAt.toISOString() });
-  });
+      let contenuto: Buffer;
+      try {
+        [contenuto] = await bucket.file(attachment.storage_path).download();
+      } catch (err) {
+        if ((err as { code?: number }).code === 404) {
+          throw new ApiError(404, 'errors.common.notFound');
+        }
+        throw err;
+      }
+      const modo = req.query.scarica === '1' ? 'attachment' : 'inline';
+      // The type was checked against the allowlist on upload; nosniff keeps
+      // the browser to it. Never cached — not by the browser, not by the CDN
+      // in front (Firebase Hosting caches only what is marked public).
+      return reply
+        .header('Content-Type', attachment.content_type)
+        .header('Content-Disposition', contentDisposition(modo, attachment.filename))
+        .header('Cache-Control', 'private, no-store')
+        .header('X-Content-Type-Options', 'nosniff')
+        .send(contenuto);
+    },
+  );
 }
 
 const DEFAULT_ORPHAN_AGE_MS = 24 * 60 * 60 * 1000;

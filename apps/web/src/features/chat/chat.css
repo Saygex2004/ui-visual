@@ -347,9 +347,74 @@
   display: block;
 }
 
+/* The file chip: its colours come from the bubble's own text (currentColor),
+   so it reads on the accent of one's own messages as on the grey of others'. */
+.chat-attachment-file {
+  display: flex;
+  align-items: stretch;
+  max-width: 100%;
+  border: 1px solid color-mix(in oklab, currentColor 32%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, currentColor 8%, transparent);
+  overflow: hidden;
+}
+
+.chat-attachment-open,
 .chat-attachment-download {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  transition: background-color 120ms ease;
+}
+
+.chat-attachment-open {
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   font-size: var(--text-xs);
-  color: var(--color-accent);
+}
+
+.chat-attachment-icon {
+  flex: none;
+}
+
+.chat-attachment-name {
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-attachment-size {
+  flex: none;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-attachment-download {
+  flex: none;
+  justify-content: center;
+  min-width: 2.5rem;
+  border-left: 1px solid color-mix(in oklab, currentColor 32%, transparent);
+}
+
+.chat-attachment-open:hover,
+.chat-attachment-download:hover {
+  background: color-mix(in oklab, currentColor 12%, transparent);
+}
+
+.chat-attachment-open:active,
+.chat-attachment-download:active {
+  background: color-mix(in oklab, currentColor 18%, transparent);
+}
+
+.chat-attachment-open:focus-visible,
+.chat-attachment-download:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
 }
 
 /* Compose (Phase 13): the reference's pill container; the mention popup

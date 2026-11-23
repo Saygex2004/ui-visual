@@ -26,7 +26,7 @@ The scraper project's operator already owns the Firebase project; this adds:
 1. **Blaze plan.** Firebase console → project → Upgrade → Blaze (pay-as-you-go). Required by Cloud Run and Storage. Immediately create a **budget** (Google Cloud console → Billing → Budgets): e.g. €10/month with alerts at 50/90/100% to the operator's email. Expected steady-state cost at this scale: ≈ €0–2/month.
 2. **Enable services:** Cloud Run API, Artifact Registry (or use source deploys), Firebase Storage (create the default bucket, `europe-west8`).
 3. **Service accounts, least privilege:**
-   - *Runtime* SA for the Cloud Run service: roles `roles/datastore.user` and `roles/storage.objectAdmin` **scoped to the attachments bucket** (plus `roles/iam.serviceAccountTokenCreator` on itself for signed URLs). The scraper's SA is untouched and unshared.
+   - *Runtime* SA for the Cloud Run service: roles `roles/datastore.user` and `roles/storage.objectAdmin` **scoped to the attachments bucket** (`roles/iam.serviceAccountTokenCreator` on itself was needed only to sign attachment URLs; since 2026-11-23 the API serves attachments itself and signs nothing, so the role can be removed). The scraper's SA is untouched and unshared.
    - *Deploy* SA (or the operator's account) for CI/manual deploys: Cloud Run admin + Hosting admin.
 4. **Secrets** (`PVPDASH_SESSION_SECRET`, `PVPDASH_BOOTSTRAP_ADMIN_PASSWORD`) go in **Secret Manager**, mounted as env vars on the service — never in images, never in the repo.
 

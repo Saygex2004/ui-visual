@@ -33,7 +33,7 @@ Seeded from the fixture set; per module:
 - **Auth:** bootstrap on empty `users`; login/logout; wrong password vs unknown user (identical error); disabled refusal + immediate session revocation; forced password change gate on every other route; last-admin protections; username uniqueness under concurrent creates.
 - **Ratings:** set/change/clear; tombstones in `since` deltas; completion recorded once and permanent; activity events appended.
 - **Chat:** open-joins + read state; unread counter arithmetic across send/read/add-participant/close/reopen (the transactional invariants — assert final counter equals recomputed truth); closed-thread write refusals; sanitizer — allowed nodes survive, unknown nodes/marks stripped, `javascript:` links dropped, plain URLs linkified; attachment-only messages.
-- **Attachments:** size/type refusals; metadata + blob written; signed URL requires thread access; orphan sweep.
+- **Attachments:** size/type refusals; metadata + blob written; the download (`/file`) only with a session and only for a thread participant, `private, no-store`, safe filename header; the old signed-URL route gone; a missing blob is a 404; orphan sweep. e2e (`procedure-chat-allegati.spec.ts`): the file chip takes the bubble's text colour, the link opens nothing without a session.
 - **Calendar:** transactional first-open (two concurrent requests → one assignment set, both read it); frozen days; eligibility (excluded/completed/assigned/corporate never drawn); admin random additive without duplicates; removal severs link only; by-id skips-and-reports.
 - **Admin:** categories round-trip (`updated_by` set; absent doc → default selection presented as such); lifecycle actions produce `admin_events` and session revocations.
 

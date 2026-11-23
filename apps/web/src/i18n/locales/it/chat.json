@@ -55,6 +55,8 @@
   "attachments": {
     "pending": "Allegati da inviare",
     "download": "Scarica",
+    "downloadNamed": "Scarica {{name}}",
+    "open": "Apri {{name}}",
     "remove": "Rimuovi"
   },
   "myChats": {

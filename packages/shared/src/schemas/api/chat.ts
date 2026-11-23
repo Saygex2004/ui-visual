@@ -109,11 +109,6 @@ export const SendMessageRequestSchema = z
 export const SendMessageResponseSchema = z.object({ message: ChatMessageViewSchema });
 export const AddParticipantRequestSchema = z.object({ user_id: z.string() });
 
-export const SignedUrlResponseSchema = z.object({
-  url: z.string(),
-  expires_at: z.string(),
-});
-
 export type AttachmentDescriptor = z.infer<typeof AttachmentDescriptorSchema>;
 export type UserRef = z.infer<typeof UserRefSchema>;
 export type ListingSummary = z.infer<typeof ListingSummarySchema>;
@@ -128,5 +123,4 @@ export type ThreadOnlyResponse = z.infer<typeof ThreadOnlyResponseSchema>;
 export type SendMessageRequest = z.infer<typeof SendMessageRequestSchema>;
 export type SendMessageResponse = z.infer<typeof SendMessageResponseSchema>;
 export type AddParticipantRequest = z.infer<typeof AddParticipantRequestSchema>;
-export type SignedUrlResponse = z.infer<typeof SignedUrlResponseSchema>;
 export type ParticipantCandidatesResponse = z.infer<typeof ParticipantCandidatesResponseSchema>;

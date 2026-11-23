@@ -23,7 +23,6 @@
 | `PVPDASH_ATTACH_MAX_MB` (`10`) | int | Per-file attachment size limit (UI §6.2). |
 | `PVPDASH_ATTACH_TYPES` (`image/png,image/jpeg,image/webp,application/pdf`) | csv | Allowed attachment MIME types. |
 | `PVPDASH_STORAGE_BUCKET` (project default bucket) | string | Firebase Storage bucket for attachments. |
-| `PVPDASH_SIGNED_URL_TTL_MINUTES` (`15`) | int | Attachment download-URL lifetime. |
 | `PVPDASH_MESSAGE_MAX_CHARS` (`4000`) | int | Rich-text message length limit (plain-text extraction counted). |
 | `PVPDASH_CALENDAR_DAILY_TARGET` (`18`) | int | Automatic daily assignment size (UI §7.3). |
 | `PVPDASH_LOG_LEVEL` (`info`) | enum | pino level. |

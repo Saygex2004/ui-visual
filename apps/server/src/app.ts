@@ -225,7 +225,6 @@ export async function buildApp(
           bucket,
           maxBytes: config.PVPDASH_ATTACH_MAX_MB * 1024 * 1024,
           allowedTypes: config.PVPDASH_ATTACH_TYPES,
-          signedUrlTtlMinutes: config.PVPDASH_SIGNED_URL_TTL_MINUTES,
         });
       },
       { prefix: '/api' },

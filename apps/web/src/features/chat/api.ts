@@ -1,5 +1,5 @@
 // Chat + attachments API calls (API_CONTRACT.md §5/§6).
-import { api } from '../../lib/apiClient.js';
+import { api, apiUrl } from '../../lib/apiClient.js';
 import type {
   ThreadsListResponse,
   UnreadResponse,
@@ -8,7 +8,6 @@ import type {
   ThreadOnlyResponse,
   ParticipantCandidatesResponse,
   RichTextNode,
-  SignedUrlResponse,
 } from '@pvp/shared';
 
 export function fetchMyChats(): Promise<ThreadsListResponse> {
@@ -68,6 +67,10 @@ export function uploadAttachment(
   );
 }
 
-export function fetchAttachmentUrl(attachmentId: string): Promise<SignedUrlResponse> {
-  return api.get<SignedUrlResponse>(`/attachments/${attachmentId}/url`);
+/** The attachment served by the API to a signed-in participant: same origin,
+ *  so the session cookie goes with it — the link opens nothing without one. */
+export function attachmentFileUrl(attachmentId: string, scarica = false): string {
+  return apiUrl(
+    `/attachments/${encodeURIComponent(attachmentId)}/file${scarica ? '?scarica=1' : ''}`,
+  );
 }

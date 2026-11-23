@@ -139,34 +139,84 @@ describe('attachments module (HTTP, over the real Firestore + Storage emulators)
     expect(snap.empty).toBe(true);
   });
 
-  it("a signed download URL requires the caller to participate in the attachment's thread", async () => {
+  it("a download is served by the API, only to a signed-in participant of the attachment's thread", async () => {
     // att-1 (fixture) belongs to listing 1001, message m2 — 1001's participants
-    // are user-1 and user-admin-1 only.
-    const forbidden = await app.inject({
+    // are user-1 and user-admin-1 only. The seed writes no blob: put one.
+    const pdf = Buffer.from('%PDF-1.4 perizia del lotto 1001');
+    await getBucket('demo-pvp-dashboard').file('attachments/1001/att-1').save(pdf);
+
+    const created = await app.inject({
       method: 'POST',
       url: '/api/admin/users',
       headers: { cookie: adminCookie },
       payload: { username: 'estraneo', password: 'Whatever123!', role: 'user' },
     });
-    const outsiderId = forbidden.json().user.id as string;
+    const outsiderId = created.json().user.id as string;
     await clearMustChange(outsiderId);
     const outsiderCookie = await loginAs(app, 'estraneo', 'Whatever123!');
 
+    // A link copied out of the app opens nothing without a session…
+    const anonimo = await app.inject({ method: 'GET', url: '/api/attachments/att-1/file' });
+    expect(anonimo.statusCode).toBe(401);
+    expect(anonimo.body).not.toContain('perizia del lotto');
+    // …nor for an account outside the thread.
     const denied = await app.inject({
       method: 'GET',
-      url: '/api/attachments/att-1/url',
+      url: '/api/attachments/att-1/file',
       headers: { cookie: outsiderCookie },
     });
     expect(denied.statusCode).toBe(403);
+    expect(denied.body).not.toContain('perizia del lotto');
 
     const allowed = await app.inject({
+      method: 'GET',
+      url: '/api/attachments/att-1/file',
+      headers: { cookie: mrossiCookie },
+    });
+    expect(allowed.statusCode).toBe(200);
+    expect(allowed.rawPayload.equals(pdf)).toBe(true);
+    expect(allowed.headers['content-type']).toBe('application/pdf');
+    expect(allowed.headers['content-disposition']).toBe(
+      `inline; filename="perizia.pdf"; filename*=UTF-8''perizia.pdf`,
+    );
+    // Never kept by the browser or by the CDN in front.
+    expect(allowed.headers['cache-control']).toBe('private, no-store');
+    expect(allowed.headers['x-content-type-options']).toBe('nosniff');
+
+    const salva = await app.inject({
+      method: 'GET',
+      url: '/api/attachments/att-1/file?scarica=1',
+      headers: { cookie: mrossiCookie },
+    });
+    expect(salva.headers['content-disposition']).toMatch(/^attachment; filename="perizia\.pdf"/);
+
+    // No signed link is minted any more.
+    const vecchio = await app.inject({
       method: 'GET',
       url: '/api/attachments/att-1/url',
       headers: { cookie: mrossiCookie },
     });
-    expect(allowed.statusCode).toBe(200);
-    expect(typeof allowed.json().url).toBe('string');
-    expect(allowed.json().url.length).toBeGreaterThan(0);
+    expect(vecchio.statusCode).toBe(404);
+  });
+
+  it('an attachment whose blob is gone is a 404, not a 500', async () => {
+    await testDb().collection('attachments').doc('att-perso').set({
+      listing_id: '1001',
+      message_id: 'm2',
+      uploader_id: 'user-1',
+      filename: 'perso.pdf',
+      content_type: 'application/pdf',
+      size_bytes: 3,
+      storage_path: 'attachments/1001/att-perso',
+      uploaded_at: Timestamp.now(),
+    });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/attachments/att-perso/file',
+      headers: { cookie: mrossiCookie },
+    });
+    expect(res.statusCode).toBe(404);
+    expect(res.json().error.key).toBe('errors.common.notFound');
   });
 
   it('the orphan sweep deletes an old, never-claimed upload but leaves a recent or referenced one untouched', async () => {
