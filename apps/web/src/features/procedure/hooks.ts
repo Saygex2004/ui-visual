@@ -10,11 +10,13 @@ import type {
   RelazioneCuratoreResponse,
   UpdateProceduraOperatoreRequest,
 } from '@pvp/shared';
+import { gruppiQueryKey } from '../gruppi/hooks.js';
 import * as procedureApi from './api.js';
 
 export const procedureQueryKey = ['procedure'] as const;
 export const proceduraQueryKey = (id: string) => ['procedure', 'dettaglio', id] as const;
 export const proceduraActivityQueryKey = (id: string) => ['procedure', 'storico', id] as const;
+export const procedureRimosseQueryKey = ['procedure', 'rimosse'] as const;
 export const proceduraDelLottoQueryKey = (listingId: string) =>
   ['procedure', 'lotto', listingId] as const;
 
@@ -78,8 +80,36 @@ export function useDeleteProcedura(id: string) {
     mutationFn: () => procedureApi.deleteProcedura(id),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: proceduraQueryKey(id) });
-      void queryClient.invalidateQueries({ queryKey: procedureQueryKey, exact: true });
-      void queryClient.invalidateQueries({ queryKey: ['procedure', 'lotto'] });
+      dopoRimozione(queryClient);
+      // It left its groups too.
+      void queryClient.invalidateQueries({ queryKey: gruppiQueryKey('/procedure') });
+    },
+  });
+}
+
+function dopoRimozione(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ queryKey: procedureQueryKey, exact: true });
+  void queryClient.invalidateQueries({ queryKey: procedureRimosseQueryKey });
+  void queryClient.invalidateQueries({ queryKey: ['procedure', 'lotto'] });
+}
+
+/** Administrators only: anyone else is refused, so it is not even asked. */
+export function useProcedureRimosse(enabled: boolean) {
+  return useQuery({
+    queryKey: procedureRimosseQueryKey,
+    queryFn: procedureApi.fetchProcedureRimosse,
+    enabled,
+  });
+}
+
+export function useRipristinaProcedura() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => procedureApi.ripristinaProcedura(id),
+    onSuccess: (_res, id) => {
+      void queryClient.invalidateQueries({ queryKey: proceduraQueryKey(id) });
+      void queryClient.invalidateQueries({ queryKey: proceduraActivityQueryKey(id) });
+      dopoRimozione(queryClient);
     },
   });
 }

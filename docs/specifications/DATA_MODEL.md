@@ -9,7 +9,7 @@
 | `listings`, `omi_prices`, `meta`, `runs` | scraper project only | this application | Part A |
 | `procedure_concorsuali` | scraper project only (a separate, manually-run source within it — §17) | this application | Part A §17 |
 | `settings` | this application (admin panel); the scraper's CLI wrote it as a stopgap before this app existed | scraper (at save time) + this application | Part A §7 |
-| `users`, `sessions`, `ratings`, `chat_threads` (+ subcollections), `attachments`, `user_counters`, `calendar_days`, `assignment_index`, `listing_activity`, `admin_events`, `bacheca` (§18), `procedure_operatore` and `procedure_schede` (§19), `procedure_relazioni` (§20), `sister_persone` (§21), `sister_partecipazioni` (§22), `gruppi` (§23), `slack_digest` (§24) | this application only | this application | Part B |
+| `users`, `sessions`, `ratings`, `chat_threads` (+ subcollections), `attachments`, `user_counters`, `calendar_days`, `assignment_index`, `listing_activity`, `admin_events`, `bacheca` (§18), `procedure_operatore`, `procedure_schede` and `procedure_rimosse` (§19), `procedure_relazioni` (§20), `sister_persone` (§21), `sister_partecipazioni` (§22), `gruppi` (§23), `slack_digest` (§24) | this application only | this application | Part B |
 
 Binding rules:
 
@@ -226,7 +226,7 @@ Clearing a rating **deletes the document** — an unrated listing stores nothing
 | `at` | timestamp | When |
 | `details` | map | Small, type-specific payload (e.g. old/new rating value) |
 
-**Event vocabulary (v1, closed):** `rating_set`, `rating_changed`, `rating_cleared`, `thread_opened`, `thread_closed`, `thread_reopened`, `attachment_added`, `calendar_assigned`, `calendar_removed`, `listing_archived`, `listing_reactivated` (the last two are system events recorded when a snapshot rebuild observes the transition); added 2026-10 for the procedure view (§19): `procedura_creata`, `procedura_modificata` (`details.campi`), `procedura_valutata` (`details.da`, `details.a`), `procedura_scheda_aggiornata` (`details.campi`). Added 2026-11 for the curator's report (§20): `relazione_cercata` (`details.esito`, `details.data_deposito`), `relazione_richiesta` and `relazione_scaricata` (`details.kdoc`, `details.data_deposito`; the last one is system-observed, `actor_id` null). Added 2026-11 for the "Ricerche Sister" view (§21): `persona_creata` (`details.portafoglio`), `persona_modificata` (`details.portafoglio_da`, `details.portafoglio_a`), `persona_eliminata`, `sister_ricerca_nazionale` (`details.province`, `details.fabbricati`, `details.terreni`), `sister_ricerca_provincia` (`details.provincia`, `details.tipo_catasto`, `details.immobili`) — never the codice fiscale; `partecipazioni_cercate` (`details.esito`, `details.posizioni`), `partecipazioni_richieste` (`details.esito`, `details.partecipazioni` — the count) for the shareholdings (§22).
+**Event vocabulary (v1, closed):** `rating_set`, `rating_changed`, `rating_cleared`, `thread_opened`, `thread_closed`, `thread_reopened`, `attachment_added`, `calendar_assigned`, `calendar_removed`, `listing_archived`, `listing_reactivated` (the last two are system events recorded when a snapshot rebuild observes the transition); added 2026-10 for the procedure view (§19): `procedura_creata`, `procedura_modificata` (`details.campi`), `procedura_valutata` (`details.da`, `details.a`), `procedura_scheda_aggiornata` (`details.campi`); added 2026-12: `procedura_rimossa` and `procedura_ripristinata` (`details.nome`). Added 2026-11 for the curator's report (§20): `relazione_cercata` (`details.esito`, `details.data_deposito`), `relazione_richiesta` and `relazione_scaricata` (`details.kdoc`, `details.data_deposito`; the last one is system-observed, `actor_id` null). Added 2026-11 for the "Ricerche Sister" view (§21): `persona_creata` (`details.portafoglio`), `persona_modificata` (`details.portafoglio_da`, `details.portafoglio_a`), `persona_eliminata`, `sister_ricerca_nazionale` (`details.province`, `details.fabbricati`, `details.terreni`), `sister_ricerca_provincia` (`details.provincia`, `details.tipo_catasto`, `details.immobili`) — never the codice fiscale; `partecipazioni_cercate` (`details.esito`, `details.posizioni`), `partecipazioni_richieste` (`details.esito`, `details.partecipazioni` — the count) for the shareholdings (§22).
 
 **Subject of an event.** `listing_id` is a listing id, or `proc-<procedure id>` for an event about a procedure of the "Procedure concorsuali" view (§19). Listing ids are numeric, so the prefix cannot collide; the same string is the procedure's chat thread id (§13). The listing timeline route refuses `proc-` subjects — a procedure's history is served only behind its view. Likewise `per-<person id>` for a person of the "Ricerche Sister" view (§21): served only behind that view, and with no chat thread (the chat routes refuse it). Extending the vocabulary is additive; renaming or reusing a type is not. Events are never edited or deleted; no retention pruning in v1 (volumes are small — revisit only with evidence).
 
@@ -364,7 +364,7 @@ Both are legitimate, common, non-error states the UI must render as "not availab
 
 Written only by an administrator (`POST`/`PUT`/`DELETE /api/bacheca/...`), each write appended to `admin_events` as `bacheca_changed` with `details: { tipo, azione }`. Read by every signed-in account, whatever its views. Listed with an equality filter on `tipo` and sorted by `created_at` in memory — no composite index, the collection stays in the tens of documents.
 
-## 19. The "Procedure concorsuali" view — `procedure_operatore` and `procedure_schede` (Part B, added 2026-10)
+## 19. The "Procedure concorsuali" view — `procedure_operatore`, `procedure_schede` and `procedure_rimosse` (Part B, added 2026-10)
 
 > Numbered last for the same append-only reason as §17.
 
@@ -408,7 +408,17 @@ Two entries (or an entry and a listed Fallco procedure) with the same court, num
 | `stato_registro_verificato_at` / `stato_registro_verificato_by` | timestamp / user id, nullable | Set by the server on every save of the two fields above (a client cannot send them); cleared with the status |
 | `updated_at` / `updated_by` | timestamp / user id | Last write |
 
-Every account holding the `procedure` view reads and writes both collections; there is no separate editor role. Both are read whole when the view's memo is rebuilt (after any write of the module, or when the listings snapshot rebuilds) — fine at the expected size of a few thousand documents; no index needed.
+**Collection `procedure_rimosse`** (added 2026-12) — document id: the procedure id, always `fc-…`. A Fallco procedure an administrator took out of the view (`DOMAIN_RULES.md` §13). It hides the Part A document and never touches it: an import rewrites those documents whole, and the scraper compares their number with its own to decide whether there is anything to publish — a delete there would undo itself. Deleting the record puts the procedure back.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `chiave` | string, nullable | The procedure-side key (`DOMAIN_RULES.md` §12): keeps out the same procedure published again under another portal id |
+| `tipo`, `tribunale`, `numero`, `anno`, `nome` | as in the table row | What it was when removed, so the list can name it even once the portal no longer has it |
+| `rimossa_at` / `rimossa_by` | timestamp / user id | Who removed it, and when |
+
+Its questionnaire, chat, history and reports are kept, so putting it back restores them; its group memberships (§23) are dropped. Only an administrator writes or lists this collection; each removal and restoration is recorded in the procedure's history and in `admin_events` as `procedure_changed` (`subject: procedure/<id>`, `details: { azione, nome }`).
+
+Every account holding the `procedure` view reads and writes the first two collections; there is no separate editor role. All three are read whole when the view's memo is rebuilt (after any write of the module, or when the listings snapshot rebuilds) — fine at the expected size of a few thousand documents; no index needed.
 
 ## 20. The curator's report from InfoCamere — `procedure_relazioni` (Part B, added 2026-11)
 

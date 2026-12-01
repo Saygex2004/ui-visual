@@ -3,7 +3,7 @@
 // procedure in a thread header), so both read the same memo.
 //
 // What it depends on: the listings snapshot of both areas (lots on sale and
-// archived), the Fallco procedures the cache already holds, and two small
+// archived), the Fallco procedures the cache already holds, and three small
 // app-owned collections. The first two change when the cache rebuilds — its
 // version stamp; the last two only through this module's own writes — a
 // counter. With one server instance (DEPLOYMENT.md) that is the whole truth.
@@ -12,6 +12,7 @@ import {
   areaSlugForScope,
   costruisciVistaProcedure,
   idProceduraOperatore,
+  senzaRimosse,
   SCOPES,
   type LottoSorgente,
   type ListingRow,
@@ -19,7 +20,11 @@ import {
   type RigaProcedura,
 } from '@pvp/shared';
 import type { SnapshotCache } from '../../cache/index.js';
-import { procedureOperatoreRepo, procedureSchedeRepo } from '../../repositories/index.js';
+import {
+  procedureOperatoreRepo,
+  procedureRimosseRepo,
+  procedureSchedeRepo,
+} from '../../repositories/index.js';
 
 export interface VistaIndicizzata extends VistaProcedure {
   perId: Map<string, RigaProcedura>;
@@ -28,6 +33,8 @@ export interface VistaIndicizzata extends VistaProcedure {
   perLotto: Map<string, string>;
   /** Every lot the dashboard shows, by id. */
   lottiPerId: Map<string, LottoSorgente>;
+  /** The keys of the removed Fallco procedures. */
+  chiaviRimosse: ReadonlySet<string>;
 }
 
 function lottoDaRiga(
@@ -121,13 +128,14 @@ export class ProcedureService {
   }
 
   private async costruisci(): Promise<VistaIndicizzata> {
-    const [operatore, schede] = await Promise.all([
+    const [operatore, schede, rimosse] = await Promise.all([
       procedureOperatoreRepo.listAll(this.db),
       procedureSchedeRepo.listAll(this.db),
+      procedureRimosseRepo.listAll(this.db),
     ]);
     const lotti = lottiDalCache(this.cache);
     const vista = costruisciVistaProcedure({
-      fallco: this.cache.proceduraDocs(),
+      fallco: senzaRimosse(this.cache.proceduraDocs(), rimosse),
       operatore: operatore.map((p) => ({ ...p, id: idProceduraOperatore(p.id) })),
       schede,
       lotti,
@@ -144,6 +152,7 @@ export class ProcedureService {
       perId: new Map(vista.righe.map((r) => [r.id, r])),
       perLotto,
       lottiPerId: new Map(lotti.map((l) => [l.id, l])),
+      chiaviRimosse: new Set(rimosse.flatMap((r) => (r.chiave === null ? [] : [r.chiave]))),
     };
   }
 }

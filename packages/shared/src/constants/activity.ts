@@ -19,6 +19,10 @@ export const ACTIVITY_EVENT_TYPES = [
   'procedura_modificata',
   'procedura_valutata',
   'procedura_scheda_aggiornata',
+  // A Fallco procedure taken out of the view by an administrator, and put
+  // back (DATA_MODEL.md §19).
+  'procedura_rimossa',
+  'procedura_ripristinata',
   // The curator's report from InfoCamere (DATA_MODEL.md §20): a paid lookup,
   // a paid document request, and the PDF arriving (a system event).
   'relazione_cercata',
@@ -56,6 +60,7 @@ export const ADMIN_EVENT_TYPES = [
   'slack_id_changed',
   'carta_azienda_changed',
   'bacheca_changed',
+  'procedure_changed',
 ] as const;
 
 export type AdminEventType = (typeof ADMIN_EVENT_TYPES)[number];

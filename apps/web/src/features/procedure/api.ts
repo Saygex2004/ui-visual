@@ -8,6 +8,7 @@ import type {
   PatchSchedaProceduraRequest,
   ProceduraDetailResponse,
   ProcedureListResponse,
+  ProcedureRimosseResponse,
   RelazioneCuratoreResponse,
   UpdateProceduraOperatoreRequest,
 } from '@pvp/shared';
@@ -35,6 +36,15 @@ export function updateProcedura(
 
 export function deleteProcedura(id: string): Promise<void> {
   return api.delete<void>(`/procedure/${encodeURIComponent(id)}`);
+}
+
+/** Administrators only: the Fallco procedures taken out of the view. */
+export function fetchProcedureRimosse(): Promise<ProcedureRimosseResponse> {
+  return api.get<ProcedureRimosseResponse>('/procedure/rimosse');
+}
+
+export function ripristinaProcedura(id: string): Promise<void> {
+  return api.post<void>(`/procedure/${encodeURIComponent(id)}/ripristina`);
 }
 
 export function patchScheda(

@@ -1,6 +1,7 @@
 // Integration — the "Procedure concorsuali" view over the emulator. The
 // boundary: everything sits behind the `procedure` view; Fallco procedures are
-// read-only while operator entries are created, edited and deleted here; the
+// read-only — an administrator may only take one out of the view, and put it
+// back — while operator entries are created, edited and deleted here; the
 // questionnaire works for both; a procedure's chat and history follow the
 // same gate.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -229,9 +230,127 @@ describe('procedure (HTTP, over the emulator)', () => {
     });
   });
 
-  it('never edits or deletes a Fallco procedure', async () => {
+  it('never edits a Fallco procedure', async () => {
     expect((await send('PATCH', `/procedure/${BARI}`, { nome: 'x' })).statusCode).toBe(400);
-    expect((await send('DELETE', `/procedure/${BARI}`)).statusCode).toBe(400);
+  });
+
+  it('lets only an administrator remove a Fallco procedure, and keeps it out through imports', async () => {
+    const fallcoDoc = testDb().collection('procedure_concorsuali').doc('seedBari55Aa');
+    const prima = (await fallcoDoc.get()).data()!;
+    await send('PATCH', `/procedure/${BARI}/scheda`, { valutazione: 'da_evitare' });
+    const gruppo = (
+      await send('POST', '/procedure/gruppi', { nome: 'Puglia', membri: [BARI, ROMA] })
+    ).json().gruppo;
+    expect((await get(`/chats/proc-${BARI}`)).statusCode).toBe(200);
+
+    // The view is not enough: removing, listing and restoring are the admins'.
+    const utente = await operatore(['procedure']);
+    const comeUtente = (method: 'GET' | 'POST' | 'DELETE', url: string) =>
+      app.inject({ method, url: `/api${url}`, headers: { cookie: utente } });
+    expect((await comeUtente('DELETE', `/procedure/${BARI}`)).statusCode).toBe(403);
+    expect((await comeUtente('GET', '/procedure/rimosse')).statusCode).toBe(403);
+    expect((await righe()).some((r) => r.id === BARI)).toBe(true);
+
+    expect((await send('DELETE', `/procedure/${BARI}`)).statusCode).toBe(204);
+    expect((await comeUtente('POST', `/procedure/${BARI}/ripristina`)).statusCode).toBe(403);
+
+    // Gone everywhere in the view, for everyone; the other one untouched.
+    const assente = async () => {
+      const ids = (await righe()).map((r) => r.id);
+      expect(ids).toContain(ROMA);
+      expect(ids).not.toContain(BARI);
+      expect(ids).not.toContain('fc-zzRipubblicata');
+    };
+    await assente();
+    expect((await get(`/procedure/${BARI}`)).statusCode).toBe(404);
+    expect((await send('PATCH', `/procedure/${BARI}/scheda`, { cassa_cent: 1 })).statusCode).toBe(
+      404,
+    );
+    expect((await send('POST', '/procedure/export', { ids: [BARI] })).json().righe).toEqual([]);
+    expect((await send('DELETE', `/procedure/${BARI}`)).statusCode).toBe(404);
+    // Its lots neither link to it nor offer to enter it again.
+    expect((await get('/procedure/lotto/1020')).json()).toEqual({
+      procedura: null,
+      proposta: null,
+    });
+    const gruppi = (await get('/procedure/gruppi')).json().gruppi as {
+      id: string;
+      membri: string[];
+    }[];
+    expect(gruppi.find((g) => g.id === gruppo.id)!.membri).toEqual([ROMA]);
+    // The imported record is never touched.
+    expect((await fallcoDoc.get()).data()).toEqual(prima);
+
+    // An import rewrites every record, and the portal may publish the same
+    // procedure under a new id: it stays out either way.
+    const gemella = testDb().collection('procedure_concorsuali').doc('zzRipubblicata');
+    await fallcoDoc.set(prima);
+    await gemella.set({ ...prima, id: 'zzRipubblicata' });
+    const importa = async () => {
+      await cache!.rebuild('immobili');
+      await cache!.rebuild('corporate');
+    };
+    await importa();
+    await assente();
+    await gemella.delete();
+    await importa();
+    await assente();
+
+    const rimosse = (await get('/procedure/rimosse')).json().procedure;
+    expect(rimosse).toHaveLength(1);
+    expect(rimosse[0]).toMatchObject({
+      id: BARI,
+      tipo: 'fallimento',
+      nome: prima.nome,
+      rimossa_by_nome: 'admin',
+    });
+    expect(rimosse[0]).not.toHaveProperty('rimossa_by');
+
+    // Put back: as it was, with all that had been said about it.
+    expect((await send('POST', `/procedure/${BARI}/ripristina`)).statusCode).toBe(204);
+    expect((await righe()).find((r) => r.id === BARI)).toMatchObject({
+      valutazione: 'da_evitare',
+      lotti_passati: 1,
+    });
+    expect((await get('/procedure/lotto/1020')).json().procedura.id).toBe(BARI);
+    expect((await get('/procedure/rimosse')).json().procedure).toEqual([]);
+    expect((await send('POST', `/procedure/${BARI}/ripristina`)).statusCode).toBe(404);
+    expect((await get(`/chats/proc-${BARI}`)).json().thread.procedura).toMatchObject({ id: BARI });
+
+    const storico = (await get(`/procedure/${BARI}/activity`)).json().events as { type: string }[];
+    expect(storico.map((e) => e.type)).toEqual(
+      expect.arrayContaining(['procedura_rimossa', 'procedura_ripristinata']),
+    );
+    const registro = (await testDb().collection('admin_events').get()).docs
+      .map((d) => d.data())
+      .filter((e) => e.type === 'procedure_changed');
+    expect(registro.map((e) => e.details.azione).sort()).toEqual(['rimossa', 'ripristinata']);
+    expect(registro.every((e) => e.actor_id === adminId)).toBe(true);
+  });
+
+  it('does not put back a removed procedure entered by hand in the meantime', async () => {
+    await send('DELETE', `/procedure/${BARI}`);
+    const creata = await send('POST', '/procedure', {
+      tipo: 'fallimento',
+      tribunale: 'Tribunale di Bari',
+      numero: '55',
+      anno: '2023',
+      nome: 'COSTRUZIONI ADRIATICHE',
+    });
+    expect(creata.statusCode).toBe(201);
+    const id = creata.json().dettaglio.procedura.id;
+
+    const doppia = await send('POST', `/procedure/${BARI}/ripristina`);
+    expect(doppia.statusCode).toBe(409);
+    expect(doppia.json().error).toMatchObject({
+      key: 'errors.procedure.ripristinoDuplicata',
+      details: { id },
+    });
+    expect((await righe()).some((r) => r.id === BARI)).toBe(false);
+
+    expect((await send('DELETE', `/procedure/${id}`)).statusCode).toBe(204);
+    expect((await send('POST', `/procedure/${BARI}/ripristina`)).statusCode).toBe(204);
+    expect((await righe()).some((r) => r.id === BARI)).toBe(true);
   });
 
   it('saves the questionnaire, shows the verdict in the table, records both', async () => {

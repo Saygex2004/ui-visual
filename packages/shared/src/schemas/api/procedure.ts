@@ -7,6 +7,7 @@ import {
   ProceduraOperatoreInputSchema,
   ProceduraOperatorePatchSchema,
   ProceduraOperatoreSchema,
+  ProceduraRimossaSchema,
   SchedaProceduraRequestPatchSchema,
   SchedaProceduraSchema,
   StatoRelazioneSchema,
@@ -89,6 +90,16 @@ export const PatchSchedaProceduraRequestSchema = SchedaProceduraRequestPatchSche
 
 export const ProceduraDetailResponseSchema = z.object({ dettaglio: ProceduraDetailSchema });
 
+/** For an administrator: the removed Fallco procedures, latest first. */
+export const ProcedureRimosseResponseSchema = z.object({
+  procedure: z.array(
+    ProceduraRimossaSchema.omit({ chiave: true, rimossa_by: true }).extend({
+      rimossa_by_nome: z.string(),
+    }),
+  ),
+});
+
+export type ProcedureRimosseResponse = z.infer<typeof ProcedureRimosseResponseSchema>;
 export type ProceduraRow = z.infer<typeof ProceduraRowSchema>;
 export type UtenteProcedura = z.infer<typeof UtenteProceduraSchema>;
 export type ProcedureListResponse = z.infer<typeof ProcedureListResponseSchema>;

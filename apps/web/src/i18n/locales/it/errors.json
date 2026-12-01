@@ -27,6 +27,7 @@
   },
   "procedure": {
     "duplicata": "Questa procedura è già in elenco.",
+    "ripristinoDuplicata": "Nel frattempo questa procedura è stata inserita a mano: elimina quella, poi ripristina questa.",
     "soloOperatore": "Le procedure di Fallco non si modificano: si aggiornano con l'import.",
     "attivoMinMax": "L'attivo minimo non può superare il massimo.",
     "relazione": {

@@ -80,6 +80,7 @@
     "new": "Nuova procedura",
     "edit": "Modifica",
     "delete": "Elimina",
+    "remove": "Rimuovi",
     "save": "Salva",
     "saving": "Salvataggio…",
     "cancel": "Annulla",
@@ -109,9 +110,24 @@
     "deleteTitle": "Eliminare questa procedura?",
     "deleteBody": "Verranno eliminati la procedura e il suo questionario. Storico e chat restano consultabili.",
     "deleteConfirm": "Elimina",
+    "removeTitle": "Rimuovere questa procedura?",
+    "removeBody": "Sparisce da Procedure concorsuali per tutti, e non torna con i prossimi aggiornamenti da Fallco. Esce anche dai gruppi. Questionario, chat, storico e relazioni restano salvati: un admin può ripristinarla da «Procedure rimosse».",
+    "removeConfirm": "Rimuovi",
+    "removeError": "Non è stato possibile rimuovere la procedura.",
     "editTitle": "Modifica procedura",
     "saveError": "Non è stato possibile salvare.",
     "deleteError": "Non è stato possibile eliminare la procedura."
+  },
+  "rimosse": {
+    "apri": "Procedure rimosse ({{count}})",
+    "title": "Procedure rimosse",
+    "testo": "Le procedure di Fallco tolte dall'elenco. Ripristinandole tornano per tutti con questionario, chat, storico e relazioni; i gruppi vanno assegnati di nuovo.",
+    "da": "Rimossa da {{nome}} il {{data}}",
+    "ripristina": "Ripristina",
+    "ripristinaNome": "Ripristina {{nome}}",
+    "vuoto": "Nessuna procedura rimossa.",
+    "errore": "Non è stato possibile ripristinare la procedura.",
+    "chiudi": "Chiudi"
   },
   "dati": {
     "title": "Dati della procedura",

@@ -1,11 +1,15 @@
 // Procedure module (API_CONTRACT.md §12): the "Procedure concorsuali" view.
 // Every route belongs to the `procedure` view, and every account holding it
 // may read and write all of it — the questionnaire, the verdict and the
-// operator entries alike (decided 2026-10-28: no separate editor role).
+// operator entries alike (decided 2026-10-28: no separate editor role). One
+// exception: only an administrator removes a Fallco procedure, or puts it back
+// (2026-12-01).
 //
 // Fallco procedures are read-only facts (Part A); an operator entry is the
-// only kind of procedure this module creates, edits or deletes. The
-// questionnaire exists for both.
+// only kind of procedure this module creates, edits or deletes. Removing a
+// Fallco one hides it (`procedure_rimosse`) and touches nothing else: the
+// imports rewrite Part A, and what was said about it must survive a change of
+// mind. The questionnaire exists for both.
 import type { Firestore } from 'firebase-admin/firestore';
 import type { FastifyInstance } from 'fastify';
 import {
@@ -14,7 +18,9 @@ import {
   PatchSchedaProceduraRequestSchema,
   ProceduraDetailResponseSchema,
   ProcedureListResponseSchema,
+  ProcedureRimosseResponseSchema,
   UpdateProceduraOperatoreRequestSchema,
+  chiaveLotto,
   chiaveProceduraOperatore,
   idProceduraFallco,
   idProceduraOperatore,
@@ -37,7 +43,9 @@ import {
 import type { SnapshotCache } from '../../cache/index.js';
 import {
   activityRepo,
+  adminEventsRepo,
   procedureOperatoreRepo,
+  procedureRimosseRepo,
   gruppiRepo,
   procedureSchedeRepo,
   usersRepo,
@@ -54,6 +62,7 @@ export interface ProcedureModuleDeps {
 }
 
 const vistaProcedure = { config: { auth: { vista: 'procedure' as const } } };
+const soloAdmin = { config: { auth: { vista: 'procedure' as const, role: 'admin' as const } } };
 
 /** The questionnaire fields, for comparing before and after. */
 const CAMPI_SCHEDA = [
@@ -118,9 +127,12 @@ export function registerProcedureModule(app: FastifyInstance, deps: ProcedureMod
     const id = vista.perLotto.get(req.params.lid);
     const procedura = id ? (vista.perId.get(id) ?? null) : null;
     const lotto = vista.lottiPerId.get(req.params.lid);
+    // A procedure an administrator removed is not offered again.
+    const chiave = lotto ? chiaveLotto(lotto) : null;
+    const rimossa = chiave !== null && vista.chiaviRimosse.has(chiave);
     return ProceduraDelLottoResponseSchema.parse({
       procedura,
-      proposta: procedura || !lotto ? null : propostaDaLotto(lotto),
+      proposta: procedura || !lotto || rimossa ? null : propostaDaLotto(lotto),
     });
   });
 
@@ -216,6 +228,82 @@ export function registerProcedureModule(app: FastifyInstance, deps: ProcedureMod
     return ProcedureListResponseSchema.parse({ procedure: vista.righe, utenti });
   });
 
+  // The Fallco procedures an administrator removed, latest first.
+  app.get('/procedure/rimosse', soloAdmin, async () => {
+    const [rimosse, utenti] = await Promise.all([
+      procedureRimosseRepo.listAll(db),
+      usersRepo.listAll(db),
+    ]);
+    const nome = new Map(utenti.map((u) => [u.id, u.username]));
+    return ProcedureRimosseResponseSchema.parse({
+      procedure: rimosse
+        .sort((a, b) => b.rimossa_at.localeCompare(a.rimossa_at))
+        .map((r) => ({ ...r, rimossa_by_nome: nome.get(r.rimossa_by) ?? r.rimossa_by })),
+    });
+  });
+
+  /** Both in the procedure's own history and in the administrators' log. */
+  async function registraRimozione(
+    azione: 'rimossa' | 'ripristinata',
+    id: string,
+    nome: string,
+    by: string,
+  ): Promise<void> {
+    await activityRepo.appendEvent(db, {
+      listing_id: soggettoProcedura(id),
+      type: azione === 'rimossa' ? 'procedura_rimossa' : 'procedura_ripristinata',
+      actor_id: by,
+      details: { nome },
+    });
+    await adminEventsRepo.append(db, {
+      type: 'procedure_changed',
+      actor_id: by,
+      subject: `procedure/${id}`,
+      details: { azione, nome },
+    });
+  }
+
+  async function rimuoviFallco(id: string, by: string): Promise<void> {
+    const riga = (await service.vista()).perId.get(id);
+    if (!riga) throw new ApiError(404, 'errors.common.notFound');
+    const doc = cache.proceduraDocs().find((d) => idProceduraFallco(d.id) === id);
+    await procedureRimosseRepo.aggiungi(db, {
+      id,
+      chiave: doc ? proceduraDocKey(doc) : null,
+      tipo: riga.tipo,
+      tribunale: riga.tribunale,
+      numero: riga.numero,
+      anno: riga.anno,
+      nome: riga.nome,
+      rimossa_by: by,
+    });
+    service.invalida();
+    await gruppiRepo.togliOvunque(db, 'procedure', id);
+    await registraRimozione('rimossa', id, riga.nome, by);
+  }
+
+  app.post<{ Params: { id: string } }>(
+    '/procedure/:id/ripristina',
+    soloAdmin,
+    async (req, reply) => {
+      const { id } = req.params;
+      const rimossa = await procedureRimosseRepo.getById(db, id);
+      if (!rimossa) throw new ApiError(404, 'errors.common.notFound');
+      // Entered by hand in the meantime: putting it back would list it twice,
+      // with two questionnaires and two chats.
+      if (rimossa.chiave !== null) {
+        const esistente = doppione(await service.vista(), rimossa.chiave);
+        if (esistente) {
+          throw new ApiError(409, 'errors.procedure.ripristinoDuplicata', { id: esistente });
+        }
+      }
+      await procedureRimosseRepo.togli(db, id);
+      service.invalida();
+      await registraRimozione('ripristinata', id, rimossa.nome, req.user!.id);
+      return reply.code(204).send();
+    },
+  );
+
   app.get<{ Params: { id: string } }>('/procedure/:id', vistaProcedure, async (req) => {
     return ProceduraDetailResponseSchema.parse({ dettaglio: await dettaglio(req.params.id) });
   });
@@ -280,6 +368,11 @@ export function registerProcedureModule(app: FastifyInstance, deps: ProcedureMod
 
   app.delete<{ Params: { id: string } }>('/procedure/:id', vistaProcedure, async (req, reply) => {
     const { id } = req.params;
+    if (parseIdProcedura(id)?.fonte === 'fallco') {
+      if (req.user!.role !== 'admin') throw new ApiError(403, 'errors.auth.forbidden');
+      await rimuoviFallco(id, req.user!.id);
+      return reply.code(204).send();
+    }
     const docId = soloOperatore(id);
     const removed = await procedureOperatoreRepo.remove(db, docId);
     if (!removed) throw new ApiError(404, 'errors.common.notFound');

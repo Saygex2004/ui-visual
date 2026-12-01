@@ -148,7 +148,8 @@
       "role_changed": "Ruolo modificato",
       "account_disabled": "Account disabilitato",
       "account_enabled": "Account riabilitato",
-      "categories_changed": "Categorie di estrazione modificate"
+      "categories_changed": "Categorie di estrazione modificate",
+      "procedure_changed": "Procedura concorsuale rimossa o ripristinata"
     },
     "runScope": {
       "immobili": "Immobili",

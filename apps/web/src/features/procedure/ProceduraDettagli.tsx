@@ -113,6 +113,7 @@ export interface ProceduraDettagliProps {
 export function ProceduraDettagli({ dettaglio, onEdit, onDelete }: ProceduraDettagliProps) {
   const { t } = useTranslation('procedure');
   const { procedura, scheda, fallco, operatore, utenti } = dettaglio;
+  const isAdmin = useMe().data?.user.role === 'admin';
   const patch = usePatchScheda(procedura.id);
   const [erroreRapido, setErroreRapido] = useState<string | null>(null);
   const [erroreQuestionario, setErroreQuestionario] = useState<string | null>(null);
@@ -235,6 +236,12 @@ export function ProceduraDettagli({ dettaglio, onEdit, onDelete }: ProceduraDett
                 {t('actions.delete')}
               </Button>
             </>
+          ) : isAdmin ? (
+            // A Fallco procedure: hidden, not deleted, and only by an admin.
+            <Button severity="secondary" size="small" onClick={onDelete}>
+              <Trash2 aria-hidden="true" size={14} />
+              {t('actions.remove')}
+            </Button>
           ) : null}
         </div>
       </div>

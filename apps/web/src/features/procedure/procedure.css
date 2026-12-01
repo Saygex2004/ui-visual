@@ -92,6 +92,7 @@
 
 .procedure-dati-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-4);
 }
@@ -286,6 +287,62 @@ a.procedure-lotto-link:focus-visible {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+/* ---- "Procedure rimosse" (administrators) ---- */
+
+.procedure-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.procedure-rimosse-testo {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.procedure-rimosse-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.procedure-rimosse-voce {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.procedure-rimosse-voce .ui-button {
+  flex: none;
+}
+
+.procedure-rimosse-dati {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.procedure-rimosse-nome {
+  font-weight: 600;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.procedure-rimosse-meta {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.procedure-rimosse-chiudi {
+  display: flex;
+  justify-content: flex-end;
 }
 
 /* Relazione del curatore from InfoCamere (DOMAIN_RULES.md §15). */

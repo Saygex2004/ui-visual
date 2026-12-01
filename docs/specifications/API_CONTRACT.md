@@ -139,7 +139,7 @@ Cadences are constants in `packages/shared` (`CONFIGURATION.md` §6) — tuned i
 
 ## 12. Procedure concorsuali (`/api/procedure`, added 2026-10)
 
-Every route requires the `procedure` view (`403` otherwise); every account holding it may do everything below. A procedure id is `fc-<Fallco id>` or `op-<generated id>` (`DATA_MODEL.md` §19).
+Every route requires the `procedure` view (`403` otherwise); every account holding it may do everything below, except the three operations marked **admin**. A procedure id is `fc-<Fallco id>` or `op-<generated id>` (`DATA_MODEL.md` §19).
 
 | Method & path | Body → Response | Semantics |
 |---|---|---|
@@ -147,7 +147,9 @@ Every route requires the `procedure` view (`403` otherwise); every account holdi
 | `GET /procedure/:id` | → `{ dettaglio }` | `{ procedura, scheda, fallco, operatore, lotti_attivi, lotti_passati, utenti }`. `fallco` = the debtor facts (§3's `procedura_concorsuale` shape) for a Fallco procedure, else null; `operatore` = the hand-entered record, else null; the two lot lists are "Vende qualcosa?" (on sale, soonest first) and "Vendeva qualcosa?" (archived, latest first), each lot `{ id, area, cluster, bucket, tipo_bene, comune, provincia, valore_richiesto, data_vendita }`. Unknown id → `404`. |
 | `POST /procedure` | `{ tipo, tribunale, numero, anno, nome, codice_fiscale? }` → `201 { dettaglio }` | Enters a procedure by hand. Invalid → `400 errors.common.validation`; already listed (same court, number, year and kind) → `409 errors.procedure.duplicata` with `details.id` of the existing one. Records `procedura_creata`. |
 | `PATCH /procedure/:id` | any subset of the above → `{ dettaglio }` | Hand-entered only; a Fallco id → `400 errors.procedure.soloOperatore`. Same `409`. Records `procedura_modificata` with the changed fields. |
-| `DELETE /procedure/:id` | — → `204` | Hand-entered only. Deletes the record and its questionnaire. |
+| `DELETE /procedure/:id` | — → `204` | A hand entry: deletes the record and its questionnaire. A Fallco procedure, **admin** (`403 errors.auth.forbidden` otherwise): hides it from the view for everyone, imports included, and drops it from its groups; nothing else is deleted (`DATA_MODEL.md` §19). Not listed → `404`. Records `procedura_rimossa`. |
+| `GET /procedure/rimosse` | → `{ procedure }` | **Admin.** The removed Fallco procedures, latest first: `{ id, tipo, tribunale, numero, anno, nome, rimossa_at, rimossa_by_nome }`. |
+| `POST /procedure/:id/ripristina` | — → `204` | **Admin.** Puts a removed procedure back, with its questionnaire, chat, history and reports. Not removed → `404`; the same procedure entered by hand meanwhile → `409 errors.procedure.ripristinoDuplicata` with `details.id` of that entry. Records `procedura_ripristinata`. |
 | `PATCH /procedure/:id/scheda` | any subset of the questionnaire → `{ dettaglio }` | Both kinds. Fields not sent are untouched. `valutato_da` must name active accounts (`400`), is de-duplicated, and is cleared whenever `attivita_svolta` is not true; `attivo_min_cent > attivo_max_cent` → `400 errors.procedure.attivoMinMax`. `stato_registro` / `stato_registro_data_chiusura` (status read on the public registry): the server stamps `stato_registro_verificato_at/_by` on every save of them, clears the date unless `chiusa`, refuses a future date (`400 errors.procedure.chiusuraFutura`); the stamp itself cannot be sent. Records `procedura_valutata` (`da`, `a`) when the verdict changes and `procedura_scheda_aggiornata` (`campi`) for anything else. |
 | `GET /procedure/:id/activity` | → `{ events }` | The procedure's history, same shape as §3's listing timeline. |
 | `GET /procedure/:id/relazione` | → `{ relazione }` | The curator's report state (§12.3). While a PDF is being prepared, checks InfoCamere at most every 20 seconds and stores the PDF once it is ready. |
@@ -167,7 +169,7 @@ Every route requires the `procedure` view (`403` otherwise); every account holdi
 
 ### 12.5 From a cluster lot (added 2026-11)
 
-`GET /procedure/lotto/:listingId` → `{ procedura, proposta }`, behind the same view gate: `procedura` = the table row (§12) of the procedure listing the lot — a Fallco one first — else null; `proposta` = `{ tipo, tribunale, numero, anno }` to enter by `POST /procedure` when no procedure lists the lot but the lot names one (`DOMAIN_RULES.md` §13), else null. A lot that is unknown, an esecuzione, or missing a part → both null (`200`).
+`GET /procedure/lotto/:listingId` → `{ procedura, proposta }`, behind the same view gate: `procedura` = the table row (§12) of the procedure listing the lot — a Fallco one first — else null; `proposta` = `{ tipo, tribunale, numero, anno }` to enter by `POST /procedure` when no procedure lists the lot but the lot names one (`DOMAIN_RULES.md` §13), else null. A lot that is unknown, an esecuzione, missing a part, or of a removed procedure → both null (`200`).
 
 ## 13. Ricerche Sister (`/api/sister`, added 2026-11)
 

@@ -63,6 +63,8 @@ export function ProceduraDrawer({
 
   const dettaglio = data?.dettaglio;
   const procedura = dettaglio?.procedura;
+  // A Fallco procedure is hidden and can be put back; a hand entry is deleted.
+  const conferma = procedura?.fonte === 'fallco' ? 'remove' : 'delete';
 
   function handleUpdate(dati: ProceduraOperatoreInput) {
     setAzioneErrore(null);
@@ -181,9 +183,9 @@ export function ProceduraDrawer({
           <ConfirmDialog
             open={confirmDelete}
             onOpenChange={setConfirmDelete}
-            title={t('drawer.deleteTitle')}
-            description={t('drawer.deleteBody')}
-            confirmLabel={t('drawer.deleteConfirm')}
+            title={t(`drawer.${conferma}Title`)}
+            description={t(`drawer.${conferma}Body`)}
+            confirmLabel={t(`drawer.${conferma}Confirm`)}
             cancelLabel={t('actions.cancel')}
             destructive
             onConfirm={() => {
@@ -191,7 +193,7 @@ export function ProceduraDrawer({
               remove.mutate(undefined, {
                 onSuccess: onClose,
                 onError: (err) =>
-                  setAzioneErrore(translateApiError(t, err, t('drawer.deleteError'))),
+                  setAzioneErrore(translateApiError(t, err, t(`drawer.${conferma}Error`))),
               });
             }}
           />

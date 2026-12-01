@@ -90,6 +90,10 @@ export function activityLabelFor(
         key: 'activity.event.procedura_scheda_aggiornata',
         params: { campi: campi(d.campi, procedura?.campo ?? String) },
       };
+    case 'procedura_rimossa':
+      return { key: 'activity.event.procedura_rimossa', params: {} };
+    case 'procedura_ripristinata':
+      return { key: 'activity.event.procedura_ripristinata', params: {} };
     case 'relazione_cercata':
       return d.esito === 'trovato'
         ? {

@@ -88,6 +88,7 @@ export const TOP_LEVEL_COLLECTIONS = [
   'procedure_operatore',
   'procedure_schede',
   'procedure_relazioni',
+  'procedure_rimosse',
   // Written only by the app (the Sister view).
   'sister_persone',
   'sister_partecipazioni',

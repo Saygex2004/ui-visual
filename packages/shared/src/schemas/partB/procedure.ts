@@ -1,6 +1,6 @@
 // Part B — the "Procedure concorsuali" view's own data (DATA_MODEL.md §19).
 //
-// Two collections, because the view mixes two kinds of procedure and the
+// Separate collections, because the view mixes two kinds of procedure and the
 // application may write only one of them:
 //   - `procedure_operatore`: procedures an operator entered by hand (today the
 //     only source of concordati). App-owned, created and edited here.
@@ -9,6 +9,8 @@
 //     the Part A collection `procedure_concorsuali`, which the application
 //     never writes (DATA_MODEL.md §1), so what operators say about them has to
 //     live beside it, keyed by the same procedure id.
+//   - `procedure_rimosse`: the Fallco procedures an administrator removed from
+//     the view — hidden, for the same reason, rather than deleted.
 import { z } from 'zod';
 import { calendarDate, instant } from '../common.js';
 import {
@@ -70,6 +72,30 @@ export const ProceduraOperatoreSchema = ProceduraOperatoreInputSchema.extend({
 export type ProceduraOperatoreInput = z.infer<typeof ProceduraOperatoreInputSchema>;
 export type ProceduraOperatorePatch = z.infer<typeof ProceduraOperatorePatchSchema>;
 export type ProceduraOperatore = z.infer<typeof ProceduraOperatoreSchema>;
+
+// ---- procedure_rimosse ----
+
+/** A Fallco procedure an administrator took out of the view. The record lives
+ *  here, beside the Part A document it hides and never touches: every import
+ *  rewrites those documents whole, so a delete there would undo itself. */
+export const ProceduraRimossaSchema = z.object({
+  /** The procedure id (`fc-…`), also the document id. */
+  id: z.string(),
+  /** Court, number, year and kind (§12's procedure-side key): the portal may
+   *  publish the same procedure again under another id. */
+  chiave: z.string().nullable(),
+  // What it was, as listed when removed: enough to recognise it, even once
+  // the portal no longer has it.
+  tipo: TipoProceduraSchema,
+  tribunale: z.string().nullable(),
+  numero: z.string().nullable(),
+  anno: z.string().nullable(),
+  nome: z.string(),
+  rimossa_at: instant,
+  rimossa_by: z.string(),
+});
+
+export type ProceduraRimossa = z.infer<typeof ProceduraRimossaSchema>;
 
 // ---- procedure_schede ----
 

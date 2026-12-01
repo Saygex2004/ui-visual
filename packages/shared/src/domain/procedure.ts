@@ -148,6 +148,23 @@ export function chiaveProceduraOperatore(p: {
   ].join(' ');
 }
 
+// ---- removed procedures ----
+
+/** The Fallco procedures left once the removed ones are taken out — by id, or
+ *  by key, so that one the portal publishes again under a new id stays out. */
+export function senzaRimosse(
+  docs: readonly ProceduraConcorsualeDoc[],
+  rimosse: readonly { id: string; chiave: string | null }[],
+): ProceduraConcorsualeDoc[] {
+  if (rimosse.length === 0) return [...docs];
+  const ids = new Set(rimosse.map((r) => r.id));
+  const chiavi = new Set(rimosse.map((r) => r.chiave));
+  return docs.filter((doc) => {
+    const chiave = proceduraDocKey(doc);
+    return !ids.has(idProceduraFallco(doc.id)) && (chiave === null || !chiavi.has(chiave));
+  });
+}
+
 // ---- building the view ----
 
 export interface LottoSorgente {

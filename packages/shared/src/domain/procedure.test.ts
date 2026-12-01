@@ -9,11 +9,12 @@ import {
   idProceduraOperatore,
   parseIdProcedura,
   proceduraDaSoggetto,
+  senzaRimosse,
   soggettoProcedura,
   tipoDaCodiceFallco,
   type LottoSorgente,
 } from './procedure.js';
-import type { ProceduraConcorsualeDoc } from './procedureConcorsuali.js';
+import { proceduraDocKey, type ProceduraConcorsualeDoc } from './procedureConcorsuali.js';
 
 function doc(overrides: Partial<ProceduraConcorsualeDoc> = {}): ProceduraConcorsualeDoc {
   return {
@@ -145,6 +146,31 @@ describe('propostaDaLotto', () => {
     expect(propostaDaLotto(lotto('Ricorso concordato minore'))).toBeNull();
     expect(propostaDaLotto(lotto('Fallimentare', null))).toBeNull();
     expect(propostaDaLotto(lotto('Fallimentare', '12', '24'))).toBeNull();
+  });
+});
+
+describe('senzaRimosse', () => {
+  const a = doc({ id: 'a' });
+  const altra = doc({
+    id: 'b',
+    rg: { completo: '9/2020', numero: '9', numero_base: '9', anno: 2020 },
+  });
+
+  it('takes out a removed procedure by its id, whatever its key', () => {
+    expect(senzaRimosse([a, altra], [{ id: 'fc-a', chiave: null }])).toEqual([altra]);
+  });
+
+  it('keeps out the same procedure published again under another id', () => {
+    const ripubblicata = doc({ id: 'nuovo' });
+    const rimossa = { id: 'fc-a', chiave: proceduraDocKey(a) };
+    expect(senzaRimosse([ripubblicata, altra], [rimossa])).toEqual([altra]);
+  });
+
+  it('a record with no key is only ever matched by id', () => {
+    const senzaNumero = doc({ id: 'c', rg: null });
+    expect(proceduraDocKey(senzaNumero)).toBeNull();
+    expect(senzaRimosse([senzaNumero], [{ id: 'fc-a', chiave: null }])).toEqual([senzaNumero]);
+    expect(senzaRimosse([senzaNumero], [])).toEqual([senzaNumero]);
   });
 });
 
