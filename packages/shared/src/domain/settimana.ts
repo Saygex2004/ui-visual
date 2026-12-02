@@ -70,6 +70,20 @@ export function settimanaChiusa(adesso: Date): Settimana {
   return { dal: spostaGiorni(venerdi, -7), al: spostaGiorni(venerdi, -1) };
 }
 
+/** The week still running: from the last Friday (today, on a Friday) to
+ *  the next Thursday. Its lots are those first seen so far. */
+export function settimanaInCorso(adesso: Date): Settimana {
+  const chiusa = settimanaChiusa(adesso);
+  return { dal: spostaGiorni(chiusa.dal, 7), al: spostaGiorni(chiusa.al, 7) };
+}
+
+/** The period a message really covers: up to its week's Thursday, or up to
+ *  `fino` (its approval) when frozen before the week was over. */
+export function periodoCoperto(s: Settimana, fino: Date): Settimana {
+  const giorno = dataRoma(fino);
+  return { dal: s.dal, al: giorno < s.al ? giorno : s.al };
+}
+
 /** The week's lots: those first seen from Friday 00:00 to Thursday 24:00. */
 export function finestraSettimana(s: Settimana): { da: Date; a: Date } {
   return { da: oraRoma(s.dal), a: oraRoma(spostaGiorni(s.al, 1)) };

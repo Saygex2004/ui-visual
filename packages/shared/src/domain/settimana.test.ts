@@ -4,7 +4,9 @@ import {
   finestraSettimana,
   invioPrevisto,
   oraRoma,
+  periodoCoperto,
   settimanaChiusa,
+  settimanaInCorso,
   spostaGiorni,
 } from './settimana.js';
 
@@ -41,5 +43,19 @@ describe('settimana', () => {
     expect(oraRoma('2026-03-29', 9)).toEqual(new Date('2026-03-29T07:00:00Z'));
     expect(dataRoma(new Date('2026-12-31T23:30:00Z'))).toBe('2027-01-01');
     expect(spostaGiorni('2026-12-30', 4)).toBe('2027-01-03');
+  });
+
+  it('the week still running, and what a message frozen early covers', () => {
+    // Wednesday 2 December 2026.
+    const mercoledi = new Date('2026-12-02T11:00:00Z');
+    const s = settimanaInCorso(mercoledi);
+    expect(s).toEqual({ dal: '2026-11-27', al: '2026-12-03' });
+    expect(periodoCoperto(s, mercoledi)).toEqual({ dal: '2026-11-27', al: '2026-12-02' });
+    expect(periodoCoperto(s, new Date('2026-12-05T10:00:00Z'))).toEqual(s);
+    // On Friday the running week starts that day.
+    expect(settimanaInCorso(new Date('2026-12-04T09:00:00Z'))).toEqual({
+      dal: '2026-12-04',
+      al: '2026-12-10',
+    });
   });
 });

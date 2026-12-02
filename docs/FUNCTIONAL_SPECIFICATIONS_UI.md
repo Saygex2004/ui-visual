@@ -338,9 +338,9 @@ Three tasks on the assignment screen:
 
 ### 8.4 Weekly Slack digest (admins, added 2026-12)
 
-The closed week's two Slack messages (`DOMAIN_RULES.md` §18), one tab each — **Immobili** and **Crediti** — with its state on the tab (*Da approvare*, *Approvato*, *In invio*, *Inviato*, *Invio non riuscito*). Each tab shows:
+A chooser at the top picks the week: the **closed** one (the default — the Monday message) or the one **in corso**, to send early by hand. The week's two Slack messages (`DOMAIN_RULES.md` §18), one tab each — **Immobili** and **Crediti** — with its state on the tab (*Da approvare*, *Approvato*, *In invio*, *Inviato*, *Invio non riuscito*). Each tab shows:
 
-- the state, who approved and when, or what went wrong, and the actions it allows: **Approva** (*Approva e invia* once Monday 09:00 has passed), **Annulla approvazione**, **Invia ora** (approved, its time has come, not sent);
+- the state, who approved and when, or what went wrong, and the actions it allows: **Approva** (*Approva e invia* once Monday 09:00 has passed), **Annulla approvazione**, **Invia ora** (approved and not sent: posts it now);
 - the message section by section, lot by lot, as Slack will show it — ⭐, what and where, value, sale date, occupancy, procedure, court, links to the scheda and to the PVP announcement — each lot with **Togli** (the next one moves up), and «… e altre N nella dashboard» where a section has more;
 - the lots taken out, each with **Rimetti**;
 - the Slack text itself, post by post, folded.

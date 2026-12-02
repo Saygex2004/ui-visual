@@ -8,7 +8,8 @@
 // - `/admin/slack/settimana…`: the administrator's preview of the closed
 //   week's two messages (Immobili, Crediti), from Friday on — take a lot out
 //   (the next moves up), approve, withdraw the approval, post by hand when
-//   the Monday call did not.
+//   the Monday call did not. With `?quale=corrente`, the same on the week
+//   still running, to send it early by hand.
 //
 // Every step is awaited before answering — Cloud Run cuts work left after
 // the response (DEPLOYMENT.md).
@@ -21,6 +22,8 @@ import {
   TipoSettimanaleSchema,
   invioPrevisto,
   settimanaChiusa,
+  settimanaInCorso,
+  type Settimana,
   type TipoSettimanale,
 } from '@pvp/shared';
 import { adminEventsRepo, slackSettimanaleRepo, usersRepo } from '../../repositories/index.js';
@@ -51,6 +54,9 @@ export interface DigestDeps {
 const RichiestaSchema = z.object({ settimanale: z.literal(true) });
 const ParamsSchema = z.object({ tipo: TipoSettimanaleSchema });
 const ParamsLottoSchema = z.object({ tipo: TipoSettimanaleSchema, id: z.string().min(1) });
+/** Which week the administrator works on: the closed one (the default, the
+ *  Monday message) or the one still running, to send early by hand. */
+const QualeSchema = z.object({ quale: z.enum(['chiusa', 'corrente']).default('chiusa') });
 
 export function inviaConWebhook(url: string, timeoutMs = 15_000): InviaSlack {
   return async (testo) => {
@@ -111,6 +117,13 @@ export function registerDigestModule(app: FastifyInstance, deps: DigestDeps): vo
 
   const soloAdmin = { config: { auth: { role: 'admin' as const } } };
 
+  function settimanaDi(req: { query: unknown }): { settimana: Settimana; inCorso: boolean } {
+    const q = QualeSchema.safeParse(req.query ?? {});
+    if (!q.success) throw new ApiError(400, 'errors.common.validation');
+    const inCorso = q.data.quale === 'corrente';
+    return { settimana: inCorso ? settimanaInCorso(s.ora()) : settimanaChiusa(s.ora()), inCorso };
+  }
+
   async function nomi(): Promise<Map<string, string>> {
     return new Map((await usersRepo.listAll(db)).map((u) => [u.id, u.username]));
   }
@@ -130,7 +143,7 @@ export function registerDigestModule(app: FastifyInstance, deps: DigestDeps): vo
   }
 
   app.get('/admin/slack/settimana', soloAdmin, async (req) => {
-    const settimana = settimanaChiusa(s.ora());
+    const { settimana, inCorso } = settimanaDi(req);
     const n = await nomi();
     const messaggi = [];
     for (const tipo of TIPI_SETTIMANALE) {
@@ -140,14 +153,18 @@ export function registerDigestModule(app: FastifyInstance, deps: DigestDeps): vo
       dal: settimana.dal,
       al: settimana.al,
       invio_previsto: invioPrevisto(settimana).toISOString(),
+      in_corso: inCorso,
       messaggi,
     });
   });
 
-  async function escludi(req: { params: unknown; user?: { id: string } }, fuori: boolean) {
+  async function escludi(
+    req: { params: unknown; query: unknown; user?: { id: string } },
+    fuori: boolean,
+  ) {
     const p = ParamsLottoSchema.safeParse(req.params);
     if (!p.success) throw new ApiError(400, 'errors.common.validation');
-    const settimana = settimanaChiusa(s.ora());
+    const { settimana } = settimanaDi(req);
     rifiutato(await slackSettimanaleRepo.escludi(db, p.data.tipo, settimana, p.data.id, fuori));
     await registra(req.user!.id, p.data.tipo, settimana.dal, {
       azione: fuori ? 'tolta' : 'rimessa',
@@ -169,12 +186,13 @@ export function registerDigestModule(app: FastifyInstance, deps: DigestDeps): vo
     const p = ParamsSchema.safeParse(req.params);
     if (!p.success) throw new ApiError(400, 'errors.common.validation');
     const { tipo } = p.data;
-    const settimana = settimanaChiusa(s.ora());
+    const { settimana, inCorso } = settimanaDi(req);
     rifiutato(await congelaMessaggio(s, tipo, settimana, req.user!.id));
     await registra(req.user!.id, tipo, settimana.dal, { azione: 'approvato' });
-    // Approved after its Monday 09:00: no call will come for it — out now.
+    // The closed week approved after its Monday 09:00: no call will come for
+    // it — out now. The running week waits for «Invia ora» (or its Monday).
     const esito =
-      s.ora() >= invioPrevisto(settimana) && invia
+      !inCorso && s.ora() >= invioPrevisto(settimana) && invia
         ? await inviaMessaggio(s, tipo, settimana, req.log)
         : null;
     if (esito === 'errore') throw new ApiError(502, 'errors.digest.invioFallito');
@@ -184,20 +202,20 @@ export function registerDigestModule(app: FastifyInstance, deps: DigestDeps): vo
   app.delete('/admin/slack/settimana/:tipo/approva', soloAdmin, async (req, reply) => {
     const p = ParamsSchema.safeParse(req.params);
     if (!p.success) throw new ApiError(400, 'errors.common.validation');
-    const settimana = settimanaChiusa(s.ora());
+    const { settimana } = settimanaDi(req);
     rifiutato(await slackSettimanaleRepo.annulla(db, p.data.tipo, settimana));
     await registra(req.user!.id, p.data.tipo, settimana.dal, { azione: 'annullato' });
     return reply.code(204).send();
   });
 
-  // By hand, when the Monday call did not come (the Mac was off).
+  // By hand, whenever the administrator chooses: when the Monday call did
+  // not come (the Mac was off), or to send a week early.
   app.post('/admin/slack/settimana/:tipo/invia', soloAdmin, async (req) => {
     const p = ParamsSchema.safeParse(req.params);
     if (!p.success) throw new ApiError(400, 'errors.common.validation');
     if (!invia) throw new ApiError(404, 'errors.common.notFound');
-    const settimana = settimanaChiusa(s.ora());
-    const esito = await inviaMessaggio(s, p.data.tipo, settimana, req.log);
-    if (esito === 'non_ancora') throw new ApiError(409, 'errors.slackSettimanale.nonAncora');
+    const { settimana } = settimanaDi(req);
+    const esito = await inviaMessaggio(s, p.data.tipo, settimana, req.log, { aMano: true });
     if (esito === 'non_approvato') throw new ApiError(409, 'errors.slackSettimanale.nonApprovato');
     if (esito === 'gia_inviato' || esito === 'in_corso') {
       throw new ApiError(409, 'errors.slackSettimanale.giaInviato');

@@ -230,16 +230,16 @@ Two messages a week, Immobili and Crediti, each posted only once an administrato
 |---|---|---|
 | `POST /slack/digest` | `{ settimanale: true }` → `{ settimana, esiti: { immobili, crediti } }` | Posts the week's approved messages that have not gone out. Each `esito`: `inviato`; `gia_inviato`; `in_corso` (another request is posting it); `non_approvato` (nothing goes out); `non_ancora` (before Monday 09:00 of the week after — nothing goes out). Any other body (the daily `{ scope, started_at }`) → `400 errors.common.validation`. Slack failing → `502 errors.digest.invioFallito`, recorded on the message (`errore`), which stays approved: asking again retries it, and what went out stays out. No webhook configured → `404`. |
 
-**The administrators' preview** (role admin, else `403`):
+**The administrators' preview** (role admin, else `403`). Every route takes `?quale=corrente` to work on the week still running instead of the closed one (its lots so far; `in_corso: true`) — to send a week early by hand; anything else than `chiusa`/`corrente` → `400`:
 
 | Method & path | Body → Response | Semantics |
 |---|---|---|
-| `GET /admin/slack/settimana` | → `{ dal, al, invio_previsto, messaggi: [{ tipo, stato, sezioni: [{ chiave, titolo, lotti, altri }], esclusi, testo, approvato_by_nome, approvato_at, inviato_at, errore, puo_inviare }] }` | Each message as it would go out: chosen afresh, or as frozen when approved (lots withdrawn since are listed with `archiviato: true` and do not go out). `testo` is the Slack text, post by post. `puo_inviare`: approved, its time has come, not sent — the screen's «Invia ora» |
+| `GET /admin/slack/settimana` | → `{ dal, al, invio_previsto, in_corso, messaggi: [{ tipo, stato, sezioni: [{ chiave, titolo, lotti, altri }], esclusi, testo, approvato_by_nome, approvato_at, inviato_at, errore, puo_inviare }] }` | Each message as it would go out: chosen afresh, or as frozen when approved (lots withdrawn since are listed with `archiviato: true` and do not go out). `testo` is the Slack text, post by post. `puo_inviare`: approved and not sent — the screen's «Invia ora» |
 | `PUT /admin/slack/settimana/:tipo/esclusi/:id` | → `204` | Takes the lot out of the message (the next one moves up). Withdraws the approval |
 | `DELETE /admin/slack/settimana/:tipo/esclusi/:id` | → `204` | Puts it back. Withdraws the approval |
-| `POST /admin/slack/settimana/:tipo/approva` | → `{ stato: "approvato" \| "inviato" }` | Freezes the message as it is now. After Monday 09:00 it is posted at once (`inviato`); Slack failing → `502` |
+| `POST /admin/slack/settimana/:tipo/approva` | → `{ stato: "approvato" \| "inviato" }` | Freezes the message as it is now. The closed week after its Monday 09:00 is posted at once (`inviato`); the running week never is. Slack failing → `502` |
 | `DELETE /admin/slack/settimana/:tipo/approva` | → `204` | Withdraws the approval. Not approved → `409 errors.slackSettimanale.nonApprovato` |
-| `POST /admin/slack/settimana/:tipo/invia` | → `{ stato: "inviato" }` | Posts an approved message whose Monday call never came. Before its time → `409 errors.slackSettimanale.nonAncora`; not approved → `409 …nonApprovato`; already sent or being sent → `409 …giaInviato` |
+| `POST /admin/slack/settimana/:tipo/invia` | → `{ stato: "inviato" }` | Posts an approved message now, whatever the day: a Monday call that never came, or a week sent early. Not approved → `409 errors.slackSettimanale.nonApprovato`; already sent or being sent → `409 …giaInviato` |
 
 A message being posted or already posted can no longer change: every write route then answers `409 errors.slackSettimanale.giaInviato`. `:tipo` is `immobili` or `crediti`; anything else → `400`. Each change is appended to `admin_events` as `slack_settimanale_changed`.
 

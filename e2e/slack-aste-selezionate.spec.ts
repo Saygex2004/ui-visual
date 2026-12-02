@@ -190,6 +190,19 @@ test.describe('aste selezionate and the weekly Slack digest', () => {
     );
     await page.screenshot({ path: 'aste-shots/42-slack-telefono.png', fullPage: true });
 
+    // The week still running: its own preview, to send early by hand.
+    await page.getByRole('button', { name: /^In corso/ }).click();
+    await expect(page.getByRole('button', { name: /^In corso/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.getByText(/La settimana non è finita/)).toBeVisible();
+    await page.screenshot({ path: 'aste-shots/43-slack-settimana-in-corso.png' });
+    await page.getByRole('button', { name: /^Chiusa/ }).click();
+    await expect(page.getByRole('tab', { name: /Immobili.*Approvato/ })).toBeVisible();
+    // No Slack webhook in the test stack: nothing can be posted, so no «Invia ora».
+    await expect(page.getByRole('button', { name: 'Invia ora' })).toHaveCount(0);
+
     // Withdrawn again: the message would not go out.
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.getByRole('button', { name: 'Annulla approvazione' }).click();

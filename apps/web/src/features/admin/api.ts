@@ -113,27 +113,43 @@ export function setSlackId(userId: string, body: SetSlackIdRequest): Promise<Set
 
 // ---- the weekly Slack digest (API_CONTRACT.md §15) ----
 
-export function fetchSlackSettimana(): Promise<SlackSettimanaResponse> {
-  return api.get<SlackSettimanaResponse>('/admin/slack/settimana');
+/** The closed week (the Monday message) or the one still running. */
+export type QualeSettimana = 'chiusa' | 'corrente';
+
+const conQuale = (path: string, quale: QualeSettimana) =>
+  quale === 'corrente' ? `${path}?quale=corrente` : path;
+
+export function fetchSlackSettimana(quale: QualeSettimana): Promise<SlackSettimanaResponse> {
+  return api.get<SlackSettimanaResponse>(conQuale('/admin/slack/settimana', quale));
 }
 
 export function escludiLottoSlack(
+  quale: QualeSettimana,
   tipo: TipoSettimanale,
   listingId: string,
   fuori: boolean,
 ): Promise<void> {
-  const path = `/admin/slack/settimana/${tipo}/esclusi/${encodeURIComponent(listingId)}`;
+  const path = conQuale(
+    `/admin/slack/settimana/${tipo}/esclusi/${encodeURIComponent(listingId)}`,
+    quale,
+  );
   return fuori ? api.put<void>(path) : api.delete<void>(path);
 }
 
-export function approvaSlack(tipo: TipoSettimanale): Promise<{ stato: string }> {
-  return api.post<{ stato: string }>(`/admin/slack/settimana/${tipo}/approva`);
+export function approvaSlack(
+  quale: QualeSettimana,
+  tipo: TipoSettimanale,
+): Promise<{ stato: string }> {
+  return api.post<{ stato: string }>(conQuale(`/admin/slack/settimana/${tipo}/approva`, quale));
 }
 
-export function annullaSlack(tipo: TipoSettimanale): Promise<void> {
-  return api.delete<void>(`/admin/slack/settimana/${tipo}/approva`);
+export function annullaSlack(quale: QualeSettimana, tipo: TipoSettimanale): Promise<void> {
+  return api.delete<void>(conQuale(`/admin/slack/settimana/${tipo}/approva`, quale));
 }
 
-export function inviaSlack(tipo: TipoSettimanale): Promise<{ stato: string }> {
-  return api.post<{ stato: string }>(`/admin/slack/settimana/${tipo}/invia`);
+export function inviaSlack(
+  quale: QualeSettimana,
+  tipo: TipoSettimanale,
+): Promise<{ stato: string }> {
+  return api.post<{ stato: string }>(conQuale(`/admin/slack/settimana/${tipo}/invia`, quale));
 }

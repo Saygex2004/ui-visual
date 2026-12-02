@@ -3,7 +3,7 @@
 // administrator's edit and the Monday posting never cross: a message being
 // posted or already posted can no longer change, and a change after the
 // approval withdraws it.
-import { FieldValue, type DocumentData, type Firestore } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, type DocumentData, type Firestore } from 'firebase-admin/firestore';
 import {
   SlackSettimanaleDocSchema,
   type Settimana,
@@ -81,6 +81,8 @@ export async function approva(
   s: Settimana,
   by: string,
   sezioni: Record<string, { ids: string[]; altri: number }>,
+  /** The service's clock: what the message covers is counted from it. */
+  at: Date,
 ): Promise<Rifiuto | null> {
   const ref = db.collection(COLLECTION).doc(idDoc(tipo, s));
   return db.runTransaction(async (tx) => {
@@ -94,7 +96,7 @@ export async function approva(
         al: s.al,
         stato: 'approvato',
         esclusi: d.esclusi,
-        approvato: { by, at: FieldValue.serverTimestamp(), sezioni },
+        approvato: { by, at: Timestamp.fromDate(at), sezioni },
         errore: null,
       },
       { merge: true },

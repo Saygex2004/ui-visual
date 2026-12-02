@@ -44,7 +44,7 @@ export const SlackMessaggioSchema = z.object({
   approvato_at: z.string().nullable(),
   inviato_at: z.string().nullable(),
   errore: z.string().nullable(),
-  /** Approved, its sending time has come, not yet sent: «Invia ora». */
+  /** Approved and not yet sent: «Invia ora» posts it now. */
   puo_inviare: z.boolean(),
 });
 export type SlackMessaggio = z.infer<typeof SlackMessaggioSchema>;
@@ -54,6 +54,8 @@ export const SlackSettimanaResponseSchema = z.object({
   al: calendarDate,
   /** Monday 09:00 in Italy, ISO. */
   invio_previsto: z.string(),
+  /** The week still running (`?quale=corrente`): its lots so far. */
+  in_corso: z.boolean(),
   messaggi: z.array(SlackMessaggioSchema),
 });
 export type SlackSettimanaResponse = z.infer<typeof SlackSettimanaResponseSchema>;

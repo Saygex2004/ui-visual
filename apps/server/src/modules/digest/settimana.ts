@@ -8,6 +8,7 @@ import {
   areaSlugForScope,
   finestraSettimana,
   invioPrevisto,
+  periodoCoperto,
   type Listing,
   type Settimana,
   type SlackLotto,
@@ -125,10 +126,10 @@ export async function statoMessaggio(
       }))
     : sezioni;
 
-  const inviabile =
-    doc.approvato !== null &&
-    (doc.stato === 'approvato' || doc.stato === 'errore') &&
-    deps.ora() >= invioPrevisto(s);
+  // By hand, an approved message may go whenever the administrator says.
+  const inviabile = doc.approvato !== null && (doc.stato === 'approvato' || doc.stato === 'errore');
+  // Frozen before its Thursday was over, it covers the days up to then.
+  const periodo = periodoCoperto(s, doc.approvato ? new Date(doc.approvato.at) : deps.ora());
   const vista: SlackMessaggio = {
     tipo,
     stato: doc.stato,
@@ -144,7 +145,7 @@ export async function statoMessaggio(
       .map((id) => perId.get(id))
       .filter((l): l is Listing => l !== undefined)
       .map(lottoVista),
-    testo: testoSettimana({ tipo, settimana: s, sezioni, baseUrl: deps.baseUrl }),
+    testo: testoSettimana({ tipo, settimana: periodo, sezioni, baseUrl: deps.baseUrl }),
     approvato_by_nome: doc.approvato ? (nomi.get(doc.approvato.by) ?? doc.approvato.by) : null,
     approvato_at: doc.approvato?.at ?? null,
     inviato_at: doc.inviato_at,
@@ -164,7 +165,7 @@ export async function congelaMessaggio(
   const doc = await slackSettimanaleRepo.get(deps.db, tipo, s);
   const lotti = await lottiDellaSettimana(deps.db, tipo, s);
   const sezioni = scegliSettimana(tipo, lotti, new Set(doc.esclusi));
-  return slackSettimanaleRepo.approva(deps.db, tipo, s, by, congela(sezioni));
+  return slackSettimanaleRepo.approva(deps.db, tipo, s, by, congela(sezioni), deps.ora());
 }
 
 export type EsitoInvio =
@@ -176,16 +177,18 @@ export type EsitoInvio =
   | 'non_configurato'
   | 'errore';
 
-/** Posts an approved message, once — never before its Monday 09:00. Every
+/** Posts an approved message, once. The Monday call never before its Monday
+ *  09:00; an administrator by hand (`aMano`) whenever they choose. Every
  *  step is awaited: Cloud Run cuts work left after the response. */
 export async function inviaMessaggio(
   deps: SettimanaDeps,
   tipo: TipoSettimanale,
   s: Settimana,
   log: Logger,
+  { aMano = false }: { aMano?: boolean } = {},
 ): Promise<EsitoInvio> {
   if (!deps.invia) return 'non_configurato';
-  if (deps.ora() < invioPrevisto(s)) return 'non_ancora';
+  if (!aMano && deps.ora() < invioPrevisto(s)) return 'non_ancora';
   const prenotazione = await slackSettimanaleRepo.prenotaInvio(deps.db, tipo, s);
   if (prenotazione.esito !== 'prenotato') return prenotazione.esito;
   const { approvato } = prenotazione.doc;
@@ -198,7 +201,8 @@ export async function inviaMessaggio(
     );
     const sezioni = sezioniCongelate(tipo, approvato!.sezioni, perId);
     // In order, one after the other: Slack shows them as sent.
-    for (const testo of testoSettimana({ tipo, settimana: s, sezioni, baseUrl: deps.baseUrl })) {
+    const settimana = periodoCoperto(s, new Date(approvato!.at));
+    for (const testo of testoSettimana({ tipo, settimana, sezioni, baseUrl: deps.baseUrl })) {
       await deps.invia(testo);
       inviati += 1;
     }

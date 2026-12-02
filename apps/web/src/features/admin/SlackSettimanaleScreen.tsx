@@ -6,6 +6,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SlackLotto, SlackMessaggio, TipoSettimanale } from '@pvp/shared';
+import type { QualeSettimana } from './api.js';
 import { Badge, type BadgeVariant } from '../../components/Badge.js';
 import { Button } from '../../components/Button.js';
 import { StatusDisplay } from '../../components/StatusDisplay.js';
@@ -95,7 +96,15 @@ function RigaLotto({
   );
 }
 
-function Messaggio({ m, invioPrevisto }: { m: SlackMessaggio; invioPrevisto: string }) {
+function Messaggio({
+  m,
+  quale,
+  invioPrevisto,
+}: {
+  m: SlackMessaggio;
+  quale: QualeSettimana;
+  invioPrevisto: string;
+}) {
   const { t } = useTranslation('admin');
   const escludi = useEscludiLottoSlack();
   const approva = useApprovaSlack();
@@ -104,14 +113,15 @@ function Messaggio({ m, invioPrevisto }: { m: SlackMessaggio; invioPrevisto: str
   const [errore, setErrore] = useState<string | null>(null);
   const occupato = escludi.isPending || approva.isPending || annulla.isPending || invia.isPending;
   const chiuso = m.stato === 'in_invio' || m.stato === 'inviato';
-  const tardi = Date.now() >= Date.parse(invioPrevisto);
+  // The closed week after its Monday 09:00: approving sends it at once.
+  const tardi = quale === 'chiusa' && Date.now() >= Date.parse(invioPrevisto);
 
   const quando = <T,>(p: Promise<T>) => {
     setErrore(null);
     p.catch((err: unknown) => setErrore(translateApiError(t, err, t('slack.azioneErrore'))));
   };
   const togli = (id: string, fuori: boolean) =>
-    quando(escludi.mutateAsync({ tipo: m.tipo, id, fuori }));
+    quando(escludi.mutateAsync({ quale, tipo: m.tipo, id, fuori }));
 
   const stato = (() => {
     switch (m.stato) {
@@ -141,7 +151,7 @@ function Messaggio({ m, invioPrevisto }: { m: SlackMessaggio; invioPrevisto: str
             <Button
               severity="brand"
               disabled={occupato}
-              onClick={() => quando(approva.mutateAsync(m.tipo))}
+              onClick={() => quando(approva.mutateAsync({ quale, tipo: m.tipo }))}
             >
               {tardi ? t('slack.approvaEInvia') : t('slack.approva')}
             </Button>
@@ -150,7 +160,7 @@ function Messaggio({ m, invioPrevisto }: { m: SlackMessaggio; invioPrevisto: str
             <Button
               severity="brand"
               disabled={occupato}
-              onClick={() => quando(invia.mutateAsync(m.tipo))}
+              onClick={() => quando(invia.mutateAsync({ quale, tipo: m.tipo }))}
             >
               {t('slack.inviaOra')}
             </Button>
@@ -159,7 +169,7 @@ function Messaggio({ m, invioPrevisto }: { m: SlackMessaggio; invioPrevisto: str
             <Button
               severity="secondary"
               disabled={occupato}
-              onClick={() => quando(annulla.mutateAsync(m.tipo))}
+              onClick={() => quando(annulla.mutateAsync({ quale, tipo: m.tipo }))}
             >
               {t('slack.annulla')}
             </Button>
@@ -244,12 +254,34 @@ function Messaggio({ m, invioPrevisto }: { m: SlackMessaggio; invioPrevisto: str
 
 export function SlackSettimanaleScreen() {
   const { t } = useTranslation('admin');
-  const { data, isLoading, isError, error } = useSlackSettimana();
+  const [quale, setQuale] = useState<QualeSettimana>('chiusa');
+  const { data, isLoading, isError, error } = useSlackSettimana(quale);
+  // Both weeks' dates for the chooser, from either answer.
+  const chiusa = useSlackSettimana('chiusa').data;
+  const corrente = useSlackSettimana('corrente').data;
   const [tab, setTab] = useState<TipoSettimanale>('immobili');
 
   return (
     <div className="admin-screen">
       <h1>{t('slack.title')}</h1>
+      <div className="admin-slack-quale" role="group" aria-label={t('slack.quale.label')}>
+        {(['chiusa', 'corrente'] as const).map((q) => {
+          const w = q === 'chiusa' ? chiusa : corrente;
+          return (
+            <button
+              key={q}
+              type="button"
+              className="admin-slack-quale-opzione"
+              aria-pressed={quale === q}
+              onClick={() => setQuale(q)}
+            >
+              {w
+                ? t(`slack.quale.${q}`, { dal: formatDate(w.dal), al: formatDate(w.al) })
+                : t(`slack.quale.${q}`, { dal: '…', al: '…' })}
+            </button>
+          );
+        })}
+      </div>
       {isLoading ? <StatusDisplay variant="loading" message={t('slack.loading')} /> : null}
       {isError ? (
         <StatusDisplay variant="error" message={translateLoadError(t, error, 'slack.loadError')} />
@@ -261,7 +293,9 @@ export function SlackSettimanaleScreen() {
               {t('slack.settimana', { dal: formatDate(data.dal), al: formatDate(data.al) })}
             </p>
             <p className="admin-note">
-              {t('slack.invio', { quando: formatTimestamp(data.invio_previsto) })}
+              {data.in_corso
+                ? t('slack.invioInCorso')
+                : t('slack.invio', { quando: formatTimestamp(data.invio_previsto) })}
             </p>
           </div>
           <TabsRoot value={tab} onValueChange={(v) => setTab(v as TipoSettimanale)}>
@@ -275,7 +309,7 @@ export function SlackSettimanaleScreen() {
             </TabsList>
             {data.messaggi.map((m) => (
               <TabsPanel key={m.tipo} value={m.tipo}>
-                <Messaggio m={m} invioPrevisto={data.invio_previsto} />
+                <Messaggio m={m} quale={quale} invioPrevisto={data.invio_previsto} />
               </TabsPanel>
             ))}
           </TabsRoot>

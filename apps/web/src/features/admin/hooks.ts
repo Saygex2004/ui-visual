@@ -165,12 +165,12 @@ export function useSetSlackId() {
 
 export const slackSettimanaQueryKey = ['admin', 'slack', 'settimana'] as const;
 
-/** The closed week's two messages. Polled now and then: the Monday posting
- *  changes their state without anyone here doing anything. */
-export function useSlackSettimana(enabled = true) {
+/** One week's two messages. Polled now and then: the Monday posting changes
+ *  their state without anyone here doing anything. */
+export function useSlackSettimana(quale: adminApi.QualeSettimana = 'chiusa', enabled = true) {
   return useQuery({
-    queryKey: slackSettimanaQueryKey,
-    queryFn: adminApi.fetchSlackSettimana,
+    queryKey: [...slackSettimanaQueryKey, quale],
+    queryFn: () => adminApi.fetchSlackSettimana(quale),
     enabled,
     refetchInterval: 5 * 60 * 1000,
   });
@@ -185,20 +185,22 @@ function useSlackMutation<V>(fn: (v: V) => Promise<unknown>) {
   });
 }
 
+type Su = { quale: adminApi.QualeSettimana; tipo: TipoSettimanale };
+
 export function useEscludiLottoSlack() {
-  return useSlackMutation((v: { tipo: TipoSettimanale; id: string; fuori: boolean }) =>
-    adminApi.escludiLottoSlack(v.tipo, v.id, v.fuori),
+  return useSlackMutation((v: Su & { id: string; fuori: boolean }) =>
+    adminApi.escludiLottoSlack(v.quale, v.tipo, v.id, v.fuori),
   );
 }
 
 export function useApprovaSlack() {
-  return useSlackMutation((tipo: TipoSettimanale) => adminApi.approvaSlack(tipo));
+  return useSlackMutation((v: Su) => adminApi.approvaSlack(v.quale, v.tipo));
 }
 
 export function useAnnullaSlack() {
-  return useSlackMutation((tipo: TipoSettimanale) => adminApi.annullaSlack(tipo));
+  return useSlackMutation((v: Su) => adminApi.annullaSlack(v.quale, v.tipo));
 }
 
 export function useInviaSlack() {
-  return useSlackMutation((tipo: TipoSettimanale) => adminApi.inviaSlack(tipo));
+  return useSlackMutation((v: Su) => adminApi.inviaSlack(v.quale, v.tipo));
 }

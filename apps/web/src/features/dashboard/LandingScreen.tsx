@@ -86,7 +86,7 @@ function CardBody({
  *  (DOMAIN_RULES.md §18), so a message still waiting says so here. */
 function AvvisoSlack({ admin }: { admin: boolean }) {
   const { t } = useTranslation('admin');
-  const { data } = useSlackSettimana(admin);
+  const { data } = useSlackSettimana('chiusa', admin);
   const attesa = data?.messaggi.some((m) => m.stato === 'da_approvare' || m.stato === 'errore');
   if (!admin || !attesa) return null;
   return (

@@ -515,7 +515,7 @@ One document per weekly Slack message (Immobili, Crediti) and week (`DOMAIN_RULE
 | `dal` / `al` | `YYYY-MM-DD` | The week, Friday to Thursday (Italian calendar) |
 | `stato` | `da_approvare` \| `approvato` \| `in_invio` \| `inviato` \| `errore` | Waiting; approved; being posted (an `in_invio` older than 10 minutes — a process that died — may be taken over); posted; Slack refused (still approved, posted again at the next ask) |
 | `esclusi` | list of listing ids | Lots the administrator took out; the next lot moves up in their place |
-| `approvato` | map, nullable | `{ by, at, sezioni: { <section key>: { ids, altri } } }` — the message frozen at the approval: each section's lots in order, and how many of the week's lots it left out. Null until approved, and again after any change |
+| `approvato` | map, nullable | `{ by, at, sezioni: { <section key>: { ids, altri } } }` — the message frozen at the approval: each section's lots in order, and how many of the week's lots it left out; `at` also bounds the days the text says it covers, for a week approved before its Thursday was over. Null until approved, and again after any change |
 | `at` | timestamp, nullable | When the posting started or ended |
 | `inviato_at` | timestamp, nullable | When it went out |
 | `messaggi` | integer | Slack posts sent |

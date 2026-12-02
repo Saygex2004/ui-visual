@@ -261,4 +261,55 @@ describe('weekly slack digest (HTTP, over the emulator)', () => {
     expect((await adminReq('POST', '/immobili/invia')).statusCode).toBe(409);
     expect((await adminReq('POST', '/crediti/invia')).statusCode).toBe(409);
   });
+
+  it('the week still running: previewed, approved and sent early by hand, once', async () => {
+    // Wednesday 2 December 2026: the running week started Friday 27 November.
+    const MERCOLEDI = new Date('2026-12-02T11:00:00Z');
+    adesso = MERCOLEDI;
+    await nuovoLotto(7101, {
+      regione: 'Lazio',
+      provincia: 'Roma',
+      comune: 'Roma',
+      valore_richiesto: 1_500_000,
+      tipo_bene: 'Palazzina',
+      first_seen_at: Timestamp.fromDate(new Date('2026-12-02T06:30:00Z')),
+    });
+    const res = await adminReq('GET', '?quale=corrente');
+    expect(res.statusCode).toBe(200);
+    const p: SlackSettimanaResponse = res.json();
+    expect(p).toMatchObject({ dal: '2026-11-27', al: '2026-12-03', in_corso: true });
+    // Its lots so far: those of the week's first days, and today's.
+    expect(ids(p, 'immobili')).toEqual(['7101', '7001', '7002', '7010']);
+    expect((await adminReq('GET', '?quale=qualsiasi')).statusCode).toBe(400);
+
+    // Approved: nothing goes out until «Invia ora».
+    expect((await adminReq('POST', '/immobili/approva?quale=corrente')).json()).toEqual({
+      stato: 'approvato',
+    });
+    expect(inviati).toEqual([]);
+    const approvato = (await adminReq('GET', '?quale=corrente')).json() as SlackSettimanaResponse;
+    expect(approvato.messaggi[0]).toMatchObject({ stato: 'approvato', puo_inviare: true });
+
+    expect((await adminReq('POST', '/immobili/invia?quale=corrente')).json()).toEqual({
+      stato: 'inviato',
+    });
+    // It covers the days up to its approval, not the whole week.
+    expect(inviati.join('\n')).toContain('🏠 *Immobili — settimana dal 27/11 al 02/12/2026*');
+    expect(inviati.join('\n')).toContain('/lotto/7101|');
+
+    // The Monday after, that week is the closed one: already sent.
+    adesso = new Date('2026-12-07T08:00:00Z');
+    expect((await lunedi()).json()).toMatchObject({
+      settimana: '2026-11-27',
+      esiti: { immobili: 'gia_inviato' },
+    });
+    expect(inviati.join('\n').match(/Immobili — settimana/g)).toHaveLength(1);
+  });
+
+  it('an approved closed week may also go before Monday, by hand', async () => {
+    await adminReq('POST', '/crediti/approva');
+    expect(inviati).toEqual([]);
+    expect((await adminReq('POST', '/crediti/invia')).json()).toEqual({ stato: 'inviato' });
+    expect(inviati.join('\n')).toContain('💳 *Credito IVA*');
+  });
 });

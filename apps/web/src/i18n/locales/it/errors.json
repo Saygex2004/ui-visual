@@ -87,7 +87,6 @@
   },
   "slackSettimanale": {
     "giaInviato": "Questo messaggio è già partito (o sta partendo): non si può più cambiare.",
-    "nonApprovato": "Il messaggio non è approvato.",
-    "nonAncora": "Il messaggio parte lunedì alle 9:00: non si può inviare prima."
+    "nonApprovato": "Il messaggio non è approvato."
   }
 }

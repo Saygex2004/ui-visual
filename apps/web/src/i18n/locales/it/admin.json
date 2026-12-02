@@ -316,6 +316,12 @@
     "azioneErrore": "Operazione non riuscita: riprova.",
     "settimana": "Settimana dal {{dal}} al {{al}}",
     "invio": "Parte {{quando}}, solo se approvato. Immobili e Crediti si approvano ognuno per conto suo.",
+    "invioInCorso": "La settimana non è finita: ci sono le aste viste finora. Approvata, parte con «Invia ora»; lunedì non partirà di nuovo, e le aste dei giorni che restano non entreranno in nessun messaggio.",
+    "quale": {
+      "label": "Settimana",
+      "chiusa": "Chiusa · dal {{dal}} al {{al}}",
+      "corrente": "In corso · dal {{dal}}"
+    },
     "tab": {
       "immobili": "Immobili",
       "crediti": "Crediti"
@@ -329,7 +335,7 @@
     },
     "daApprovareNota": "Senza approvazione questo messaggio non parte.",
     "tardiNota": "L'ora dell'invio è passata: approvandolo parte subito.",
-    "approvatoDa": "Approvato da {{nome}} il {{quando}}. Parte così com'è.",
+    "approvatoDa": "Approvato da {{nome}} il {{quando}}. Parte lunedì così com'è, o subito con «Invia ora».",
     "inviatoIl": "Inviato su Slack il {{quando}}.",
     "inInvioNota": "Sta partendo proprio ora.",
     "erroreSlack": "Slack ha rifiutato il messaggio ({{errore}}). Riprova con «Invia ora».",
