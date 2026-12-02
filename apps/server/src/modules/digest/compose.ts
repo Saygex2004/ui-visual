@@ -24,6 +24,8 @@ import {
   classifyListing,
   famigliaLottoEstesa,
   nelleGrandiCitta,
+  numeroEsperimento,
+  ribassoDallaPrima,
   type ClusterKey,
   type Listing,
   type SelezionateClusterKey,
@@ -213,13 +215,27 @@ function emojiLotto(l: Listing, zona: ClusterKey): string {
   return EMOJI_BENE.find(([re]) => re.test(l.tipo_bene ?? ''))?.[1] ?? '🏠';
 }
 
+/** «3ª » when the lot already went to auction unsold (DOMAIN_RULES.md §14). */
+function quale(l: Listing): string {
+  const n = numeroEsperimento(l.aste_precedenti);
+  return n >= 2 ? `${n}ª ` : '';
+}
+
+/** « (−27% dalla prima)» when the price came down since the first auction. */
+function ribasso(l: Listing): string {
+  const r = ribassoDallaPrima(l.valore_richiesto, l.aste_precedenti);
+  return r != null && r > 0 ? ` (−${Math.round(r * 100)}% dalla prima)` : '';
+}
+
 function bloccoLotto(l: Listing, n: number, zona: ClusterKey, baseUrl: string): string {
   const area = areaSlugForScope(l.scope);
   const testa = [
     `${n}. ${emojiLotto(l, zona)} *${esc(l.tipo_bene ?? 'Lotto')}*`,
     esc(dove(l)),
     `💶 ${l.valore_richiesto != null ? euro(l.valore_richiesto) : 'valore non indicato'}`,
-    ...(dataIt(l.data_vendita) ? [`📅 asta ${dataIt(l.data_vendita)}`] : []),
+    ...(dataIt(l.data_vendita)
+      ? [`📅 ${quale(l)}asta ${dataIt(l.data_vendita)}${ribasso(l)}`]
+      : []),
     // Real estate: the occupancy, one of the groups' own criteria.
     ...(l.scope !== 'corporate' && l.disponibilita && l.disponibilita !== 'Non specificato'
       ? [`🔑 ${esc(l.disponibilita)}`]

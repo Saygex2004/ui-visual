@@ -356,6 +356,8 @@
     "testoSlack_other": "Testo Slack ({{count}} messaggi)",
     "lotto": "Lotto",
     "asta": "asta {{data}}",
+    "astaN": "{{n}}ª asta {{data}}",
+    "ribasso": " (−{{pct}}% dalla prima)",
     "ritirato": "Ritirato",
     "scheda": "Scheda ↗",
     "pvp": "Annuncio PVP ↗",

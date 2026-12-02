@@ -8,7 +8,9 @@ import {
   areaSlugForScope,
   finestraSettimana,
   invioPrevisto,
+  numeroEsperimento,
   periodoCoperto,
+  ribassoDallaPrima,
   type Listing,
   type Settimana,
   type SlackLotto,
@@ -81,6 +83,8 @@ function lottoVista(l: Listing): SlackLotto {
     disponibilita: l.scope === 'corporate' ? null : l.disponibilita,
     tipo_procedura: l.tipo_procedura,
     tribunale: l.tribunale,
+    esperimento: numeroEsperimento(l.aste_precedenti),
+    ribasso: ribassoDallaPrima(l.valore_richiesto, l.aste_precedenti),
     link: l.link,
     archiviato: l.archived_at !== null,
   };

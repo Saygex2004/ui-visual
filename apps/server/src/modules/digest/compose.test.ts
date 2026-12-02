@@ -187,6 +187,27 @@ describe('testoSettimana', () => {
     expect(t).not.toMatch(/Zone|⭐/);
   });
 
+  it('a lot already auctioned unsold says which attempt, and the cut since the first', () => {
+    const precedente = (valore: number, esito: string) => ({
+      id: 1,
+      data_vendita: '2026-03-01',
+      valore_richiesto: valore,
+      offerta_minima: null,
+      cod_esito: esito,
+    });
+    const t = testo('immobili', [
+      lotto({
+        id: 1,
+        ...roma,
+        valore_richiesto: 365_000,
+        aste_precedenti: [precedente(500_000, 'ASDES'), precedente(450_000, 'ASDES')],
+      } as Partial<Listing>),
+      lotto({ id: 2, ...roma, valore_richiesto: 300_000 }),
+    ]);
+    expect(t).toContain('📅 3ª asta 15/01/2027 (−27% dalla prima)');
+    expect(t).toContain('💶 300.000 € · 📅 asta 15/01/2027 ·');
+  });
+
   it('says how many more a section had', () => {
     const lotti = Array.from({ length: 12 }, (_, i) =>
       lotto({ id: 1 + i, ...roma, valore_richiesto: 300_000 + i }),

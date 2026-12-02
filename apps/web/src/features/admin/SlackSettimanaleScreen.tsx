@@ -65,7 +65,14 @@ function RigaLotto({
         <p className="admin-slack-lotto-fatti">
           <span>{formatCurrency(lotto.valore_richiesto)}</span>
           {lotto.data_vendita ? (
-            <span>{t('slack.asta', { data: formatDate(lotto.data_vendita) })}</span>
+            <span>
+              {lotto.esperimento >= 2
+                ? t('slack.astaN', { n: lotto.esperimento, data: formatDate(lotto.data_vendita) })
+                : t('slack.asta', { data: formatDate(lotto.data_vendita) })}
+              {lotto.ribasso != null && lotto.ribasso > 0
+                ? t('slack.ribasso', { pct: Math.round(lotto.ribasso * 100) })
+                : null}
+            </span>
           ) : null}
           {lotto.disponibilita ? <span>{lotto.disponibilita}</span> : null}
           {lotto.tipo_procedura ? <span>{lotto.tipo_procedura}</span> : null}

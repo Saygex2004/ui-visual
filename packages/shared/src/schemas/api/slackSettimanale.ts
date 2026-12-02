@@ -15,6 +15,10 @@ export const SlackLottoSchema = z.object({
   disponibilita: z.string().nullable(),
   tipo_procedura: z.string().nullable(),
   tribunale: z.string().nullable(),
+  /** Which attempt this auction is (2 = second), and the cut since the first
+   *  (0.27 = 27% less), as the tables show them (DOMAIN_RULES.md §14). */
+  esperimento: z.number().int().positive(),
+  ribasso: z.number().nullable(),
   link: z.string(),
   /** Withdrawn since: it will not go out. */
   archiviato: z.boolean(),
