@@ -23,11 +23,6 @@ import {
 import './admin.css';
 
 const EMOJI_SEZIONE: Record<string, string> = {
-  red: '🔴',
-  blue_chip: '🔵',
-  green: '🟢',
-  grey: '⚪',
-  black: '⚫',
   grandi_citta: '🏙️',
   occupati: '🔑',
   crediti: '💳',
@@ -64,11 +59,6 @@ function RigaLotto({
       <span className="admin-slack-n">{n !== null ? `${n}.` : ''}</span>
       <div className="admin-slack-lotto-corpo">
         <p className="admin-slack-lotto-titolo">
-          {lotto.top ? (
-            <span className="admin-slack-top" title={t('slack.top')}>
-              {'⭐ '}
-            </span>
-          ) : null}
           <strong>{lotto.tipo_bene ?? t('slack.lotto')}</strong>
           {dove ? ` · ${dove}` : null}
         </p>

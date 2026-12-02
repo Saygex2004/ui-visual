@@ -153,13 +153,13 @@ describe('weekly slack digest (HTTP, over the emulator)', () => {
       al: '2026-12-03',
       invio_previsto: '2026-12-07T08:00:00.000Z',
     });
-    // Three per zone (the most valuable of the four), the aste selezionate after.
-    expect(ids(p, 'immobili')).toEqual(['7001', '7002', '7003', '7010']);
+    // No zones: every Roma lot from 200.000 €, Immobili or aste selezionate alike.
+    expect(ids(p, 'immobili')).toEqual(['7001', '7002', '7003', '7004', '7010']);
     expect(ids(p, 'crediti')).toEqual(['7020']);
     const immobili = p.messaggi.find((m) => m.tipo === 'immobili')!;
     expect(immobili).toMatchObject({ stato: 'da_approvare', puo_inviare: false });
-    expect(immobili.sezioni.find((s) => s.chiave === 'blue_chip')!.altri).toBe(1);
-    expect(immobili.testo.join('\n')).toContain('🏙️ *Aste selezionate · Grandi città');
+    expect(immobili.sezioni.map((s) => s.chiave)).toEqual(['grandi_citta']);
+    expect(immobili.testo.join('\n')).toContain('🏙️ *Grandi città — da 200.000 €*');
 
     const u = await usersRepo.getByUsername(testDb(), 'mrossi');
     await testDb().collection('users').doc(u!.id).update({ must_change_password: false });
@@ -172,7 +172,7 @@ describe('weekly slack digest (HTTP, over the emulator)', () => {
     expect(dopo.messaggi[0]!.esclusi.map((l) => l.id)).toEqual(['7001']);
 
     expect((await adminReq('DELETE', '/immobili/esclusi/7001')).statusCode).toBe(204);
-    expect(ids(await anteprima(), 'immobili')).toEqual(['7001', '7002', '7003', '7010']);
+    expect(ids(await anteprima(), 'immobili')).toEqual(['7001', '7002', '7003', '7004', '7010']);
   });
 
   it('approved on Friday, posted on Monday as approved, once', async () => {
@@ -279,7 +279,7 @@ describe('weekly slack digest (HTTP, over the emulator)', () => {
     const p: SlackSettimanaResponse = res.json();
     expect(p).toMatchObject({ dal: '2026-11-27', al: '2026-12-03', in_corso: true });
     // Its lots so far: those of the week's first days, and today's.
-    expect(ids(p, 'immobili')).toEqual(['7101', '7001', '7002', '7010']);
+    expect(ids(p, 'immobili')).toEqual(['7101', '7001', '7002', '7003', '7004', '7010']);
     expect((await adminReq('GET', '?quale=qualsiasi')).statusCode).toBe(400);
 
     // Approved: nothing goes out until «Invia ora».

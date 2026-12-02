@@ -275,9 +275,10 @@ Codes are kept as written: a partita IVA with a leading zero, a number like «29
 **The week.** Friday to Thursday, Italian time. A message is made of the lots **first seen** that week (`first_seen_at` from Friday 00:00 to Thursday 24:00) that are still on sale; lots first seen on a Friday belong to the next week.
 
 **Two messages.**
-- **Immobili** — the Immobili zones and, after them, the aste selezionate:
-  - **3** lots per zone (Red, Blue Chip, Green, Grey, Black), minus those the clusters exclude (§5): first the zone's **top** lots, marked ⭐ — worth at least **200.000 €** in the places of §2.1 (Milano with its province, and the ten capitals as towns) — then its other lots, highest value first;
-  - the **10** most valuable of each group of the aste selezionate (§2.1), with their occupancy on the lot's line.
+- **Immobili** — no zones (owner's call, 2026-12-02): two groups, each made of the lots of **both** real-estate areas and of every kind of procedure — fallimenti, liquidazioni and concordati of Cluster Immobiliari as much as the aste selezionate:
+  - **Grandi città** — the **10** most valuable from **200.000 €** in the places of §2.1 (Milano with its province, and the ten capitals as towns);
+  - **Occupati** — the **10** most valuable of the others from **400.000 €**, anywhere, occupied: an asta selezionata outside the places (the scraper kept it by this rule), or an Immobili lot whose occupancy is «Occupato» — not «Occupato senza titolo», nor «Parzialmente occupato», which the dashboard cannot tell apart once summarized (§2.1).
+  Every lot's line shows its occupancy. There is no ⭐ any more.
 - **Crediti** — the **10** most valuable of each cluster (Crediti, Partecipazioni, Marchi e Brevetti).
 - A section with more lots than it shows ends with «… e altri N nella dashboard»; a section with nothing is left out; a week with nothing says so in one line.
 

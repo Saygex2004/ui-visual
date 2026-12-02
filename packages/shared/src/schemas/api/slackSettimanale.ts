@@ -15,8 +15,6 @@ export const SlackLottoSchema = z.object({
   disponibilita: z.string().nullable(),
   tipo_procedura: z.string().nullable(),
   tribunale: z.string().nullable(),
-  /** ⭐: a top lot of the Immobili message (DOMAIN_RULES.md §18). */
-  top: z.boolean(),
   link: z.string(),
   /** Withdrawn since: it will not go out. */
   archiviato: z.boolean(),

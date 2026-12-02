@@ -1,6 +1,6 @@
 // The «aste selezionate» places and thresholds (DOMAIN_RULES.md §2.1). They
-// split the selezionate area into its two groups and put the ⭐ on the
-// Immobili digest's top lots (§18). The scraper keeps the same towns to pick
+// split the selezionate area into its two groups and make the two groups of
+// the weekly Immobili message (§18). The scraper keeps the same towns to pick
 // the lots (pvp-scraper CONFIGURATION.md §11): change both together.
 
 /** Base price from which a lot in the listed places counts. */

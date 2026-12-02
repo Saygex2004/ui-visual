@@ -4,44 +4,40 @@
 // functions, so what they approve is what goes out.
 //
 // Two messages a week, built from the lots first seen that week:
-//   - Immobili: LOTTI_PER_ZONA lots per zone (cluster) — first its TOP lots
-//     (⭐: from SOGLIA_CITTA_EUR in the «grandi città»), then the most
-//     valuable — and after the zones the «aste selezionate», the
-//     LOTTI_PER_GRUPPO most valuable of each of their two groups;
+//   - Immobili: no zones (owner's call, 2026-12-02) — two groups, each the
+//     LOTTI_PER_GRUPPO most valuable lots of every kind of procedure, from
+//     both real-estate areas: «Grandi città» (from SOGLIA_CITTA_EUR in the
+//     listed places) and «Occupati» (from SOGLIA_OCCUPATI_EUR, anywhere,
+//     occupied according to PVP and never without title);
 //   - Crediti: the LOTTI_PER_GRUPPO most valuable of each cluster.
 // A section with nothing new is left out; one with more says how many more.
-// Each lot: what and where, value, sale date, which procedure sells it, and
-// two links — its scheda in the app and the PVP announcement; a blank line
-// between lots (owner's call, 2026-11-18: shorter, airier).
+// Each lot: what and where, value, sale date, occupancy, which procedure
+// sells it, and two links — its scheda in the app and the PVP announcement;
+// a blank line between lots (owner's call, 2026-11-18: shorter, airier).
 import {
   CREDITS_CLUSTERS,
   NOMI_LUOGHI_TOP,
-  REAL_ESTATE_CLUSTERS,
   SELEZIONATE_CLUSTERS,
   SOGLIA_CITTA_EUR,
+  SOGLIA_OCCUPATI_EUR,
   areaSlugForScope,
   classifyListing,
   famigliaLottoEstesa,
   nelleGrandiCitta,
   type ClusterKey,
   type Listing,
+  type SelezionateClusterKey,
   type Settimana,
   type TipoSettimanale,
 } from '@pvp/shared';
 
-export const LOTTI_PER_ZONA = 3;
 export const LOTTI_PER_GRUPPO = 10;
 
 /** Slack keeps a message readable up to about 4000 characters; a digest
  *  longer than this goes out as several messages, never splitting a lot. */
 export const MAX_CARATTERI_MESSAGGIO = 3500;
 
-const EMOJI_ZONA: Record<ClusterKey, string> = {
-  red: '🔴',
-  blue_chip: '🔵',
-  green: '🟢',
-  grey: '⚪',
-  black: '⚫',
+const EMOJI_ZONA: Partial<Record<ClusterKey, string>> = {
   crediti: '💳',
   partecipazioni: '📊',
   marchi_brevetti: '💡',
@@ -61,13 +57,24 @@ const EMOJI_BENE: readonly [RegExp, string][] = [
   [/alberg|hotel|ricettiv/i, '🏨'],
 ];
 
-/** ⭐ — a top lot of the Immobili zones. */
-export function nelTop(l: Listing): boolean {
-  return l.scope === 'immobili' && nelleGrandiCitta(l);
+/**
+ * Which group of the Immobili message a real-estate lot belongs to, whatever
+ * its procedure. An «asta selezionata» was kept by one of the two rules
+ * already (DOMAIN_RULES.md §2.1); an Immobili lot is measured by the same
+ * ones — «Occupato» as the dashboard stores it, so a lot only partly
+ * occupied does not count. A lot in both groups is a Grandi città lot.
+ */
+export function gruppoSlack(l: Listing): SelezionateClusterKey | null {
+  if (l.scope === 'corporate') return null;
+  if (nelleGrandiCitta(l)) return 'grandi_citta';
+  if (l.scope === 'selezionate') return 'occupati';
+  return (l.valore_richiesto ?? 0) >= SOGLIA_OCCUPATI_EUR && l.disponibilita === 'Occupato'
+    ? 'occupati'
+    : null;
 }
 
-/** One section of a message: a zone, a group of the aste selezionate, or a
- *  credits cluster. */
+/** One section of a message: a group of the Immobili message, or a credits
+ *  cluster. */
 export interface Sezione {
   chiave: ClusterKey;
   titolo: string;
@@ -81,30 +88,26 @@ export interface Sezione {
 const perValore = (a: Listing, b: Listing) =>
   (b.valore_richiesto ?? -1) - (a.valore_richiesto ?? -1) || a.id - b.id;
 
+interface Definizione {
+  chiave: ClusterKey;
+  titolo: string;
+  prende: (l: Listing) => boolean;
+}
+
 /** The sections of a message and their order. */
-function definizioni(tipo: TipoSettimanale) {
+function definizioni(tipo: TipoSettimanale): Definizione[] {
   if (tipo === 'crediti') {
     return CREDITS_CLUSTERS.map((c) => ({
-      chiave: c.key as ClusterKey,
+      chiave: c.key,
       titolo: c.name,
-      scope: 'corporate' as const,
-      quanti: LOTTI_PER_GRUPPO,
+      prende: (l) => l.scope === 'corporate' && classifyListing(l).clusterKey === c.key,
     }));
   }
-  return [
-    ...REAL_ESTATE_CLUSTERS.map((c) => ({
-      chiave: c.key as ClusterKey,
-      titolo: c.name,
-      scope: 'immobili' as const,
-      quanti: LOTTI_PER_ZONA,
-    })),
-    ...SELEZIONATE_CLUSTERS.map((c) => ({
-      chiave: c.key as ClusterKey,
-      titolo: `Aste selezionate · ${c.name}`,
-      scope: 'selezionate' as const,
-      quanti: LOTTI_PER_GRUPPO,
-    })),
-  ];
+  return SELEZIONATE_CLUSTERS.map((c) => ({
+    chiave: c.key,
+    titolo: c.name,
+    prende: (l) => gruppoSlack(l) === c.key,
+  }));
 }
 
 /** Which scopes' lots a message is made of. */
@@ -122,23 +125,10 @@ export function scegliSettimana(
   lotti: readonly Listing[],
   esclusi: ReadonlySet<string> = new Set(),
 ): Sezione[] {
-  const visibili = lotti
-    .filter((l) => !esclusi.has(String(l.id)))
-    .map((l) => ({ l, c: classifyListing(l) }))
-    .filter(({ c }) => !c.excluded);
+  const visibili = lotti.filter((l) => !esclusi.has(String(l.id)));
   return definizioni(tipo).map((d) => {
-    const tutti = visibili
-      .filter(({ l, c }) => l.scope === d.scope && c.clusterKey === d.chiave)
-      .map(({ l }) => l);
-    // The zones put their top lots first; everything else is by value.
-    const ordinati =
-      d.scope === 'immobili'
-        ? [
-            ...tutti.filter(nelTop).sort(perValore),
-            ...tutti.filter((l) => !nelTop(l)).sort(perValore),
-          ]
-        : [...tutti].sort(perValore);
-    const scelti = ordinati.slice(0, d.quanti);
+    const ordinati = visibili.filter(d.prende).sort(perValore);
+    const scelti = ordinati.slice(0, LOTTI_PER_GRUPPO);
     return {
       chiave: d.chiave,
       titolo: d.titolo,
@@ -219,20 +209,21 @@ function vende(l: Listing): string | null {
 }
 
 function emojiLotto(l: Listing, zona: ClusterKey): string {
-  if (l.scope === 'corporate') return EMOJI_ZONA[zona];
+  if (l.scope === 'corporate') return EMOJI_ZONA[zona] ?? '💼';
   return EMOJI_BENE.find(([re]) => re.test(l.tipo_bene ?? ''))?.[1] ?? '🏠';
 }
 
 function bloccoLotto(l: Listing, n: number, zona: ClusterKey, baseUrl: string): string {
   const area = areaSlugForScope(l.scope);
-  const stella = nelTop(l) ? '⭐ ' : '';
   const testa = [
-    `${n}. ${stella}${emojiLotto(l, zona)} *${esc(l.tipo_bene ?? 'Lotto')}*`,
+    `${n}. ${emojiLotto(l, zona)} *${esc(l.tipo_bene ?? 'Lotto')}*`,
     esc(dove(l)),
     `💶 ${l.valore_richiesto != null ? euro(l.valore_richiesto) : 'valore non indicato'}`,
     ...(dataIt(l.data_vendita) ? [`📅 asta ${dataIt(l.data_vendita)}`] : []),
-    // The aste selezionate are chosen on it too.
-    ...(l.scope === 'selezionate' && l.disponibilita ? [`🔑 ${esc(l.disponibilita)}`] : []),
+    // Real estate: the occupancy, one of the groups' own criteria.
+    ...(l.scope !== 'corporate' && l.disponibilita && l.disponibilita !== 'Non specificato'
+      ? [`🔑 ${esc(l.disponibilita)}`]
+      : []),
   ].join(' · ');
   const righe = [testa];
   const procedura = vende(l);
@@ -292,15 +283,14 @@ export function testoSettimana({ tipo, settimana, sezioni, baseUrl }: TestoInput
   }
 
   const totale = sezioni.reduce((n, s) => n + s.lotti.length + s.altri, 0);
-  const nuovi = `${totale} ${totale === 1 ? 'nuovo lotto' : 'nuovi lotti'} in settimana`;
   const intestazione = immobili
-    ? `${testata}\n${nuovi} · i ${LOTTI_PER_ZONA} migliori per zona, prima i ⭐ top (da ${euro(SOGLIA_CITTA_EUR)} in su a ${NOMI_LUOGHI_TOP}), poi i più preziosi; e le aste selezionate, le ${LOTTI_PER_GRUPPO} più care per gruppo 👇`
-    : `${testata}\n${nuovi} · i ${LOTTI_PER_GRUPPO} più cari per cluster 👇`;
+    ? `${testata}\n${totale} ${totale === 1 ? 'asta nuova' : 'aste nuove'} in settimana nei criteri, di ogni tipo di procedura · le ${LOTTI_PER_GRUPPO} più care da ${euro(SOGLIA_CITTA_EUR)} in su a ${NOMI_LUOGHI_TOP}, e le ${LOTTI_PER_GRUPPO} più care occupate da ${euro(SOGLIA_OCCUPATI_EUR)} in su in tutta Italia 👇`
+    : `${testata}\n${totale} ${totale === 1 ? 'nuovo lotto' : 'nuovi lotti'} in settimana · i ${LOTTI_PER_GRUPPO} più cari per cluster 👇`;
 
   return impacchetta(
     intestazione,
     piene.map((s) => ({
-      testa: `${EMOJI_ZONA[s.chiave]} *${esc(s.titolo)}*`,
+      testa: `${EMOJI_ZONA[s.chiave] ?? '•'} *${esc(s.titolo)}*`,
       blocchi: [
         ...s.lotti.map((l, i) => bloccoLotto(l, i + 1, s.chiave, baseUrl)),
         ...(s.altri > 0

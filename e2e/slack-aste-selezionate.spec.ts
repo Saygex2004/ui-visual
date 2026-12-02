@@ -16,7 +16,7 @@ const inSettimana = Timestamp.fromMillis(finestraSettimana(settimana).da.getTime
 const roma = { regione: 'Lazio', provincia: 'Roma', comune: 'Roma' };
 
 const LOTTI: Record<number, Record<string, unknown>> = {
-  // Immobili, Blue Chip Zone: four in Roma, three go in the message.
+  // Immobili: four in Roma, all from 200.000 €.
   9101: { ...roma, tipo_bene: 'Villa sul lago', valore_richiesto: 2_400_000 },
   9102: { ...roma, tipo_bene: 'Attico', valore_richiesto: 1_300_000 },
   9103: { ...roma, tipo_bene: 'Negozio', valore_richiesto: 900_000 },
@@ -137,24 +137,25 @@ test.describe('aste selezionate and the weekly Slack digest', () => {
       page.getByRole('heading', { name: 'Riepilogo Slack settimanale', level: 1 }),
     ).toBeVisible();
     await expect(page.getByRole('tab', { name: /Immobili.*Da approvare/ })).toBeVisible();
-    const blu = sezione(page, /Blue Chip Zone/);
-    await expect(blu.locator('.admin-slack-lotto')).toHaveCount(3);
-    await expect(blu).toContainText('Villa sul lago');
-    await expect(blu).not.toContainText('Ufficio');
-    await expect(blu).toContainText(/e un'altra nella dashboard|e altre \d+ nella dashboard/);
-    await expect(sezione(page, /Aste selezionate · Grandi città/)).toContainText('Appartamento');
-    await expect(sezione(page, /Aste selezionate · Occupati/)).toContainText('Occupato');
+    // No zones: Grandi città takes every lot from 200.000 € in Roma, whichever
+    // area it is in (four of Immobili, one asta selezionata).
+    const grandi = sezione(page, /Grandi città/);
+    await expect(grandi.locator('.admin-slack-lotto')).toHaveCount(5);
+    await expect(grandi).toContainText('Villa sul lago');
+    await expect(grandi).toContainText('Appartamento');
+    await expect(sezione(page, /^Occupati/)).toContainText('Capannone');
+    await expect(page.getByRole('heading', { name: /Zone/ })).toHaveCount(0);
     await page.waitForTimeout(300);
     await page.screenshot({ path: 'aste-shots/39-slack-anteprima.png', fullPage: true });
 
-    // Taken out: the next one moves up; it can be put back.
-    await blu.getByRole('button', { name: 'Togli Villa sul lago dal messaggio' }).click();
-    await expect(blu).toContainText('Ufficio');
+    // Taken out, and put back.
+    await grandi.getByRole('button', { name: 'Togli Villa sul lago dal messaggio' }).click();
+    await expect(grandi.locator('.admin-slack-lotto')).toHaveCount(4);
     const tolte = sezione(page, /^Aste tolte$/);
     await expect(tolte).toContainText('Villa sul lago');
     await tolte.getByRole('button', { name: 'Rimetti Villa sul lago nel messaggio' }).click();
     await expect(tolte).toHaveCount(0);
-    await expect(blu).not.toContainText('Ufficio');
+    await expect(grandi.locator('.admin-slack-lotto')).toHaveCount(5);
 
     // The Slack text, as it will go out.
     await page
@@ -166,7 +167,7 @@ test.describe('aste selezionate and the weekly Slack digest', () => {
     await page.getByRole('button', { name: /^Approva/ }).click();
     await expect(page.getByRole('tab', { name: /Immobili.*Approvato/ })).toBeVisible();
     await expect(page.getByText(/Approvato da admin il/)).toBeVisible();
-    await expect(blu.getByRole('button', { name: /^Togli/ })).toHaveCount(3);
+    await expect(grandi.getByRole('button', { name: /^Togli/ })).toHaveCount(5);
     await page.waitForTimeout(300);
     await page.screenshot({ path: 'aste-shots/40-slack-approvato.png' });
 

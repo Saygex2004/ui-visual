@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { EXCLUSION_RITO_CODES, type Listing } from '@pvp/shared';
+import type { Listing } from '@pvp/shared';
 import {
   LOTTI_PER_GRUPPO,
   MAX_CARATTERI_MESSAGGIO,
-  nelTop,
+  gruppoSlack,
   scegliSettimana,
   sezioniCongelate,
   testoSettimana,
@@ -46,7 +46,6 @@ function lotto(over: Partial<Listing> = {}): Listing {
 }
 
 const roma = { regione: 'Lazio', provincia: 'Roma', comune: 'Roma' };
-const bergamo = { regione: 'Lombardia', provincia: 'Bergamo', comune: 'Bergamo' };
 const tutto = (m: string[]) => m.join('\n');
 const testo = (tipo: 'immobili' | 'crediti', lotti: Listing[], esclusi?: Set<string>) =>
   tutto(
@@ -58,78 +57,71 @@ const testo = (tipo: 'immobili' | 'crediti', lotti: Listing[], esclusi?: Set<str
     }),
   );
 
-describe('nelTop', () => {
-  it('from 200.000 € in Milano and its province and in ten capitals, towns only', () => {
-    const top = (o: Partial<Listing>) => nelTop(lotto({ valore_richiesto: 200_000, ...o }));
-    expect(top({ provincia: 'Milano', comune: 'Rho' })).toBe(true);
-    expect(top({ provincia: 'Roma', comune: 'Roma' })).toBe(true);
-    expect(top({ provincia: 'Roma', comune: 'Fiumicino' })).toBe(false);
-    expect(top({ provincia: 'Bolzano/Bozen', comune: 'Bolzano' })).toBe(true);
-    expect(top({ provincia: 'Bolzano/Bozen', comune: 'Merano' })).toBe(false);
-    expect(top({ provincia: 'Firenze', comune: 'Firenze' })).toBe(true);
-    expect(top({ provincia: 'Monza e della Brianza', comune: 'Monza' })).toBe(false);
-    expect(top({ provincia: 'Vicenza', comune: 'Bolzano Vicentino' })).toBe(false);
-    expect(top({ ...roma, valore_richiesto: 199_999 })).toBe(false);
-    // Never on the aste selezionate: their own groups say it.
-    expect(top({ ...roma, scope: 'selezionate' })).toBe(false);
+describe('gruppoSlack', () => {
+  const g = (o: Partial<Listing>) => gruppoSlack(lotto({ valore_richiesto: 200_000, ...o }));
+  it('Grandi città: from 200.000 € in Milano and its province and ten capitals, any procedure', () => {
+    expect(g({ provincia: 'Milano', comune: 'Rho' })).toBe('grandi_citta');
+    expect(g({ ...roma })).toBe('grandi_citta'); // a fallimento of the Immobili cluster
+    expect(g({ ...roma, scope: 'selezionate', cod_tipo_rito: 'EICA' })).toBe('grandi_citta');
+    expect(g({ provincia: 'Roma', comune: 'Fiumicino' })).toBeNull();
+    expect(g({ provincia: 'Bolzano/Bozen', comune: 'Bolzano' })).toBe('grandi_citta');
+    expect(g({ provincia: 'Monza e della Brianza', comune: 'Monza' })).toBeNull();
+    expect(g({ ...roma, valore_richiesto: 199_999 })).toBeNull();
+  });
+
+  it('Occupati: from 400.000 €, anywhere, «Occupato» — never without title, nor partly', () => {
+    const fuori = { provincia: 'Cuneo', comune: 'Alba' };
+    expect(g({ ...fuori, valore_richiesto: 400_000, disponibilita: 'Occupato' })).toBe('occupati');
+    expect(g({ ...fuori, valore_richiesto: 399_999, disponibilita: 'Occupato' })).toBeNull();
+    const senza = { ...fuori, valore_richiesto: 900_000, disponibilita: 'Occupato senza titolo' };
+    expect(g(senza)).toBeNull();
+    const parz = { ...fuori, valore_richiesto: 900_000, disponibilita: 'Parzialmente occupato' };
+    expect(g(parz)).toBeNull();
+    // An asta selezionata outside the places was kept by the Occupati rule.
+    expect(g({ ...fuori, scope: 'selezionate', valore_richiesto: 450_000 })).toBe('occupati');
+    expect(g({ scope: 'corporate' })).toBeNull();
   });
 });
 
 describe('scegliSettimana', () => {
-  it('immobili: three per zone, top lots (⭐) first, then the most valuable', () => {
+  it('immobili: no zones; the ten most valuable of each group, from both areas', () => {
     const lotti = [
-      lotto({ id: 1, ...roma, valore_richiesto: 250_000 }),
-      lotto({ id: 2, ...bergamo, valore_richiesto: 2e6 }),
-      lotto({ id: 3, ...bergamo, valore_richiesto: 1e6 }),
-      lotto({ id: 4, ...bergamo, valore_richiesto: 5e5 }),
-      lotto({ id: 5, ...bergamo, valore_richiesto: 4e5 }),
-    ];
-    const blu = scegliSettimana('immobili', lotti).find((s) => s.chiave === 'blue_chip')!;
-    expect(blu.lotti.map((l) => l.id)).toEqual([1, 2, 3]);
-    expect(blu.altri).toBe(2);
-  });
-
-  it('the aste selezionate: ten per group by value, one that passes both in Grandi città', () => {
-    const occupati = Array.from({ length: 12 }, (_, i) =>
+      ...Array.from({ length: 11 }, (_, i) =>
+        lotto({ id: 1 + i, ...roma, valore_richiesto: 300_000 + i * 1000 }),
+      ),
       lotto({
-        id: 100 + i,
+        id: 50,
         scope: 'selezionate',
         cod_tipo_rito: 'EICA',
+        ...roma,
+        valore_richiesto: 2_000_000,
+      }),
+      lotto({ id: 60, valore_richiesto: 9e6 }), // Bari, free: in no group
+      lotto({
+        id: 70,
         provincia: 'Cuneo',
         comune: 'Alba',
         disponibilita: 'Occupato',
-        valore_richiesto: 400_000 + i * 1000,
+        valore_richiesto: 800_000,
       }),
-    );
-    const citta = lotto({
-      id: 99,
-      scope: 'selezionate',
-      cod_tipo_rito: 'EICA',
-      ...roma,
-      disponibilita: 'Occupato',
-      valore_richiesto: 900_000,
-    });
-    const sezioni = scegliSettimana('immobili', [...occupati, citta]);
-    const g = sezioni.find((s) => s.chiave === 'grandi_citta')!;
-    const o = sezioni.find((s) => s.chiave === 'occupati')!;
-    expect(g.lotti.map((l) => l.id)).toEqual([99]);
-    expect(o.lotti).toHaveLength(LOTTI_PER_GRUPPO);
-    expect(o.lotti[0]!.id).toBe(111);
-    expect(o.altri).toBe(2);
-    // An esecuzione is excluded from Immobili's zones, never from its own area.
-    expect(EXCLUSION_RITO_CODES.has('EICA')).toBe(true);
-    expect(sezioni.filter((s) => s.lotti.includes(citta))).toHaveLength(1);
+    ];
+    const sezioni = scegliSettimana('immobili', lotti);
+    expect(sezioni.map((x) => x.chiave)).toEqual(['grandi_citta', 'occupati']);
+    const [g, o] = sezioni;
+    expect(g!.lotti.map((l) => l.id)).toEqual([50, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
+    expect(g!.lotti).toHaveLength(LOTTI_PER_GRUPPO);
+    expect(g!.altri).toBe(2);
+    expect(o!.lotti.map((l) => l.id)).toEqual([70]);
   });
 
   it('a lot taken out lets the next one move up', () => {
-    const lotti = [1, 2, 3, 4].map((i) =>
-      lotto({ id: i, ...roma, valore_richiesto: 300_000 - i * 1000 }),
+    const lotti = Array.from({ length: 11 }, (_, i) =>
+      lotto({ id: 1 + i, ...roma, valore_richiesto: 300_000 - i * 1000 }),
     );
-    const blu = (esclusi?: Set<string>) =>
-      scegliSettimana('immobili', lotti, esclusi).find((s) => s.chiave === 'blue_chip')!;
-    expect(blu().lotti.map((l) => l.id)).toEqual([1, 2, 3]);
-    expect(blu(new Set(['2'])).lotti.map((l) => l.id)).toEqual([1, 3, 4]);
-    expect(blu(new Set(['2'])).altri).toBe(0);
+    const g = (esclusi?: Set<string>) => scegliSettimana('immobili', lotti, esclusi)[0]!;
+    expect(g().lotti.map((l) => l.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(g(new Set(['2'])).lotti.map((l) => l.id)).toEqual([1, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(g(new Set(['2'])).altri).toBe(0);
   });
 
   it('crediti: ten per cluster, by value', () => {
@@ -153,17 +145,21 @@ describe('scegliSettimana', () => {
       ['1', a],
       ['2', b],
     ]);
-    const s = sezioniCongelate('immobili', { red: { ids: ['2', '1', '9'], altri: 4 } }, perId);
-    expect(s.find((x) => x.chiave === 'red')).toMatchObject({ lotti: [a], altri: 4 });
-    expect(s.find((x) => x.chiave === 'blue_chip')).toMatchObject({ lotti: [], altri: 0 });
+    const s = sezioniCongelate(
+      'immobili',
+      { grandi_citta: { ids: ['2', '1', '9'], altri: 4 } },
+      perId,
+    );
+    expect(s.find((x) => x.chiave === 'grandi_citta')).toMatchObject({ lotti: [a], altri: 4 });
+    expect(s.find((x) => x.chiave === 'occupati')).toMatchObject({ lotti: [], altri: 0 });
   });
 });
 
 describe('testoSettimana', () => {
-  it('immobili: the week, its zones, then the aste selezionate with their occupancy', () => {
+  it('immobili: the week, its two groups, any procedure, with the occupancy', () => {
     const t = testo('immobili', [
       lotto({ id: 1, ...roma, valore_richiesto: 250_000, tipo_bene: 'Villa' }),
-      lotto({ id: 2 }),
+      lotto({ id: 2 }), // Bari, 150.000 €: in no group
       lotto({
         id: 3,
         scope: 'selezionate',
@@ -176,23 +172,27 @@ describe('testoSettimana', () => {
       }),
     ]);
     expect(t).toContain('🏠 *Immobili — settimana dal 27/11 al 03/12/2026*');
-    expect(t).toContain('3 nuovi lotti in settimana');
+    expect(t).toContain('2 aste nuove in settimana nei criteri, di ogni tipo di procedura');
     expect(t).toContain('Milano con la provincia, Roma');
-    expect(t).toContain('1. ⭐ 🏡 *Villa* · Roma · 💶 250.000 €');
-    expect(t).toContain('🔴 *Red Zone');
-    expect(t).toContain('🔑 *Aste selezionate · Occupati — da 400.000 €, tutta Italia*');
+    expect(t).toContain('🏙️ *Grandi città — da 200.000 €*');
+    expect(t).toContain('1. 🏡 *Villa* · Roma · 💶 250.000 € · 📅 asta 15/01/2027 · 🔑 Libero');
+    expect(t).toContain('⚖️ Vende un fallimento');
+    expect(t).toContain('🔑 *Occupati — da 400.000 €, tutta Italia*');
     expect(t).toContain('💶 450.000 € · 📅 asta 15/01/2027 · 🔑 Occupato');
     expect(t).toContain('⚖️ Vende: Esecuzione Immobiliare Post Legge 80');
+    expect(t).toContain(`<${BASE}/aste/immobili/lotto/1|Apri nell'app>`);
     expect(t).toContain(`<${BASE}/aste/selezionate/lotto/3|Apri nell'app>`);
-    expect(t).toContain(`<${BASE}/aste/selezionate|Apri Aste selezionate>`);
-    // A section with nothing new is left out.
-    expect(t).not.toContain('Grandi città');
+    expect(t).not.toContain('/lotto/2|');
+    // No zones, no stars.
+    expect(t).not.toMatch(/Zone|⭐/);
   });
 
   it('says how many more a section had', () => {
-    const lotti = [1, 2, 3, 4, 5].map((i) => lotto({ id: i, valore_richiesto: i * 1000 }));
+    const lotti = Array.from({ length: 12 }, (_, i) =>
+      lotto({ id: 1 + i, ...roma, valore_richiesto: 300_000 + i }),
+    );
     expect(testo('immobili', lotti)).toContain('_… e altri 2 nella dashboard_');
-    expect(testo('immobili', lotti.slice(0, 4))).toContain('_… e un altro nella dashboard_');
+    expect(testo('immobili', lotti.slice(0, 11))).toContain('_… e un altro nella dashboard_');
   });
 
   it('crediti: its own title and the kind of procedure', () => {
@@ -205,9 +205,10 @@ describe('testoSettimana', () => {
     expect(t).toContain('⚖️ Vende un fallimento');
   });
 
-  it('a quiet week says so; excluded lots do not count', () => {
-    const escluso = lotto({ cod_tipo_rito: [...EXCLUSION_RITO_CODES][0]! });
-    expect(testo('immobili', [escluso])).toContain('Nessun nuovo lotto questa settimana.');
+  it('a quiet week says so', () => {
+    expect(testo('immobili', [lotto({ valore_richiesto: 1 })])).toContain(
+      'Nessun nuovo lotto questa settimana.',
+    );
     expect(testo('crediti', [])).toContain('Nessun nuovo lotto questa settimana.');
   });
 
@@ -238,7 +239,7 @@ describe('testoSettimana', () => {
 
   it('an icon for the kind of property; escapes what Slack would read as markup', () => {
     const t = testo('immobili', [
-      lotto({ tipo_bene: 'Albergo' }),
+      lotto({ tipo_bene: 'Albergo', ...roma, valore_richiesto: 260_000 }),
       lotto({ tipo_bene: 'Box & <cantina>', ...roma, valore_richiesto: 250_000 }),
     ]);
     expect(t).toContain('🏨 *Albergo*');

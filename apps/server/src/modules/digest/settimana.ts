@@ -19,7 +19,6 @@ import {
 import { listingsRepo, slackSettimanaleRepo } from '../../repositories/index.js';
 import { firestoreToPlain } from '../../repositories/convert.js';
 import {
-  nelTop,
   scegliSettimana,
   scopesDi,
   sezioniCongelate,
@@ -82,7 +81,6 @@ function lottoVista(l: Listing): SlackLotto {
     disponibilita: l.scope === 'corporate' ? null : l.disponibilita,
     tipo_procedura: l.tipo_procedura,
     tribunale: l.tribunale,
-    top: nelTop(l),
     link: l.link,
     archiviato: l.archived_at !== null,
   };
