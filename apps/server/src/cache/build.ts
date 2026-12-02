@@ -1,5 +1,5 @@
 // Snapshot builder (SPECIFICATIONS.md §8, API_CONTRACT.md §3). Reads a scope's
-// full active + archived sets (and, for immobili, the OMI map + meta), classifies
+// full active + archived sets (and, for real estate, the OMI map + meta), classifies
 // every listing with the shared domain rules, groups blocchi area-wide, trims
 // descriptions, and assembles the AreaSnapshot. The version is a content hash
 // so the ETag changes exactly when content does.
@@ -17,7 +17,9 @@ import {
   mapRefreshMetadata,
   REAL_ESTATE_CLUSTERS,
   CREDITS_CLUSTERS,
+  SELEZIONATE_CLUSTERS,
   SCOPE_TO_AREA_SLUG,
+  isRealEstateScope,
   KNOWN_CATEGORY_CODES,
   type Scope,
   type Listing,
@@ -46,7 +48,7 @@ export interface BuiltSnapshot {
   /** In-memory summaries of ACTIVE listings, for blocco-sibling lookups on the
    *  detail path (not serialized into the snapshot). */
   summariesById: Map<string, BloccoSibling>;
-  /** Raw OMI docs by slug (immobili only), for the detail OMI selection. */
+  /** Raw OMI docs by slug (real-estate scopes only), for the detail OMI selection. */
   omiBySlug: Record<string, OmiPrice>;
   /** Raw procedura concorsuale docs by join key (both scopes — DATA_MODEL.md
    *  §17.1), for the detail selection and the row's presence flag. */
@@ -61,6 +63,7 @@ export interface BuiltSnapshot {
 function clusterDefsFor(
   scope: Scope,
 ): ReadonlyArray<{ key: string; number: number; name: string }> {
+  if (scope === 'selezionate') return SELEZIONATE_CLUSTERS;
   return scope === 'immobili' ? REAL_ESTATE_CLUSTERS : CREDITS_CLUSTERS;
 }
 
@@ -145,7 +148,7 @@ export function assembleSnapshot(
   }
 
   const omi_by_comune: Record<string, OmiEntry> = {};
-  if (isImmobili) {
+  if (isRealEstateScope(scope)) {
     for (const [slug, doc] of Object.entries(omiMap)) omi_by_comune[slug] = toOmiEntry(doc);
   }
 
@@ -184,12 +187,12 @@ export function assembleSnapshot(
 /** I/O wrapper: fetch a scope's data via the repository layer, then assemble. */
 export async function buildSnapshot(db: Firestore, scope: Scope): Promise<BuiltSnapshot> {
   const { active, archived } = await listingsRepo.getByScope(db, scope);
-  const isImmobili = scope === 'immobili';
+  const realEstate = isRealEstateScope(scope);
 
   const [scopeMeta, omiMeta, omiMap, proceduraMap] = await Promise.all([
     metaRepo.getScopeMeta(db, scope),
-    isImmobili ? metaRepo.getOmiMeta(db) : Promise.resolve(null),
-    isImmobili ? omiPricesRepo.getAllBySlug(db) : Promise.resolve<Record<string, OmiPrice>>({}),
+    realEstate ? metaRepo.getOmiMeta(db) : Promise.resolve(null),
+    realEstate ? omiPricesRepo.getAllBySlug(db) : Promise.resolve<Record<string, OmiPrice>>({}),
     // Not scope-gated (DATA_MODEL.md §17.1): a matching procedure is
     // relevant to both immobili and corporate listings, unlike OMI.
     procedureConcorsualiRepo.getAllByKey(db),

@@ -83,6 +83,9 @@ export function AccountsScreen() {
         <Link to="/admin/aziende" className="admin-onward-link">
           {t('accounts.linkCartaAziende')}
         </Link>
+        <Link to="/admin/slack" className="admin-onward-link">
+          {t('accounts.linkSlack')}
+        </Link>
         <Link to="/admin/attivita" className="admin-onward-link">
           {t('accounts.linkActivity')}
         </Link>

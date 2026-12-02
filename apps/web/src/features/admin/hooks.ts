@@ -6,6 +6,7 @@ import type {
   Vista,
   RandomAssignRequest,
   ByIdAssignRequest,
+  TipoSettimanale,
 } from '@pvp/shared';
 import * as adminApi from './api.js';
 import { meQueryKey } from '../auth/hooks.js';
@@ -158,4 +159,46 @@ export function useSetSlackId() {
       adminApi.setSlackId(userId, { slack_id: slackId }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: adminUsersQueryKey }),
   });
+}
+
+// ---- the weekly Slack digest ----
+
+export const slackSettimanaQueryKey = ['admin', 'slack', 'settimana'] as const;
+
+/** The closed week's two messages. Polled now and then: the Monday posting
+ *  changes their state without anyone here doing anything. */
+export function useSlackSettimana(enabled = true) {
+  return useQuery({
+    queryKey: slackSettimanaQueryKey,
+    queryFn: adminApi.fetchSlackSettimana,
+    enabled,
+    refetchInterval: 5 * 60 * 1000,
+  });
+}
+
+function useSlackMutation<V>(fn: (v: V) => Promise<unknown>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    // Refetched on failure too: a refusal (already sent) is news as well.
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: slackSettimanaQueryKey }),
+  });
+}
+
+export function useEscludiLottoSlack() {
+  return useSlackMutation((v: { tipo: TipoSettimanale; id: string; fuori: boolean }) =>
+    adminApi.escludiLottoSlack(v.tipo, v.id, v.fuori),
+  );
+}
+
+export function useApprovaSlack() {
+  return useSlackMutation((tipo: TipoSettimanale) => adminApi.approvaSlack(tipo));
+}
+
+export function useAnnullaSlack() {
+  return useSlackMutation((tipo: TipoSettimanale) => adminApi.annullaSlack(tipo));
+}
+
+export function useInviaSlack() {
+  return useSlackMutation((tipo: TipoSettimanale) => adminApi.inviaSlack(tipo));
 }

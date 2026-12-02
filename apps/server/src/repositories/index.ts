@@ -7,7 +7,7 @@ export * as listingsRepo from './listings.js';
 export * as omiPricesRepo from './omiPrices.js';
 export * as metaRepo from './meta.js';
 export * as runsRepo from './runs.js';
-export * as slackDigestRepo from './slackDigest.js';
+export * as slackSettimanaleRepo from './slackSettimanale.js';
 export * as settingsRepo from './settings.js';
 export * as procedureConcorsualiRepo from './procedureConcorsuali.js';
 

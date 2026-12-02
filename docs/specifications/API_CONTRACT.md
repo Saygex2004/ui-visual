@@ -27,7 +27,7 @@ While `must_change_password` is set, every route except `/auth/me`, `/auth/passw
 
 | Method & path | Response | Semantics |
 |---|---|---|
-| `GET /areas/:area/snapshot` | `AreaSnapshot` | `area` ∈ `immobili` \| `corporate`. The entire pre-computed dataset for the area, from the server cache — never from Firestore directly. ETag = snapshot version. |
+| `GET /areas/:area/snapshot` | `AreaSnapshot` | `area` ∈ `immobili` \| `crediti` \| `selezionate` (the area slug, also the view the account needs). The entire pre-computed dataset for the area, from the server cache — never from Firestore directly. ETag = snapshot version. |
 | `GET /listings/:id` | `ListingDetail` | One listing in full: every stored field (untrimmed `descrizione`), its classification, blocco siblings (id + summary), OMI context per `DOMAIN_RULES.md` §9, matched procedura concorsuale per `DOMAIN_RULES.md` §12 (`null` if none), the lot's earlier auctions (`aste_precedenti`, `offerta_minima`, `cod_esito` — `DOMAIN_RULES.md` §14), current rating, thread summary (exists? unread? closed?), and the workspace header facts. `404` if unknown. |
 | `GET /listings/:id/activity` | `{ events: ActivityEvent[] }` | The workspace timeline, newest first (UI §4.5). |
 
@@ -220,10 +220,26 @@ The same routes under each view's prefix, behind that view's gate (`403` otherwi
 
 Invalid bodies → `400 errors.common.validation`; unknown group → `404`.
 
-## 15. Daily Slack digest (`/api/slack/digest`, added 2026-11)
+## 15. Weekly Slack digest (`/api/slack/digest`, `/api/admin/slack/settimana`; daily from 2026-11, weekly from 2026-12)
 
-Not for the browser: called by the scraper's machine every day at 09:00, once per scope, for its latest completed update (`DOMAIN_RULES.md` §18). No session; instead `Authorization: Bearer <Google identity token>`, minted for the audience `PVPDASH_PUBLIC_BASE_URL` by a service account of the project (checked with Google's tokeninfo: issuer, audience, verified `…@<project>.iam.gserviceaccount.com`, not expired) — else `401 errors.auth.unauthenticated`.
+Two messages a week, Immobili and Crediti, each posted only once an administrator approved it (`DOMAIN_RULES.md` §18). "The week" is always the **last closed** one — Friday to Thursday, Italian time — so from Friday on the routes act on the week that ended the day before. The posting is awaited before answering.
+
+**The scraper's Monday call.** Not for the browser: no session; instead `Authorization: Bearer <Google identity token>`, minted for the audience `PVPDASH_PUBLIC_BASE_URL` by a service account of the project (checked with Google's tokeninfo: issuer, audience, verified `…@<project>.iam.gserviceaccount.com`, not expired) — else `401 errors.auth.unauthenticated`.
 
 | Method & path | Body → Response | Semantics |
 |---|---|---|
-| `POST /slack/digest` | `{ scope: "immobili" \| "corporate", started_at }` → `{ esito, lotti, messaggi }` | Posts the digest of the update that started at `started_at`: the scope's lots first seen since the last digest posted for the scope (or since `started_at` when earlier; at most a week back), not archived. `esito: inviato`; `gia_inviato` when that update was already posted; `in_corso` while another request is posting it. `started_at` more than 36 hours old or in the future → `400 errors.digest.aggiornamentoScaduto`; the scope's `meta.last_success_at` before `started_at` (update not over) → `409 errors.digest.nonConcluso`; Slack failing → `502 errors.digest.invioFallito` (recorded; asking again retries). No webhook configured → `404`. Answers only once every message is posted. |
+| `POST /slack/digest` | `{ settimanale: true }` → `{ settimana, esiti: { immobili, crediti } }` | Posts the week's approved messages that have not gone out. Each `esito`: `inviato`; `gia_inviato`; `in_corso` (another request is posting it); `non_approvato` (nothing goes out); `non_ancora` (before Monday 09:00 of the week after — nothing goes out). Any other body (the daily `{ scope, started_at }`) → `400 errors.common.validation`. Slack failing → `502 errors.digest.invioFallito`, recorded on the message (`errore`), which stays approved: asking again retries it, and what went out stays out. No webhook configured → `404`. |
+
+**The administrators' preview** (role admin, else `403`):
+
+| Method & path | Body → Response | Semantics |
+|---|---|---|
+| `GET /admin/slack/settimana` | → `{ dal, al, invio_previsto, messaggi: [{ tipo, stato, sezioni: [{ chiave, titolo, lotti, altri }], esclusi, testo, approvato_by_nome, approvato_at, inviato_at, errore, puo_inviare }] }` | Each message as it would go out: chosen afresh, or as frozen when approved (lots withdrawn since are listed with `archiviato: true` and do not go out). `testo` is the Slack text, post by post. `puo_inviare`: approved, its time has come, not sent — the screen's «Invia ora» |
+| `PUT /admin/slack/settimana/:tipo/esclusi/:id` | → `204` | Takes the lot out of the message (the next one moves up). Withdraws the approval |
+| `DELETE /admin/slack/settimana/:tipo/esclusi/:id` | → `204` | Puts it back. Withdraws the approval |
+| `POST /admin/slack/settimana/:tipo/approva` | → `{ stato: "approvato" \| "inviato" }` | Freezes the message as it is now. After Monday 09:00 it is posted at once (`inviato`); Slack failing → `502` |
+| `DELETE /admin/slack/settimana/:tipo/approva` | → `204` | Withdraws the approval. Not approved → `409 errors.slackSettimanale.nonApprovato` |
+| `POST /admin/slack/settimana/:tipo/invia` | → `{ stato: "inviato" }` | Posts an approved message whose Monday call never came. Before its time → `409 errors.slackSettimanale.nonAncora`; not approved → `409 …nonApprovato`; already sent or being sent → `409 …giaInviato` |
+
+A message being posted or already posted can no longer change: every write route then answers `409 errors.slackSettimanale.giaInviato`. `:tipo` is `immobili` or `crediti`; anything else → `400`. Each change is appended to `admin_events` as `slack_settimanale_changed`.
+

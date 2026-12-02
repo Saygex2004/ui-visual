@@ -42,6 +42,7 @@
     "stateDisabled": "Disabilitato",
     "linkCalendarAssignment": "Assegnazione calendario",
     "linkCategories": "Categorie di estrazione",
+    "linkSlack": "Riepilogo Slack",
     "linkActivity": "Attività amministrativa",
     "linkCartaTemplates": "Testi della carta intestata",
     "linkCartaFirmatari": "Firmatari della carta intestata",
@@ -149,7 +150,8 @@
       "account_disabled": "Account disabilitato",
       "account_enabled": "Account riabilitato",
       "categories_changed": "Categorie di estrazione modificate",
-      "procedure_changed": "Procedura concorsuale rimossa o ripristinata"
+      "procedure_changed": "Procedura concorsuale rimossa o ripristinata",
+      "slack_settimanale_changed": "Riepilogo Slack: approvato, modificato o inviato"
     },
     "runScope": {
       "immobili": "Immobili",
@@ -166,6 +168,7 @@
     "label": "Viste",
     "nomi": {
       "immobili": "Cluster Immobiliari",
+      "selezionate": "Aste selezionate",
       "crediti": "Cluster Crediti",
       "pratiche": "Pratiche cartacee",
       "carta": "Carta intestata",
@@ -305,5 +308,53 @@
     "erroreSalva": "Non è stato possibile salvare l’azienda.",
     "stampaNome": "Stampa il nome in cima al foglio",
     "stampaNomeAiuto": "Togli la spunta per lasciare la testa del foglio vuota: utile se stampi su carta già intestata, o se l’identità dell’azienda sta solo nel testo in calce."
+  },
+  "slack": {
+    "title": "Riepilogo Slack settimanale",
+    "loading": "Caricamento del riepilogo…",
+    "loadError": "Impossibile caricare il riepilogo della settimana.",
+    "azioneErrore": "Operazione non riuscita: riprova.",
+    "settimana": "Settimana dal {{dal}} al {{al}}",
+    "invio": "Parte {{quando}}, solo se approvato. Immobili e Crediti si approvano ognuno per conto suo.",
+    "tab": {
+      "immobili": "Immobili",
+      "crediti": "Crediti"
+    },
+    "stato": {
+      "da_approvare": "Da approvare",
+      "approvato": "Approvato",
+      "in_invio": "In invio",
+      "inviato": "Inviato",
+      "errore": "Invio non riuscito"
+    },
+    "daApprovareNota": "Senza approvazione questo messaggio non parte.",
+    "tardiNota": "L'ora dell'invio è passata: approvandolo parte subito.",
+    "approvatoDa": "Approvato da {{nome}} il {{quando}}. Parte così com'è.",
+    "inviatoIl": "Inviato su Slack il {{quando}}.",
+    "inInvioNota": "Sta partendo proprio ora.",
+    "erroreSlack": "Slack ha rifiutato il messaggio ({{errore}}). Riprova con «Invia ora».",
+    "approva": "Approva",
+    "approvaEInvia": "Approva e invia",
+    "annulla": "Annulla approvazione",
+    "inviaOra": "Invia ora",
+    "toltaNota": "Togliendo un'asta sale la successiva. Ogni modifica annulla l'approvazione.",
+    "togli": "Togli",
+    "togliNamed": "Togli {{nome}} dal messaggio",
+    "rimetti": "Rimetti",
+    "rimettiNamed": "Rimetti {{nome}} nel messaggio",
+    "esclusiTitolo": "Aste tolte",
+    "vuoto": "Nessun nuovo lotto questa settimana: il messaggio lo dirà.",
+    "altri_one": "… e un'altra nella dashboard.",
+    "altri_other": "… e altre {{count}} nella dashboard.",
+    "testoSlack_one": "Testo Slack (un messaggio)",
+    "testoSlack_other": "Testo Slack ({{count}} messaggi)",
+    "top": "Top: da 200.000 € nelle grandi città",
+    "lotto": "Lotto",
+    "asta": "asta {{data}}",
+    "ritirato": "Ritirato",
+    "scheda": "Scheda ↗",
+    "pvp": "Annuncio PVP ↗",
+    "avvisoHome": "Il riepilogo Slack della settimana aspetta la tua approvazione.",
+    "avvisoHomeLink": "Rivedi e approva"
   }
 }

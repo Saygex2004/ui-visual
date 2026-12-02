@@ -65,8 +65,8 @@ export interface BuildAppDeps {
   aiws?: AiwsClient | null;
   /** SISTER client override, same rule. */
   sister?: SisterClient | null;
-  /** Daily digest override: tests pass a fake poster and token check. */
-  digest?: { invia: InviaSlack | null; verifica: VerificaToken | null };
+  /** Weekly digest override: tests pass a fake poster, token check and clock. */
+  digest?: { invia: InviaSlack | null; verifica: VerificaToken | null; ora?: () => Date };
 }
 
 export async function buildApp(
@@ -178,8 +178,9 @@ export async function buildApp(
           maxBytes: config.PVPDASH_RELAZIONE_MAX_MB * 1024 * 1024,
         });
         registerSisterModule(instance, { db, sister: sister ?? null, aiws: aiws ?? null });
-        // Daily digest: on with its webhook and a public origin (the links,
-        // and the audience the scraper's token is minted for).
+        // Weekly digest: posting needs its webhook and a public origin (the
+        // links, and the audience the scraper's token is minted for); the
+        // administrator's preview works without.
         const baseUrl = config.PVPDASH_PUBLIC_BASE_URL;
         registerDigestModule(instance, {
           db,

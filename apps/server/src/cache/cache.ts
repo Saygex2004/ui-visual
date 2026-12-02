@@ -7,6 +7,7 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import {
   SCOPES,
+  isRealEstateScope,
   selectOmiEntry,
   selectProceduraConcorsuale,
   type Scope,
@@ -26,6 +27,18 @@ interface Logger {
 }
 
 const noopLogger: Logger = { info: () => {}, error: () => {} };
+
+/** Last-seen invalidation signals: each scope's meta `last_success_at`, OMI's
+ *  `fetched_at`, the procedures' `last_import_at`. */
+interface Signals {
+  scopes: Record<Scope, string | null>;
+  omi: string | null;
+  procedure: string | null;
+}
+
+function emptyScopeSignals(): Record<Scope, string | null> {
+  return Object.fromEntries(SCOPES.map((s) => [s, null])) as Record<Scope, string | null>;
+}
 
 interface ScopeState {
   snapshot: AreaSnapshot;
@@ -53,14 +66,8 @@ export class SnapshotCache {
   private readonly states = new Map<Scope, ScopeState>();
   // Last-seen invalidation signals (meta last_success_at / omi fetched_at /
   // procedure last_import_at).
-  private lastSignals: {
-    immobili: string | null;
-    corporate: string | null;
-    omi: string | null;
-    procedure: string | null;
-  } = {
-    immobili: null,
-    corporate: null,
+  private lastSignals: Signals = {
+    scopes: emptyScopeSignals(),
     omi: null,
     procedure: null,
   };
@@ -117,11 +124,11 @@ export class SnapshotCache {
 
   /**
    * OMI selection for a listing (DOMAIN_RULES.md §9), from the in-memory raw
-   * OMI map (immobili only). The province-capital fallback needs the drill-down
-   * capital lookup (Phase 4/5); here we resolve the listing's own comune doc.
+   * OMI map (real-estate scopes only). The province-capital fallback needs the
+   * drill-down capital lookup (Phase 4/5); here we resolve the listing's own comune doc.
    */
   selectOmi(scope: Scope, provincia: string | null, comune: string | null): OmiSelection | null {
-    if (scope !== 'immobili') return null;
+    if (!isRealEstateScope(scope)) return null;
     const state = this.states.get(scope);
     if (!state) return null;
     return selectOmiEntry(state.omiBySlug, { provincia, comune });
@@ -235,20 +242,22 @@ export class SnapshotCache {
     }
   }
 
-  /** Read the four meta docs and cache their invalidation signals. */
-  private async refreshSignals(): Promise<void> {
-    const [im, co, omi, proc] = await Promise.all([
-      metaRepo.getScopeMeta(this.db, 'immobili'),
-      metaRepo.getScopeMeta(this.db, 'corporate'),
+  /** Read the meta docs (one per scope, OMI, procedures) and their signals. */
+  private async readSignals(): Promise<Signals> {
+    const [metas, omi, proc] = await Promise.all([
+      Promise.all(SCOPES.map((scope) => metaRepo.getScopeMeta(this.db, scope))),
       metaRepo.getOmiMeta(this.db),
       metaRepo.getProcedureMeta(this.db),
     ]);
-    this.lastSignals = {
-      immobili: im?.last_success_at ?? null,
-      corporate: co?.last_success_at ?? null,
-      omi: omi?.fetched_at ?? null,
-      procedure: proc?.last_import_at ?? null,
-    };
+    const scopes = emptyScopeSignals();
+    SCOPES.forEach((scope, i) => {
+      scopes[scope] = metas[i]?.last_success_at ?? null;
+    });
+    return { scopes, omi: omi?.fetched_at ?? null, procedure: proc?.last_import_at ?? null };
+  }
+
+  private async refreshSignals(): Promise<void> {
+    this.lastSignals = await this.readSignals();
   }
 
   /**
@@ -258,25 +267,18 @@ export class SnapshotCache {
    * the scopes rebuilt (for tests).
    */
   async poll(): Promise<Scope[]> {
-    const [im, co, omi, proc] = await Promise.all([
-      metaRepo.getScopeMeta(this.db, 'immobili'),
-      metaRepo.getScopeMeta(this.db, 'corporate'),
-      metaRepo.getOmiMeta(this.db),
-      metaRepo.getProcedureMeta(this.db),
-    ]);
-    const next = {
-      immobili: im?.last_success_at ?? null,
-      corporate: co?.last_success_at ?? null,
-      omi: omi?.fetched_at ?? null,
-      procedure: proc?.last_import_at ?? null,
-    };
+    const next = await this.readSignals();
 
     const toRebuild = new Set<Scope>();
-    if (next.immobili !== this.lastSignals.immobili) toRebuild.add('immobili');
-    if (next.corporate !== this.lastSignals.corporate) toRebuild.add('corporate');
-    if (next.omi !== this.lastSignals.omi) toRebuild.add('immobili'); // OMI feeds immobili
-    // Both scopes: a matching procedure is relevant to immobili and corporate
-    // listings alike (DATA_MODEL.md §17.1), unlike OMI which feeds only one.
+    for (const scope of SCOPES) {
+      if (next.scopes[scope] !== this.lastSignals.scopes[scope]) toRebuild.add(scope);
+    }
+    // OMI feeds the real-estate scopes.
+    if (next.omi !== this.lastSignals.omi) {
+      for (const scope of SCOPES) if (isRealEstateScope(scope)) toRebuild.add(scope);
+    }
+    // Every scope: a matching procedure is relevant to any listing (DATA_MODEL.md
+    // §17.1), unlike OMI which feeds only real estate.
     if (next.procedure !== this.lastSignals.procedure) {
       for (const scope of SCOPES) toRebuild.add(scope);
     }

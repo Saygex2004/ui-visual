@@ -82,7 +82,7 @@ export function AreaView() {
   const navigate = useNavigate({ from: '/aste/$area' });
 
   const { data: snapshot, isLoading, isError, error } = useAreaSnapshot(area as AreaSlug);
-  const areaKind: AreaTableKind = area === 'immobili' ? 'real_estate' : 'credits';
+  const areaKind: AreaTableKind = area === 'crediti' ? 'credits' : 'real_estate';
   const ratings = useRatingsMap();
   const chatsByListing = useMyThreadsMap();
 

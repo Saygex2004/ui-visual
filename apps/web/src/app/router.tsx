@@ -19,6 +19,7 @@ import { AREA_SLUGS, hasVista, type AreaSlug, type MeResponse, type Vista } from
 import { LoginScreen } from '../features/auth/LoginScreen.js';
 import { AccountsScreen } from '../features/admin/AccountsScreen.js';
 import { CategoriesScreen } from '../features/admin/CategoriesScreen.js';
+import { SlackSettimanaleScreen } from '../features/admin/SlackSettimanaleScreen.js';
 import { CartaTemplatesScreen } from '../features/admin/CartaTemplatesScreen.js';
 import { CartaFirmatariScreen } from '../features/admin/CartaFirmatariScreen.js';
 import { CartaAziendeScreen } from '../features/admin/CartaAziendeScreen.js';
@@ -237,6 +238,13 @@ const adminAziendeRoute = createRoute({
   component: CartaAziendeScreen,
 });
 
+const adminSlackRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/admin/slack',
+  beforeLoad: requireAdmin,
+  component: SlackSettimanaleScreen,
+});
+
 const adminActivityRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/admin/attivita',
@@ -300,6 +308,7 @@ const routeTree = rootRoute.addChildren([
     adminFirmatariRoute,
     adminAziendeRoute,
     adminActivityRoute,
+    adminSlackRoute,
     adminCalendarRoute,
     calendarRoute,
     calendarDayRoute,

@@ -1,44 +1,56 @@
-// The daily Slack digest (API_CONTRACT.md §15, DOMAIN_RULES.md §18): every day
-// at 09:00 the scraper's machine asks here for each scope's latest update; the
-// lots that update saw first are sorted into zones like the clusters and
-// posted to the digest channel. Every step is awaited before answering — Cloud Run cuts work left
-// after the response (DEPLOYMENT.md).
+// The weekly Slack digest (API_CONTRACT.md §15, DOMAIN_RULES.md §18).
 //
-// Guarded three ways: a Google identity token of a service account of this
-// project (the scraper's), an update that is over (the scope's meta says so)
-// and recent, and one posting per update (`slack_digest`).
-import { Timestamp, type Firestore } from 'firebase-admin/firestore';
+// - `POST /slack/digest {settimanale: true}`: every Monday at 09:00 the
+//   scraper's machine asks here to post the closed week's messages that an
+//   administrator approved. Only the scraper's token gets in (a Google
+//   identity token of a service account of this project); each message goes
+//   out once however often asked.
+// - `/admin/slack/settimana…`: the administrator's preview of the closed
+//   week's two messages (Immobili, Crediti), from Friday on — take a lot out
+//   (the next moves up), approve, withdraw the approval, post by hand when
+//   the Monday call did not.
+//
+// Every step is awaited before answering — Cloud Run cuts work left after
+// the response (DEPLOYMENT.md).
+import type { Firestore } from 'firebase-admin/firestore';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { ListingSchema, type Listing } from '@pvp/shared';
-import { metaRepo, slackDigestRepo } from '../../repositories/index.js';
-import { firestoreToPlain } from '../../repositories/convert.js';
+import {
+  SlackSettimanaResponseSchema,
+  TIPI_SETTIMANALE,
+  TipoSettimanaleSchema,
+  invioPrevisto,
+  settimanaChiusa,
+  type TipoSettimanale,
+} from '@pvp/shared';
+import { adminEventsRepo, slackSettimanaleRepo, usersRepo } from '../../repositories/index.js';
 import { ApiError } from '../../plugins/errorEnvelope.js';
-import { componiDigest } from './compose.js';
+import {
+  congelaMessaggio,
+  inviaMessaggio,
+  statoMessaggio,
+  type EsitoInvio,
+  type InviaSlack,
+  type SettimanaDeps,
+} from './settimana.js';
 import type { VerificaToken } from './token.js';
 
-/** Posts one message to the digest channel. */
-export type InviaSlack = (testo: string) => Promise<void>;
+export type { InviaSlack } from './settimana.js';
 
 export interface DigestDeps {
   db: Firestore;
-  /** Null = the feature is off (no webhook configured): the route is 404. */
+  /** Null = no webhook configured: the scraper's route is 404 and nothing
+   *  can be posted, but the preview still works. */
   invia: InviaSlack | null;
   verifica: VerificaToken | null;
   baseUrl: string;
+  /** The clock (tests stand on a chosen day). */
+  ora?: () => Date;
 }
 
-const RichiestaSchema = z.object({
-  scope: z.enum(['immobili', 'corporate']),
-  /** When the update started: the lots first seen since then are its own. */
-  started_at: z.string().datetime({ offset: true }),
-});
-
-/** An older update is not digested: a late or replayed call must not post
- *  stale news. */
-const MAX_ETA_MS = 36 * 60 * 60 * 1000;
-/** However long since the last digest, never more than a week of news. */
-const FINESTRA_MAX_MS = 7 * 24 * 60 * 60 * 1000;
+const RichiestaSchema = z.object({ settimanale: z.literal(true) });
+const ParamsSchema = z.object({ tipo: TipoSettimanaleSchema });
+const ParamsLottoSchema = z.object({ tipo: TipoSettimanaleSchema, id: z.string().min(1) });
 
 export function inviaConWebhook(url: string, timeoutMs = 15_000): InviaSlack {
   return async (testo) => {
@@ -53,16 +65,21 @@ export function inviaConWebhook(url: string, timeoutMs = 15_000): InviaSlack {
   };
 }
 
-/** `immobili-20261119T060012Z`: the update's own name. */
-function idAggiornamento(scope: string, inizio: Date): string {
-  return `${scope}-${inizio
-    .toISOString()
-    .replace(/[-:]/g, '')
-    .replace(/\.\d+Z$/, 'Z')}`;
+function rifiutato(r: slackSettimanaleRepo.Rifiuto | null): void {
+  if (r === 'gia_inviato') throw new ApiError(409, 'errors.slackSettimanale.giaInviato');
+  if (r === 'non_approvato') throw new ApiError(409, 'errors.slackSettimanale.nonApprovato');
 }
 
 export function registerDigestModule(app: FastifyInstance, deps: DigestDeps): void {
-  const { db, invia, verifica, baseUrl } = deps;
+  const { db, invia, verifica } = deps;
+  const s: SettimanaDeps = {
+    db,
+    invia,
+    baseUrl: deps.baseUrl,
+    ora: deps.ora ?? (() => new Date()),
+  };
+
+  // ---- the scraper's Monday call ----
 
   app.post('/slack/digest', { config: { auth: { public: true } } }, async (req) => {
     if (!invia || !verifica) throw new ApiError(404, 'errors.common.notFound');
@@ -72,74 +89,121 @@ export function registerDigestModule(app: FastifyInstance, deps: DigestDeps): vo
       typeof auth === 'string' && auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
     const chi = token ? await verifica(token).catch(() => null) : null;
     if (!chi) throw new ApiError(401, 'errors.auth.unauthenticated');
-
-    const body = RichiestaSchema.safeParse(req.body);
-    if (!body.success) throw new ApiError(400, 'errors.common.validation');
-    const { scope } = body.data;
-    const inizio = new Date(body.data.started_at);
-    const eta = Date.now() - inizio.getTime();
-    if (eta < -5 * 60 * 1000 || eta > MAX_ETA_MS) {
-      throw new ApiError(400, 'errors.digest.aggiornamentoScaduto');
-    }
-    // Over, not running: the scope's last success is at or after its start.
-    const meta = await metaRepo.getScopeMeta(db, scope);
-    if (!meta || new Date(meta.last_success_at).getTime() < inizio.getTime()) {
-      throw new ApiError(409, 'errors.digest.nonConcluso');
+    // The daily `{scope, started_at}` of before 2026-12 is refused here.
+    if (!RichiestaSchema.safeParse(req.body).success) {
+      throw new ApiError(400, 'errors.common.validation');
     }
 
-    const id = idAggiornamento(scope, inizio);
-    const prenotazione = await slackDigestRepo.prenota(db, id, scope, inizio);
-    if (prenotazione !== 'prenotato') return { esito: prenotazione, lotti: 0, messaggi: 0 };
-
-    const lotti: Listing[] = [];
-    let inviati = 0;
-    try {
-      // The window opens where the scope's last posted digest left off, not at
-      // this update's start: lots first seen by an update that failed at its
-      // very end are not lost (20/11/2026). Never later than this update's
-      // start, never more than a week back.
-      const ultimo = await slackDigestRepo.ultimoInviato(db, scope, id);
-      const dal = new Date(
-        Math.max(
-          Date.now() - FINESTRA_MAX_MS,
-          Math.min(inizio.getTime(), ultimo?.getTime() ?? inizio.getTime()),
-        ),
-      );
-      // Single-field range: the automatic index serves it.
-      const snap = await db
-        .collection('listings')
-        .where('first_seen_at', '>=', Timestamp.fromDate(dal))
-        .get();
-      for (const doc of snap.docs) {
-        const l = ListingSchema.safeParse(firestoreToPlain(doc.data()));
-        if (!l.success) {
-          req.log.warn({ id: doc.id }, 'slack digest: listing skipped, unexpected shape');
-          continue;
-        }
-        if (l.data.scope === scope && l.data.archived_at === null) lotti.push(l.data);
-      }
-      const messaggi = componiDigest({ scope, quando: inizio, lotti, baseUrl });
-      // In order, one after the other: Slack shows them as sent.
-      for (const testo of messaggi) {
-        await invia(testo);
-        inviati += 1;
-      }
-    } catch (err) {
-      req.log.error({ err, id }, 'slack digest failed');
-      await slackDigestRepo.concludi(db, id, {
-        stato: 'errore',
-        lotti: lotti.length,
-        messaggi: inviati,
-        errore: (err instanceof Error ? err.message : String(err)).slice(0, 200),
-      });
+    const settimana = settimanaChiusa(s.ora());
+    const esiti = {} as Record<TipoSettimanale, EsitoInvio>;
+    for (const tipo of TIPI_SETTIMANALE) {
+      esiti[tipo] = await inviaMessaggio(s, tipo, settimana, req.log);
+    }
+    req.log.info({ settimana: settimana.dal, esiti, chi }, 'slack settimanale');
+    // A Slack failure: the scraper asks again later; what went out stays out.
+    if (Object.values(esiti).includes('errore')) {
       throw new ApiError(502, 'errors.digest.invioFallito');
     }
-    await slackDigestRepo.concludi(db, id, {
-      stato: 'inviato',
-      lotti: lotti.length,
-      messaggi: inviati,
+    return { settimana: settimana.dal, esiti };
+  });
+
+  // ---- the administrator's preview ----
+
+  const soloAdmin = { config: { auth: { role: 'admin' as const } } };
+
+  async function nomi(): Promise<Map<string, string>> {
+    return new Map((await usersRepo.listAll(db)).map((u) => [u.id, u.username]));
+  }
+
+  async function registra(
+    actorId: string,
+    tipo: TipoSettimanale,
+    dal: string,
+    details: Record<string, unknown>,
+  ): Promise<void> {
+    await adminEventsRepo.append(db, {
+      type: 'slack_settimanale_changed',
+      actor_id: actorId,
+      subject: `slack/${tipo}-${dal}`,
+      details,
     });
-    req.log.info({ id, lotti: lotti.length, messaggi: inviati, chi }, 'slack digest sent');
-    return { esito: 'inviato', lotti: lotti.length, messaggi: inviati };
+  }
+
+  app.get('/admin/slack/settimana', soloAdmin, async (req) => {
+    const settimana = settimanaChiusa(s.ora());
+    const n = await nomi();
+    const messaggi = [];
+    for (const tipo of TIPI_SETTIMANALE) {
+      messaggi.push((await statoMessaggio(s, tipo, settimana, n, req.log)).vista);
+    }
+    return SlackSettimanaResponseSchema.parse({
+      dal: settimana.dal,
+      al: settimana.al,
+      invio_previsto: invioPrevisto(settimana).toISOString(),
+      messaggi,
+    });
+  });
+
+  async function escludi(req: { params: unknown; user?: { id: string } }, fuori: boolean) {
+    const p = ParamsLottoSchema.safeParse(req.params);
+    if (!p.success) throw new ApiError(400, 'errors.common.validation');
+    const settimana = settimanaChiusa(s.ora());
+    rifiutato(await slackSettimanaleRepo.escludi(db, p.data.tipo, settimana, p.data.id, fuori));
+    await registra(req.user!.id, p.data.tipo, settimana.dal, {
+      azione: fuori ? 'tolta' : 'rimessa',
+      listing_id: p.data.id,
+    });
+  }
+
+  app.put('/admin/slack/settimana/:tipo/esclusi/:id', soloAdmin, async (req, reply) => {
+    await escludi(req, true);
+    return reply.code(204).send();
+  });
+
+  app.delete('/admin/slack/settimana/:tipo/esclusi/:id', soloAdmin, async (req, reply) => {
+    await escludi(req, false);
+    return reply.code(204).send();
+  });
+
+  app.post('/admin/slack/settimana/:tipo/approva', soloAdmin, async (req) => {
+    const p = ParamsSchema.safeParse(req.params);
+    if (!p.success) throw new ApiError(400, 'errors.common.validation');
+    const { tipo } = p.data;
+    const settimana = settimanaChiusa(s.ora());
+    rifiutato(await congelaMessaggio(s, tipo, settimana, req.user!.id));
+    await registra(req.user!.id, tipo, settimana.dal, { azione: 'approvato' });
+    // Approved after its Monday 09:00: no call will come for it — out now.
+    const esito =
+      s.ora() >= invioPrevisto(settimana) && invia
+        ? await inviaMessaggio(s, tipo, settimana, req.log)
+        : null;
+    if (esito === 'errore') throw new ApiError(502, 'errors.digest.invioFallito');
+    return { stato: esito === 'inviato' ? 'inviato' : 'approvato' };
+  });
+
+  app.delete('/admin/slack/settimana/:tipo/approva', soloAdmin, async (req, reply) => {
+    const p = ParamsSchema.safeParse(req.params);
+    if (!p.success) throw new ApiError(400, 'errors.common.validation');
+    const settimana = settimanaChiusa(s.ora());
+    rifiutato(await slackSettimanaleRepo.annulla(db, p.data.tipo, settimana));
+    await registra(req.user!.id, p.data.tipo, settimana.dal, { azione: 'annullato' });
+    return reply.code(204).send();
+  });
+
+  // By hand, when the Monday call did not come (the Mac was off).
+  app.post('/admin/slack/settimana/:tipo/invia', soloAdmin, async (req) => {
+    const p = ParamsSchema.safeParse(req.params);
+    if (!p.success) throw new ApiError(400, 'errors.common.validation');
+    if (!invia) throw new ApiError(404, 'errors.common.notFound');
+    const settimana = settimanaChiusa(s.ora());
+    const esito = await inviaMessaggio(s, p.data.tipo, settimana, req.log);
+    if (esito === 'non_ancora') throw new ApiError(409, 'errors.slackSettimanale.nonAncora');
+    if (esito === 'non_approvato') throw new ApiError(409, 'errors.slackSettimanale.nonApprovato');
+    if (esito === 'gia_inviato' || esito === 'in_corso') {
+      throw new ApiError(409, 'errors.slackSettimanale.giaInviato');
+    }
+    if (esito === 'errore') throw new ApiError(502, 'errors.digest.invioFallito');
+    await registra(req.user!.id, p.data.tipo, settimana.dal, { azione: 'inviato' });
+    return { stato: 'inviato' };
   });
 }

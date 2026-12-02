@@ -2,14 +2,17 @@
 
 > Companion document to [`SPECIFICATIONS.md`](SPECIFICATIONS.md), expanding §5. Everything in this document is a **pure function of stored listing fields** (`DATA_MODEL.md` Part A §3.1): no rule reads anything else, no rule writes anything, and no classification is ever stored. The rules are implemented **once**, in `packages/shared/domain/`, as pure TypeScript functions with exhaustive unit tests (`TESTING.md` §2), and consumed by the server's snapshot builder. Changing a rule is a constant edit — effective on the next snapshot rebuild, with no migration and no re-scrape.
 
-## 1. The two areas
+## 1. The three areas
 
 Every listing belongs to exactly one **area**, decided by its stored `scope` field (never derived from asset codes):
 
-| `scope` | Area | Clustered by |
+| `scope` | Area (URL) | Clustered by |
 |---|---|---|
-| `immobili` | **Cluster Immobiliari** (real estate) | Geographic risk (§2) |
-| `corporate` | **Cluster Crediti** (credits & company shares) | Asset type (§3) |
+| `immobili` | **Cluster Immobiliari** (`/aste/immobili`, real estate) | Geographic risk (§2) |
+| `selezionate` | **Aste selezionate** (`/aste/selezionate`, real estate, added 2026-12) | Which rule keeps the lot (§2.1) |
+| `corporate` | **Cluster Crediti** (`/aste/crediti`, credits & company shares) | Asset type (§3) |
+
+Both real-estate areas get geography (drill-down by region and province), occupancy and OMI; only `immobili` has exclusions (§5) and automatic calendar assignment (§8). Each area is also a view a colleague must be granted (`DATA_MODEL.md` §9).
 
 ## 2. Real-estate clusters (by `regione`)
 
@@ -24,6 +27,17 @@ A real-estate listing is assigned to exactly one of five clusters by its `region
 | 5 | **Black Zone** — Non Geolocalizzati | Catch-all for listings PVP does not geolocate in its structured fields | (assigned by absence: `regione` is null **or** not one of the 20 recognized regions) |
 
 The three geography fields are null together when PVP recorded only a free-text address (`DATA_MODEL.md` §3.1) — such listings land in the Black Zone by the absence rule. An unrecognized region spelling also lands in the Black Zone (defensive default), and the snapshot builder logs it: it means either a PVP labeling change or a constants gap.
+
+## 2.1 «Aste selezionate» — two groups (added 2026-12)
+
+Real-estate lots the extraction-category selection leaves out — esecuzioni, divisioni, liquidazioni controllate and every other rito not enabled (`DATA_MODEL.md` §7) — that the scraper keeps anyway because they pass one of two rules (pvp-scraper `DATA_MODEL.md` §3.7). The scraper decides which lots; the dashboard only splits them, by the same places:
+
+| # | Group | Rule |
+|---|---|---|
+| 1 | **Grandi città** — da 200.000 € | Base price (`valore_richiesto`) **≥ 200.000 €** in the comune of Roma, Napoli, Torino, Bologna, Firenze, Venezia, Verona, Trento, Bolzano or Aosta, or anywhere in the province of **Milano** (Monza e della Brianza is a province of its own) |
+| 2 | **Occupati** — da 400.000 €, tutta Italia | Everything else: base price **≥ 400.000 €**, anywhere, an item PVP marks «Occupato» and none «Occupato senza titolo». PVP has no «occupied with title»: «Occupato» also covers a home lived in by the debtor |
+
+A lot that passes both rules is a Grandi città lot. Places match by name as PVP writes them, ignoring case, spacing and the «/» alternatives («Bolzano/Bozen»); a town needs its province too, so a namesake elsewhere does not count. The places and thresholds live in `constants/luoghiTop.ts` — the scraper keeps its own copy (its `CONFIGURATION.md` §11): change both together. A lot in the selection is never here: the two real-estate areas never overlap, and a lot whose rito the admin enables moves to Immobili at the next update. No exclusions (§5) apply: esecuzioni are what the area is for. Every lot is in the Principali bucket (§4 — no FALL/NFAL rito reaches it).
 
 ## 3. Credits & company-shares clusters (by `cod_tipo_categ_lotto`)
 
@@ -256,19 +270,24 @@ The rule is deliberately not "25% per attempt": art. 591 c.p.c. allows *up to* a
 
 Codes are kept as written: a partita IVA with a leading zero, a number like «29-1» that Excel would read as a date, are written as `="…"`, which Excel shows as text. A cell starting with «=», «+», «-» or «@» is prefixed with «'» so that Excel never runs a name or a note as a formula.
 
-## 18. The daily Slack digest (`DATA_MODEL.md` §24, added 2026-11)
+## 18. The weekly Slack digest (`DATA_MODEL.md` §24; daily until 2026-12)
 
-**When.** Every day at **09:00**, after the morning updates (immobili 07:00, crediti 07:45): the scraper's machine asks the dashboard for each scope's latest completed update (`pvp-scraper slack-digest --scope all`, a LaunchAgent), and the dashboard posts it to the digest channel — immobili first, then crediti. The updates themselves no longer post anything. Each update is posted once; an update not over, or more than 36 hours old, is not posted. If the Mac sleeps through 09:00, launchd starts every missed job at once on wake — the runs and the digest together — so the digest waits for that day's runs (checking every 5 minutes, up to 4 hours of clock time) and posts **each scope as soon as its run of the day is over** — crediti never wait for immobili; a scope whose run of the day never finishes is not posted that day.
+**The week.** Friday to Thursday, Italian time. A message is made of the lots **first seen** that week (`first_seen_at` from Friday 00:00 to Thursday 24:00) that are still on sale; lots first seen on a Friday belong to the next week.
 
-**Which lots.** Those first seen since the scope's last posted digest (`first_seen_at` at or after it — or after the update's start when that is earlier, and never more than a week back), not archived: a lot first seen by an update that failed at its very end is not lost, it goes out with the next digest (20/11/2026). Then, minus those the clusters exclude (§5). Sorted into zones exactly as the clusters (§§2–3).
+**Two messages.**
+- **Immobili** — the Immobili zones and, after them, the aste selezionate:
+  - **3** lots per zone (Red, Blue Chip, Green, Grey, Black), minus those the clusters exclude (§5): first the zone's **top** lots, marked ⭐ — worth at least **200.000 €** in the places of §2.1 (Milano with its province, and the ten capitals as towns) — then its other lots, highest value first;
+  - the **10** most valuable of each group of the aste selezionate (§2.1), with their occupancy on the lot's line.
+- **Crediti** — the **10** most valuable of each cluster (Crediti, Partecipazioni, Marchi e Brevetti).
+- A section with more lots than it shows ends with «… e altri N nella dashboard»; a section with nothing is left out; a week with nothing says so in one line.
 
-- **Immobili.** **3** lots per zone (Red, Blue Chip, Green, Grey, Black). First the zone's **top** lots, marked ⭐ — new lots worth at least **200.000 €** in the provinces of Roma, Milano, Venezia, Trento, Bolzano (PVP: «Bolzano/Bozen») and Aosta, and in the towns of Napoli and Torino (not their provinces); so Napoli sits in the Red Zone, Roma, Milano, Torino and Venezia in the Blue Chip — then the zone's other new lots, highest value first, until there are three. No separate Top section, no «…e altri» (owner's calls, 2026-11-18: the message was too long; every zone shows three).
-- **Crediti.** Every new lot, cluster by cluster (Crediti, Partecipazioni, Marchi e Brevetti).
-- A zone with nothing to show is left out; an update with nothing new says so in one line.
+**Approval.** From Friday an administrator sees, in `/admin/slack`, each message exactly as it would go out — lot by lot, and its Slack text. They can take a lot out (the next one moves up in its place) and put it back; then they **approve** each message on its own. Approving freezes the message: what goes out is what was approved, minus lots withdrawn since. Any change after the approval withdraws it. **Without an approval the message does not go out.** From Friday until it is approved, the administrators' landing page says so.
 
-**Each lot.** What it is (an emoji for the kind of property, or the cluster's), where (town, and province when different), value, sale date; which procedure sells it — «Vende un fallimento», «Vende una liquidazione giudiziale», «Vende un concordato», else the procedure as PVP writes it — with court and number; then «Apri nell'app» (the lot's scheda) and «Annuncio PVP». A blank line between lots, two before a zone. A digest too long for one Slack message (≈3.500 characters) goes out as several, never splitting a lot.
+**When.** **Monday at 09:00**: the scraper's machine asks the dashboard (`pvp-scraper slack-digest`, a LaunchAgent; retried for hours if the network is not back yet), and the dashboard posts the approved messages of the week, each once. Never before Monday 09:00. A message approved after that goes out at the approval itself; one Slack refused stays approved, is posted again at the next ask, and shows «Invia ora» to the administrator, as does an approved message whose Monday call never came (the Mac was off). Once posted — or while being posted — a message no longer changes.
 
-**Who is trusted.** The request carries a Google identity token of the scraper's service account; nothing else is accepted. The webhook of the channel is a secret on the server only.
+**Each lot.** What it is (an emoji for the kind of property, or the cluster's), where (town, and province when different), value, sale date; for the aste selezionate, the occupancy; which procedure sells it — «Vende un fallimento», «Vende una liquidazione giudiziale», «Vende un concordato», else the procedure as PVP writes it — with court and number; then «Apri nell'app» (the lot's scheda) and «Annuncio PVP». A blank line between lots, two before a section. A message too long for one Slack post (≈3.500 characters) goes out as several, never splitting a lot.
+
+**Who is trusted.** The posting request carries a Google identity token of the scraper's service account; nothing else is accepted. The preview and the approval are administrators' only. The webhook of the channel is a secret on the server only.
 
 ## Appendix A (informative) — Procedural-category catalog
 

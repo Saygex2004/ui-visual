@@ -22,6 +22,7 @@ import {
   isEligibleForCalendar,
   diversifiedDraw,
   DEFAULT_CALENDAR_TARGET,
+  SCOPES,
   type CalendarDay,
   type DiversifiableListing,
   type Listing,
@@ -249,14 +250,9 @@ export async function byIdAssign(
   listingIds: readonly string[],
 ): Promise<ByIdAssignResult> {
   const uniqueIds = [...new Set(listingIds)];
-  const [immobili, corporate] = await Promise.all([
-    listingsRepo.getByScope(db, 'immobili'),
-    listingsRepo.getByScope(db, 'corporate'),
-  ]);
+  const perScope = await Promise.all(SCOPES.map((scope) => listingsRepo.getByScope(db, scope)));
   const existingListings = new Map(
-    [...immobili.active, ...immobili.archived, ...corporate.active, ...corporate.archived].map(
-      (l) => [String(l.id), l] as const,
-    ),
+    perScope.flatMap((s) => [...s.active, ...s.archived]).map((l) => [String(l.id), l] as const),
   );
 
   const dayRef = db.collection(DAYS_COLLECTION).doc(dayDocId(userId, date));

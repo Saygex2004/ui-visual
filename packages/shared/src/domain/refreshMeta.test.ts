@@ -35,6 +35,17 @@ describe('mapRefreshMetadata (DOMAIN_RULES §10)', () => {
     expect(out.omi).toBeNull();
   });
 
+  it('aste selezionate: OMI like immobili, but no excluded_by_rules', () => {
+    const out = mapRefreshMetadata({
+      scope: 'selezionate',
+      meta: scopeMeta,
+      omiMeta,
+      excludedByRules: 8,
+    });
+    expect(out.excluded_by_rules).toBeNull();
+    expect(out.omi).toEqual(omiMeta);
+  });
+
   it('absent meta → never-fetched fallback (nulls)', () => {
     const out = mapRefreshMetadata({ scope: 'immobili', meta: null, excludedByRules: 5 });
     expect(out.last_success_at).toBeNull();

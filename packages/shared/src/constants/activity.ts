@@ -61,6 +61,9 @@ export const ADMIN_EVENT_TYPES = [
   'carta_azienda_changed',
   'bacheca_changed',
   'procedure_changed',
+  /** The weekly Slack digest: approved, approval withdrawn, a lot taken out
+   *  or put back, sent by hand (details.azione). */
+  'slack_settimanale_changed',
 ] as const;
 
 export type AdminEventType = (typeof ADMIN_EVENT_TYPES)[number];

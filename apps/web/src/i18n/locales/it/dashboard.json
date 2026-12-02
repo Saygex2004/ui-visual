@@ -8,6 +8,8 @@
     "statLoading": "Caricamento…",
     "immobiliTitle": "Cluster Immobiliari",
     "immobiliDescription": "Aste immobiliari, organizzate per cluster di rischio geografico.",
+    "selezionateTitle": "Aste selezionate",
+    "selezionateDescription": "Esecuzioni e altre aste fuori dai fallimenti: da 200.000 € nelle grandi città, da 400.000 € gli occupati.",
     "creditiTitle": "Cluster Crediti",
     "creditiDescription": "Aste di crediti ceduti, quote societarie, marchi e brevetti da procedure giudiziarie.",
     "titoli": {
@@ -27,6 +29,7 @@
     "lavoriDescrizione": "Temporaneamente non disponibile: ci stiamo lavorando. Riprova più tardi.",
     "nomeVista": {
       "immobili": "Cluster Immobiliari",
+      "selezionate": "Aste selezionate",
       "crediti": "Cluster Crediti",
       "pratiche": "Pratiche cartacee",
       "carta": "Carta intestata",
@@ -37,6 +40,7 @@
   "area": {
     "title": {
       "immobili": "Cluster Immobiliari",
+      "selezionate": "Aste selezionate",
       "crediti": "Cluster Crediti"
     },
     "backControl": "← Torna alla scelta",
@@ -67,7 +71,9 @@
       "black": "Black Zone — Non Geolocalizzati",
       "crediti": "Crediti — Cessione di Crediti",
       "partecipazioni": "Partecipazioni — Quote Societarie",
-      "marchi_brevetti": "Marchi e Brevetti — Proprietà Intellettuale"
+      "marchi_brevetti": "Marchi e Brevetti — Proprietà Intellettuale",
+      "grandi_citta": "Grandi città — da 200.000 €",
+      "occupati": "Occupati — da 400.000 €, tutta Italia"
     },
     "subtitle": {
       "red": "Alto rendimento, alto rischio operativo: presenza di criminalità organizzata, tribunali molto lenti.",
@@ -77,7 +83,9 @@
       "black": "Listing che PVP non geolocalizza nei campi strutturati.",
       "crediti": "Cessioni di crediti da procedure giudiziarie.",
       "partecipazioni": "Quote societarie da procedure giudiziarie.",
-      "marchi_brevetti": "Marchi, brevetti e domini venduti da procedure giudiziarie."
+      "marchi_brevetti": "Marchi, brevetti e domini venduti da procedure giudiziarie.",
+      "grandi_citta": "Milano con tutta la provincia, e i comuni di Roma, Napoli, Torino, Bologna, Firenze, Venezia, Verona, Trento, Bolzano e Aosta.",
+      "occupati": "In tutta Italia, segnati «Occupato» dal PVP: mai senza titolo. Il PVP non distingue chi abita: può essere anche il debitore."
     }
   },
   "bucket": {

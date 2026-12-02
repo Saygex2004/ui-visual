@@ -26,6 +26,7 @@ function useBreadcrumbKey(): string | null {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   if (pathname.startsWith('/aste/immobili')) return 'dashboard:area.title.immobili';
   if (pathname.startsWith('/aste/crediti')) return 'dashboard:area.title.crediti';
+  if (pathname.startsWith('/aste/selezionate')) return 'dashboard:area.title.selezionate';
   if (pathname.startsWith('/calendario')) return 'userMenu.calendar';
   if (pathname.startsWith('/chat')) return 'userMenu.myChats';
   if (pathname.startsWith('/changelog')) return 'userMenu.changelog';

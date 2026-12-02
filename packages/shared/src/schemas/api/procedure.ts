@@ -55,7 +55,7 @@ export const ProcedureListResponseSchema = z.object({
 /** A lot of the procedure, linking back into its area. */
 export const LottoProceduraSchema = z.object({
   id: z.string(),
-  area: z.enum(['immobili', 'crediti']),
+  area: z.enum(['immobili', 'crediti', 'selezionate']),
   cluster: z.union([z.number().int().positive(), z.literal('archivio')]),
   bucket: z.enum(BUCKETS),
   tipo_bene: z.string().nullable(),

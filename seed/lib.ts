@@ -95,6 +95,7 @@ export const TOP_LEVEL_COLLECTIONS = [
   // Named groups of both views.
   'gruppi',
   'slack_digest',
+  'slack_settimanale',
 ] as const;
 
 export function connectDb(projectId: string): Firestore {

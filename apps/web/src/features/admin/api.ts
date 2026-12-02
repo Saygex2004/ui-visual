@@ -1,5 +1,5 @@
-// Admin accounts + categories + activity + calendar assignment API calls
-// (API_CONTRACT.md §7/§8).
+// Admin accounts + categories + activity + calendar assignment + weekly Slack
+// digest API calls (API_CONTRACT.md §7/§8/§15).
 import { api } from '../../lib/apiClient.js';
 import type {
   SetSlackIdRequest,
@@ -23,6 +23,8 @@ import type {
   CalendarRow,
   SetVisteRequest,
   SetVisteResponse,
+  SlackSettimanaResponse,
+  TipoSettimanale,
 } from '@pvp/shared';
 
 export function fetchUsers(): Promise<UsersResponse> {
@@ -107,4 +109,31 @@ export function setVisteStati(body: SetVisteStatiRequest): Promise<VisteStatiRes
 
 export function setSlackId(userId: string, body: SetSlackIdRequest): Promise<SetSlackIdResponse> {
   return api.post<SetSlackIdResponse>(`/admin/users/${userId}/slack-id`, body);
+}
+
+// ---- the weekly Slack digest (API_CONTRACT.md §15) ----
+
+export function fetchSlackSettimana(): Promise<SlackSettimanaResponse> {
+  return api.get<SlackSettimanaResponse>('/admin/slack/settimana');
+}
+
+export function escludiLottoSlack(
+  tipo: TipoSettimanale,
+  listingId: string,
+  fuori: boolean,
+): Promise<void> {
+  const path = `/admin/slack/settimana/${tipo}/esclusi/${encodeURIComponent(listingId)}`;
+  return fuori ? api.put<void>(path) : api.delete<void>(path);
+}
+
+export function approvaSlack(tipo: TipoSettimanale): Promise<{ stato: string }> {
+  return api.post<{ stato: string }>(`/admin/slack/settimana/${tipo}/approva`);
+}
+
+export function annullaSlack(tipo: TipoSettimanale): Promise<void> {
+  return api.delete<void>(`/admin/slack/settimana/${tipo}/approva`);
+}
+
+export function inviaSlack(tipo: TipoSettimanale): Promise<{ stato: string }> {
+  return api.post<{ stato: string }>(`/admin/slack/settimana/${tipo}/invia`);
 }

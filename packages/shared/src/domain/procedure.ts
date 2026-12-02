@@ -1,6 +1,7 @@
 // The "Procedure concorsuali" view (DOMAIN_RULES.md §13): which procedures it
 // lists, how a row is built, and how a procedure finds its auction lots.
 // Pure: the server feeds it what it already holds in memory.
+import type { AreaSlug } from '../constants/areas.js';
 import type { Bucket } from '../constants/buckets.js';
 import type { TipoProcedura } from '../constants/procedure.js';
 import {
@@ -169,7 +170,7 @@ export function senzaRimosse(
 
 export interface LottoSorgente {
   id: string;
-  area: 'immobili' | 'crediti';
+  area: AreaSlug;
   archiviato: boolean;
   /** Where the lot sits in its area: a cluster number with its tab, or the
    *  archive — so a link lands on the lot's own table, not cluster 1. */
@@ -193,7 +194,7 @@ export interface LottoSorgente {
 
 export interface LottoVista {
   id: string;
-  area: 'immobili' | 'crediti';
+  area: AreaSlug;
   cluster: number | 'archivio';
   bucket: Bucket;
   tipo_bene: string | null;

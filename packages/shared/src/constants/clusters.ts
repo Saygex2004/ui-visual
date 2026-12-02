@@ -5,7 +5,8 @@
 
 export type RealEstateClusterKey = 'red' | 'blue_chip' | 'green' | 'grey' | 'black';
 export type CreditsClusterKey = 'crediti' | 'partecipazioni' | 'marchi_brevetti';
-export type ClusterKey = RealEstateClusterKey | CreditsClusterKey;
+export type SelezionateClusterKey = 'grandi_citta' | 'occupati';
+export type ClusterKey = RealEstateClusterKey | CreditsClusterKey | SelezionateClusterKey;
 
 export interface RealEstateCluster {
   readonly key: RealEstateClusterKey;
@@ -92,6 +93,30 @@ export const CREDITS_CLUSTERS: readonly CreditsCluster[] = [
     number: 3,
     name: 'Marchi e Brevetti — Proprietà Intellettuale',
     routedBy: 'MARCHI',
+  },
+] as const;
+
+/** The «aste selezionate» groups (DOMAIN_RULES.md §2.1): which of the two
+ *  rules keeps the lot. One that passes both is a Grandi città lot. */
+export interface SelezionateCluster {
+  readonly key: SelezionateClusterKey;
+  readonly number: number; // area-local (1..2)
+  readonly name: string;
+  readonly character: string;
+}
+
+export const SELEZIONATE_CLUSTERS: readonly SelezionateCluster[] = [
+  {
+    key: 'grandi_citta',
+    number: 1,
+    name: 'Grandi città — da 200.000 €',
+    character: 'Milano con la provincia e dieci capoluoghi',
+  },
+  {
+    key: 'occupati',
+    number: 2,
+    name: 'Occupati — da 400.000 €, tutta Italia',
+    character: 'Occupati secondo il PVP, mai senza titolo',
   },
 ] as const;
 

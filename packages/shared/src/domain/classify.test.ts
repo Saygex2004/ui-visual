@@ -8,6 +8,7 @@ import {
 } from './classify.js';
 import { REAL_ESTATE_CLUSTERS, RECOGNIZED_REGIONS } from '../constants/clusters.js';
 import { EXCLUSION_CODES } from '../constants/exclusions.js';
+import { inLuogoTop } from '../constants/luoghiTop.js';
 
 describe('area/cluster assignment (DOMAIN_RULES §2–§3)', () => {
   it('each recognized region maps to its declared cluster', () => {
@@ -110,5 +111,47 @@ describe('exclusions (DOMAIN_RULES §5)', () => {
   it('corporate is never evaluated (even with an exclusion code)', () => {
     expect(isExcluded('corporate', 'ESIM')).toBe(false);
     expect(classifyListing({ scope: 'corporate', cod_tipo_rito: 'ESIM' }).excluded).toBe(false);
+  });
+});
+
+describe('aste selezionate (§2.1)', () => {
+  const base = {
+    scope: 'selezionate' as const,
+    cod_tipo_rito: 'EICA',
+    regione: 'Lazio',
+  };
+
+  it('Grandi città from 200.000 € in the listed places, else Occupati', () => {
+    const c = (o: Record<string, unknown>) => classifyListing({ ...base, ...o });
+    expect(c({ provincia: 'Roma', comune: 'Roma', valore_richiesto: 200_000 })).toMatchObject({
+      area: 'selezionate',
+      clusterKey: 'grandi_citta',
+      clusterNumber: 1,
+    });
+    expect(c({ provincia: 'Milano', comune: 'Rho', valore_richiesto: 300_000 }).clusterKey).toBe(
+      'grandi_citta',
+    );
+    expect(c({ provincia: 'Roma', comune: 'Fiumicino', valore_richiesto: 500_000 })).toMatchObject({
+      clusterKey: 'occupati',
+      clusterNumber: 2,
+    });
+  });
+
+  it('never excluded: an esecuzione is what the area is for', () => {
+    expect(
+      classifyListing({ ...base, provincia: 'Roma', comune: 'Roma', valore_richiesto: 1 }).excluded,
+    ).toBe(false);
+    expect(isExcluded('selezionate', 'EICA')).toBe(false);
+  });
+});
+
+describe('inLuogoTop', () => {
+  it('matches spelling, case and the "/" alternatives; a town needs its province', () => {
+    expect(inLuogoTop({ provincia: 'BOLZANO/BOZEN', comune: 'Bolzano' })).toBe(true);
+    expect(inLuogoTop({ provincia: 'Bolzano', comune: 'Bolzano/Bozen' })).toBe(true);
+    expect(inLuogoTop({ provincia: ' Napoli ', comune: 'napoli' })).toBe(true);
+    expect(inLuogoTop({ provincia: 'Vicenza', comune: 'Bolzano Vicentino' })).toBe(false);
+    expect(inLuogoTop({ provincia: 'Monza e della Brianza', comune: 'Monza' })).toBe(false);
+    expect(inLuogoTop({ provincia: null, comune: 'Roma' })).toBe(false);
   });
 });

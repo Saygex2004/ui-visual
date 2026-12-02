@@ -1,7 +1,7 @@
 // "Scegli una vista" landing screen (UI §2.2; Phase 13 layout, restyled
 // 2026-10-28 in the owner's "stile Apple" — design.md § Landing voice):
 // announcements, last-update badge, then the views the account may open (the
-// title is for screen readers only; the cards speak for themselves). The auction areas come first as two wide primary cards; the other
+// title is for screen readers only; the cards speak for themselves). The auction areas come first as wide primary cards (three share a row); the other
 // views follow as tool cards — five views fill two rows. Each card: Apple
 // emoji, state pill, title, description, "Apri ›"; on hover each emoji plays
 // its own small animation. Selecting a card enters the view immediately.
@@ -15,12 +15,14 @@ import { useMe } from '../auth/hooks.js';
 import { useAreaSnapshot } from './hooks.js';
 import { formatTimestamp } from './DataTable/formatting.js';
 import { AnnunciStrip } from '../bacheca/AnnunciStrip.js';
+import { useSlackSettimana } from '../admin/hooks.js';
 import './dashboard.css';
 
 /** One glyph per view (owner request, 2026-10-28 — design.md § Icons).
  *  Decorative: the card's title already names the view. */
 const EMOJI_VISTA: Record<Vista, string> = {
   immobili: '🏠',
+  selezionate: '🎯',
   crediti: '💰',
   pratiche: '📩',
   procedure: '💼',
@@ -33,6 +35,11 @@ const AREAS: { slug: AreaSlug; titleKey: string; descriptionKey: string }[] = [
     slug: 'immobili',
     titleKey: 'landing.immobiliTitle',
     descriptionKey: 'landing.immobiliDescription',
+  },
+  {
+    slug: 'selezionate',
+    titleKey: 'landing.selezionateTitle',
+    descriptionKey: 'landing.selezionateDescription',
   },
   {
     slug: 'crediti',
@@ -75,6 +82,24 @@ function CardBody({
   );
 }
 
+/** Admins only: the week's Slack digest goes out only once approved
+ *  (DOMAIN_RULES.md §18), so a message still waiting says so here. */
+function AvvisoSlack({ admin }: { admin: boolean }) {
+  const { t } = useTranslation('admin');
+  const { data } = useSlackSettimana(admin);
+  const attesa = data?.messaggi.some((m) => m.stato === 'da_approvare' || m.stato === 'errore');
+  if (!admin || !attesa) return null;
+  return (
+    <p className="landing-avviso" role="status">
+      <span aria-hidden="true">{'📣 '}</span>
+      {t('slack.avvisoHome')}{' '}
+      <Link to="/admin/slack" className="landing-avviso-link">
+        {t('slack.avvisoHomeLink')}
+      </Link>
+    </p>
+  );
+}
+
 export function LandingScreen() {
   const { t } = useTranslation('dashboard');
   const { data: me } = useMe();
@@ -113,9 +138,12 @@ export function LandingScreen() {
   // — once a minute, forever, thanks to the poll.
   const immobili = useAreaSnapshot('immobili', hasVista(conto, 'immobili', stati));
   const crediti = useAreaSnapshot('crediti', hasVista(conto, 'crediti', stati));
-  const snapshots = { immobili, crediti } as const;
+  const selezionate = useAreaSnapshot('selezionate', hasVista(conto, 'selezionate', stati));
+  const snapshots = { immobili, crediti, selezionate } as const;
+  const aree = AREAS.filter((area) => hasVista(conto, area.slug, stati));
 
-  const lastSuccess = [immobili.data?.meta.last_success_at, crediti.data?.meta.last_success_at]
+  const lastSuccess = [immobili, crediti, selezionate]
+    .map((s) => s.data?.meta.last_success_at)
     .filter((v): v is string => Boolean(v))
     .sort()
     .at(-1);
@@ -145,6 +173,7 @@ export function LandingScreen() {
           news for everyone, and below the cards it would be read last. */}
       <div className="landing-annunci">
         <AnnunciStrip />
+        <AvvisoSlack admin={conto.role === 'admin'} />
       </div>
       {/* The page's title, for assistive technology only: the owner wanted
           the cards to speak for themselves (2026-10-28), but a page without
@@ -156,8 +185,9 @@ export function LandingScreen() {
           {t('landing.updatedBadge', { when: formatTimestamp(lastSuccess) })}
         </Badge>
       ) : null}
-      <div className="landing-options">
-        {AREAS.filter((area) => hasVista(conto, area.slug, stati)).map((area) => {
+      {/* Three auction areas share one row; two take half each. */}
+      <div className="landing-options" data-aree={aree.length}>
+        {aree.map((area) => {
           const totalStored = snapshots[area.slug].data?.meta.total_stored;
           return (
             <Link
@@ -206,7 +236,17 @@ export function LandingScreen() {
             {strumento('carta')}
           </Link>
         ) : null}
-        {(['immobili', 'crediti', 'pratiche', 'procedure', 'sister', 'carta'] as const)
+        {(
+          [
+            'immobili',
+            'selezionate',
+            'crediti',
+            'pratiche',
+            'procedure',
+            'sister',
+            'carta',
+          ] as const
+        )
           .filter(lavori)
           .map((v) => (
             // Not a link: there is nothing to open, so nothing to click or focus.

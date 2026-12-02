@@ -9,7 +9,7 @@
 | `listings`, `omi_prices`, `meta`, `runs` | scraper project only | this application | Part A |
 | `procedure_concorsuali` | scraper project only (a separate, manually-run source within it — §17) | this application | Part A §17 |
 | `settings` | this application (admin panel); the scraper's CLI wrote it as a stopgap before this app existed | scraper (at save time) + this application | Part A §7 |
-| `users`, `sessions`, `ratings`, `chat_threads` (+ subcollections), `attachments`, `user_counters`, `calendar_days`, `assignment_index`, `listing_activity`, `admin_events`, `bacheca` (§18), `procedure_operatore`, `procedure_schede` and `procedure_rimosse` (§19), `procedure_relazioni` (§20), `sister_persone` (§21), `sister_partecipazioni` (§22), `gruppi` (§23), `slack_digest` (§24) | this application only | this application | Part B |
+| `users`, `sessions`, `ratings`, `chat_threads` (+ subcollections), `attachments`, `user_counters`, `calendar_days`, `assignment_index`, `listing_activity`, `admin_events`, `bacheca` (§18), `procedure_operatore`, `procedure_schede` and `procedure_rimosse` (§19), `procedure_relazioni` (§20), `sister_persone` (§21), `sister_partecipazioni` (§22), `gruppi` (§23), `slack_settimanale` and the retired `slack_digest` (§24) | this application only | this application | Part B |
 
 Binding rules:
 
@@ -42,7 +42,7 @@ One document per auction lot ever seen by the scraper. Documents are **never del
 | Field | Type | Null? | Meaning |
 |---|---|---|---|
 | `id` | integer | no | The PVP listing id, duplicated from the document id for queries and exports |
-| `scope` | string | no | Which scraper refresh owns the record: `"immobili"` or `"corporate"` — stored explicitly, never derived from asset codes |
+| `scope` | string | no | Which scraper refresh owns the record: `"immobili"`, `"corporate"` or `"selezionate"` — stored explicitly, never derived from asset codes. `selezionate` (added 2026-12): real-estate lots outside the category selection kept by one of the «aste selezionate» rules (`DOMAIN_RULES.md` §2.1), written by the immobili refresh with their own `meta/selezionate` and `runs` |
 | `tipo_bene` | string | yes | Asset-type label (property type, or "company share"/"credit" label) |
 | `cod_tipo_categ_lotto` | string | yes | Raw asset-category code — the credits area's routing input (`DOMAIN_RULES.md` §3) |
 | `tipo_procedura` | string | yes | Procedure-type label |
@@ -131,7 +131,7 @@ These three documents are also the application's **cache-invalidation signal** (
 
 ## 6. Collection `runs`
 
-One document per scraper execution — its audit trail. **Document id:** scope name + start timestamp (sortable). Fields: `scope` (`immobili`/`corporate`/`omi`), `status` (`success`/`degraded`/`failed`), `started_at`, `finished_at`, `total_enumerated`, `written`, `archived`, `errors`, `selection_codes` (list \| null), `excluded_by_selection` (integer), `error_samples` (list of strings). Display-only on admin surfaces (§1).
+One document per scraper execution — its audit trail. **Document id:** scope name + start timestamp (sortable). Fields: `scope` (`immobili`/`corporate`/`selezionate`/`omi`), `status` (`success`/`degraded`/`failed`), `started_at`, `finished_at`, `total_enumerated`, `written`, `archived`, `errors`, `selection_codes` (list \| null), `excluded_by_selection` (integer), `error_samples` (list of strings). Display-only on admin surfaces (§1).
 
 ## 7. Collection `settings` — the extraction-category selection
 
@@ -501,21 +501,26 @@ Named groups of people of the "Ricerche Sister" view (§21) or of procedures of 
 
 Deleting a person or a hand-entered procedure takes it out of every group of its view; a Fallco procedure no longer listed is left in place and filtered out of the answers. Deleting a group deletes nothing else. Group changes are not in the history (§12): a group is a working list, not a fact about the item. Read whole per view — a few dozen documents.
 
-## 24. The daily Slack digest — `slack_digest` (Part B, added 2026-11)
+## 24. The weekly Slack digest — `slack_settimanale` (Part B, added 2026-12)
 
 > Numbered last for the same append-only reason as §17.
 
-One document per update of a scope digested on Slack (`DOMAIN_RULES.md` §18), so that each update is posted once however many times it is asked for.
+One document per weekly Slack message (Immobili, Crediti) and week (`DOMAIN_RULES.md` §18): what an administrator took out, the approval that freezes the message, and whether it went out — so each message goes out once, and only as approved.
 
-**Collection `slack_digest`** — document id: `<scope>-<start of the update, UTC, compact>` (e.g. `immobili-20261119T060012Z`).
+**Collection `slack_settimanale`** — document id: `<tipo>-<Friday the week starts>` (e.g. `immobili-2026-11-27`). No document = nothing touched yet: to approve, nothing taken out.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `scope` | `immobili` \| `corporate` | The scope updated |
-| `started_at` | timestamp | When the update started. The next digest of the scope takes the lots first seen after this document's `at` (when posted) — see `DOMAIN_RULES.md` §18 |
-| `stato` | `in_corso` \| `inviato` \| `errore` | Posting; posted; failed (may be asked again). An `in_corso` older than 10 minutes — a process that died — may be taken over |
-| `at` | timestamp | Last change |
-| `lotti` / `messaggi` | integer | New lots found; messages posted |
+| `tipo` | `immobili` \| `crediti` | Which message |
+| `dal` / `al` | `YYYY-MM-DD` | The week, Friday to Thursday (Italian calendar) |
+| `stato` | `da_approvare` \| `approvato` \| `in_invio` \| `inviato` \| `errore` | Waiting; approved; being posted (an `in_invio` older than 10 minutes — a process that died — may be taken over); posted; Slack refused (still approved, posted again at the next ask) |
+| `esclusi` | list of listing ids | Lots the administrator took out; the next lot moves up in their place |
+| `approvato` | map, nullable | `{ by, at, sezioni: { <section key>: { ids, altri } } }` — the message frozen at the approval: each section's lots in order, and how many of the week's lots it left out. Null until approved, and again after any change |
+| `at` | timestamp, nullable | When the posting started or ended |
+| `inviato_at` | timestamp, nullable | When it went out |
+| `messaggi` | integer | Slack posts sent |
 | `errore` | string, nullable | What went wrong, short |
 
-Written only by the digest route; nothing reads it but that route and an operator looking into a missing message.
+Written in transactions by the digest module only (`POST /api/slack/digest` and the administrators' `/api/admin/slack/settimana/...`); each administrator action is also appended to `admin_events` as `slack_settimanale_changed` (`subject: slack/<id>`, `details: { azione, listing_id? }`).
+
+**Retired: `slack_digest`** (2026-11 to 2026-12). One document per update of a scope digested daily (`<scope>-<update start, UTC, compact>`; `scope`, `started_at`, `stato`, `at`, `lotti`, `messaggi`, `errore`). Nothing writes or reads it any more; it stays as the record of what went out.

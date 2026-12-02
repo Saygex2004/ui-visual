@@ -109,7 +109,7 @@ describe('SnapshotCache — snapshot content (hand-counted against the fixture)'
 });
 
 describe('SnapshotCache.poll — meta-driven invalidation and activity diffing', () => {
-  it('rebuilds BOTH scopes when the procedures are re-imported', async () => {
+  it('rebuilds EVERY scope when the procedures are re-imported', async () => {
     // Before this signal existed, an import was invisible to a running
     // server: the procedures are baked into the snapshot, but nothing the
     // cache watched had changed — so newly matched procedures appeared only
@@ -125,9 +125,9 @@ describe('SnapshotCache.poll — meta-driven invalidation and activity diffing',
       .set({ last_import_at: Timestamp.now(), total: 3 });
 
     const rebuilt = await cache.poll();
-    // Both, not one: a matching procedure is relevant to immobili and
-    // corporate listings alike, unlike OMI which feeds only immobili.
-    expect([...rebuilt].sort()).toEqual(['corporate', 'immobili']);
+    // All, not one: a matching procedure is relevant to any listing, unlike
+    // OMI which feeds only the real-estate scopes.
+    expect([...rebuilt].sort()).toEqual(['corporate', 'immobili', 'selezionate']);
   });
 
   it('does not rebuild when the procedures signal has not moved', async () => {

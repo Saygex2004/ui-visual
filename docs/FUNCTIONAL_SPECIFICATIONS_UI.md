@@ -79,9 +79,12 @@ The application opens on a centred chooser titled *Scegli una vista* offering tw
 | Area | Label | One-line description |
 |---|---|---|
 | Real estate | **Cluster Immobiliari** | Property auctions, organized by geographic risk cluster. |
+| Real estate | **Aste selezionate** (added 2026-12) | Esecuzioni and other auctions outside the insolvency procedures: from 200.000 € in the big cities, from 400.000 € when occupied. Two clusters, *Grandi città* and *Occupati* (`DOMAIN_RULES.md` §2.1); otherwise the same tables, drill-down, occupancy and OMI as Cluster Immobiliari. |
 | Credits & shares | **Cluster Crediti** | Auctions of company-share quotas and assigned credits from judicial proceedings. |
 
-Selecting an option **enters that area** on its first cluster. Selecting is the only action; there is no further confirmation.
+Selecting an option **enters that area** on its first cluster. Selecting is the only action; there is no further confirmation. When an account sees all three areas they share one row; two take half each.
+
+For administrators, a line above the cards says when the week's Slack digest is waiting for their approval, with a link to it (§8.4).
 
 ### 2.3 Area view structure
 
@@ -333,6 +336,17 @@ Three tasks on the assignment screen:
 2. **Remove assigned procedures.** Pick a user and a day, list what was assigned, then select rows (including a select-all) and remove them. Removal **severs the calendar link only** — it never deletes the listing or any rating it carries.
 3. **Assignment by ID (also credits & company shares).** A search (by id, court, municipality, region, or description) lists matching listings with a selectable checkbox, the **ID**, an area marker (real estate vs corporate), type, court, **Blocco** badge, place, value, and a **completed** state where already rated (shown disabled). Selecting rows and choosing a user and day assigns them — the **only** path by which credits/company shares can enter someone's calendar. Ids that don't exist or are already completed are skipped and reported.
 
+### 8.4 Weekly Slack digest (admins, added 2026-12)
+
+The closed week's two Slack messages (`DOMAIN_RULES.md` §18), one tab each — **Immobili** and **Crediti** — with its state on the tab (*Da approvare*, *Approvato*, *In invio*, *Inviato*, *Invio non riuscito*). Each tab shows:
+
+- the state, who approved and when, or what went wrong, and the actions it allows: **Approva** (*Approva e invia* once Monday 09:00 has passed), **Annulla approvazione**, **Invia ora** (approved, its time has come, not sent);
+- the message section by section, lot by lot, as Slack will show it — ⭐, what and where, value, sale date, occupancy, procedure, court, links to the scheda and to the PVP announcement — each lot with **Togli** (the next one moves up), and «… e altre N nella dashboard» where a section has more;
+- the lots taken out, each with **Rimetti**;
+- the Slack text itself, post by post, folded.
+
+Any change withdraws the approval; a message being posted or posted no longer changes and shows no actions. Reached from the accounts screen's onward links (*Riepilogo Slack*) and from the landing line (§2.2).
+
 ---
 
 ## 9. Archive and same-session past-sale handling
@@ -398,7 +412,7 @@ Each area header shows an update-metadata row: **when** the area's data was last
 | Screen | Purpose | Access |
 |---|---|---|
 | Login / sign-out | Authenticate and end sessions (first sign-in forces a password change) | Public / any signed-in |
-| Dashboard (landing + both areas) | Browse, filter, rate, drill down | Any signed-in |
+| Dashboard (landing + the three areas) | Browse, filter, rate, drill down | Any signed-in, per granted view |
 | Listing workspace (panel) | Full details, rating, related lots, activity history, chat, attachments for one listing | Any signed-in |
 | Calendar month view | Overview of assigned days | Any signed-in |
 | Calendar day view | A day's assigned listings (auto-assigns on first open of today) | Any signed-in |
@@ -407,3 +421,4 @@ Each area header shows an update-metadata row: **when** the area's data was last
 | Administration — accounts | Create/list accounts; links onward | Admin |
 | Administration — extraction categories | Choose which procedural categories are stored | Admin |
 | Administration — calendar assignment | Random / by-id / remove assignments | Admin |
+| Administration — weekly Slack digest | Preview, take lots out, approve, send by hand | Admin |

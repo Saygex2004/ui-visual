@@ -16,3 +16,4 @@ export * from './bacheca.js';
 export * from './procedure.js';
 export * from './sister.js';
 export * from './gruppi.js';
+export * from './slackSettimanale.js';

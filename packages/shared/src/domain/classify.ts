@@ -5,12 +5,15 @@ import {
   CATEG_LOTTO_TO_CLUSTER,
   REAL_ESTATE_CLUSTERS,
   CREDITS_CLUSTERS,
+  SELEZIONATE_CLUSTERS,
   BLACK_ZONE_KEY,
   CREDITS_DEFAULT_CLUSTER,
   type ClusterKey,
   type RealEstateClusterKey,
   type CreditsClusterKey,
+  type SelezionateClusterKey,
 } from '../constants/clusters.js';
+import { nelleGrandiCitta } from '../constants/luoghiTop.js';
 import { FALLIMENTI_RITO_CODES, type Bucket } from '../constants/buckets.js';
 import { EXCLUSION_RITO_CODES } from '../constants/exclusions.js';
 import type { Scope } from '../constants/areas.js';
@@ -25,6 +28,8 @@ export interface ClassifyInput {
   cluster_corporate?: CreditsClusterKey | null;
   cod_tipo_rito?: string | null;
   valore_richiesto?: number | null;
+  provincia?: string | null;
+  comune?: string | null;
 }
 
 export interface ListingClassification {
@@ -39,6 +44,13 @@ export interface ListingClassification {
 
 const RE_CLUSTER_BY_KEY = new Map(REAL_ESTATE_CLUSTERS.map((c) => [c.key, c] as const));
 const CREDITS_CLUSTER_BY_KEY = new Map(CREDITS_CLUSTERS.map((c) => [c.key, c] as const));
+const SELEZIONATE_CLUSTER_BY_KEY = new Map(SELEZIONATE_CLUSTERS.map((c) => [c.key, c] as const));
+
+/** The «aste selezionate» group (§2.1): every lot of that scope passed one of
+ *  the two rules, so one outside the town rule is an occupied one. */
+export function assignSelezionateCluster(listing: ClassifyInput): SelezionateClusterKey {
+  return nelleGrandiCitta(listing) ? 'grandi_citta' : 'occupati';
+}
 
 /** Real-estate cluster by region — Black Zone when null/unrecognized (§2). */
 export function assignRealEstateCluster(regione: string | null | undefined): RealEstateClusterKey {
@@ -83,6 +95,21 @@ export function classifyListing(listing: ClassifyInput): ListingClassification {
       clusterName: cluster.name,
       bucket,
       excluded: isExcluded('immobili', listing.cod_tipo_rito),
+      band,
+    };
+  }
+
+  if (listing.scope === 'selezionate') {
+    const clusterKey = assignSelezionateCluster(listing);
+    const cluster = SELEZIONATE_CLUSTER_BY_KEY.get(clusterKey)!;
+    return {
+      area: 'selezionate',
+      clusterKey,
+      clusterNumber: cluster.number,
+      clusterName: cluster.name,
+      bucket,
+      // The scraper stores only what the rules keep: nothing to exclude.
+      excluded: false,
       band,
     };
   }

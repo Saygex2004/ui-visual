@@ -1,15 +1,19 @@
-// Integration — the daily Slack digest route (API_CONTRACT.md §15), over the
-// Firestore emulator, with a fake poster and a fake token check. What
-// matters: only the scraper's token gets in; only a finished, recent update
-// is digested; its own new lots, not older ones; once per update, however
-// often asked; a Slack failure is recorded and can be retried.
+// Integration — the weekly Slack digest (API_CONTRACT.md §15), over the
+// Firestore emulator, with a fake poster, a fake token check and a clock
+// standing on a chosen day. What matters: only the scraper's token gets in;
+// nothing goes out without an administrator's approval; what they approve is
+// what goes out, once, never before Monday 09:00; a change withdraws the
+// approval; a Slack failure is recorded and can be retried.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { Timestamp } from 'firebase-admin/firestore';
+import type { SlackSettimanaResponse } from '@pvp/shared';
 import { loadConfig } from '../../config.js';
 import { buildApp } from '../../app.js';
 import type { SnapshotCache } from '../../cache/index.js';
+import { usersRepo } from '../../repositories/index.js';
 import { reseed, testDb } from '../../testSupport/emulator.js';
+import { loginAs } from '../../testSupport/auth.js';
 
 const TEST_ENV = {
   PVPDASH_FIRESTORE_PROJECT_ID: 'demo-pvp-dashboard',
@@ -23,12 +27,20 @@ const TEST_ENV = {
 
 const SCRAPER = 'scraper@demo-pvp-dashboard.iam.gserviceaccount.com';
 
-describe('slack digest (HTTP, over the emulator)', () => {
+// The week of Friday 27 November to Thursday 3 December 2026.
+const VENERDI = new Date('2026-12-04T09:00:00Z');
+const DOMENICA = new Date('2026-12-06T18:00:00Z');
+const LUNEDI_9 = new Date('2026-12-07T08:00:00Z');
+const MARTEDI = new Date('2026-12-08T10:00:00Z');
+const IN_SETTIMANA = Timestamp.fromDate(new Date('2026-11-28T06:30:00Z'));
+
+describe('weekly slack digest (HTTP, over the emulator)', () => {
   let app: FastifyInstance;
   let cache: SnapshotCache | null;
   let inviati: string[];
   let slackGiu: boolean;
-  const inizio = new Date(Date.now() - 60 * 60 * 1000);
+  let adesso: Date;
+  let admin: string;
 
   async function nuovoLotto(id: number, over: Record<string, unknown>) {
     const base = (await testDb().collection('listings').doc('1030').get()).data()!;
@@ -38,34 +50,45 @@ describe('slack digest (HTTP, over the emulator)', () => {
       .set({
         ...base,
         id,
-        first_seen_at: Timestamp.fromMillis(inizio.getTime() + 5 * 60 * 1000),
-        last_seen_at: Timestamp.fromMillis(inizio.getTime() + 5 * 60 * 1000),
+        archived_at: null,
+        first_seen_at: IN_SETTIMANA,
+        last_seen_at: IN_SETTIMANA,
         content_hash: `hash-${id}`,
         link: `https://pvp.giustizia.it/lotto/${id}`,
+        cod_tipo_rito: null,
         ...over,
       });
-  }
-
-  async function concluso(quando: Date) {
-    await testDb()
-      .collection('meta')
-      .doc('immobili')
-      .set({ last_success_at: Timestamp.fromDate(quando) }, { merge: true });
   }
 
   beforeEach(async () => {
     await reseed();
     inviati = [];
     slackGiu = false;
-    await nuovoLotto(7001, {
-      regione: 'Lazio',
-      provincia: 'Roma',
-      comune: 'Roma',
-      valore_richiesto: 900_000,
-      tipo_bene: 'Villa',
+    adesso = VENERDI;
+    const roma = { regione: 'Lazio', provincia: 'Roma', comune: 'Roma' };
+    await nuovoLotto(7001, { ...roma, valore_richiesto: 900_000, tipo_bene: 'Villa' });
+    await nuovoLotto(7002, { ...roma, valore_richiesto: 800_000 });
+    await nuovoLotto(7003, { ...roma, valore_richiesto: 700_000 });
+    await nuovoLotto(7004, { ...roma, valore_richiesto: 600_000 });
+    await nuovoLotto(7010, {
+      ...roma,
+      scope: 'selezionate',
+      cod_tipo_rito: 'EICA',
+      valore_richiesto: 300_000,
+      disponibilita: 'Occupato',
     });
-    await nuovoLotto(7002, { regione: 'Puglia', provincia: 'Bari', comune: 'Bari' });
-    await concluso(new Date(inizio.getTime() + 30 * 60 * 1000));
+    await nuovoLotto(7020, {
+      scope: 'corporate',
+      cod_tipo_categ_lotto: 'CREDITI',
+      tipo_bene: 'Credito IVA',
+      valore_richiesto: 50_000,
+    });
+    // First seen the Friday after: next week's news.
+    await nuovoLotto(7030, {
+      ...roma,
+      valore_richiesto: 5_000_000,
+      first_seen_at: Timestamp.fromDate(new Date('2026-12-04T06:30:00Z')),
+    });
     ({ app, cache } = await buildApp(loadConfig(TEST_ENV), testDb(), {
       aiws: null,
       sister: null,
@@ -75,8 +98,10 @@ describe('slack digest (HTTP, over the emulator)', () => {
           inviati.push(testo);
         },
         verifica: async (token) => (token === 'buono' ? SCRAPER : null),
+        ora: () => adesso,
       },
     }));
+    admin = await loginAs(app, 'admin', 'AdminPass123!');
   }, 30_000);
 
   afterEach(async () => {
@@ -84,90 +109,156 @@ describe('slack digest (HTTP, over the emulator)', () => {
     await app.close();
   });
 
-  const chiedi = (body: object, token: string | null = 'buono') =>
+  const lunedi = (body: object = { settimanale: true }, token: string | null = 'buono') =>
     app.inject({
       method: 'POST',
       url: '/api/slack/digest',
       headers: token ? { authorization: `Bearer ${token}` } : {},
       payload: body,
     });
-  const richiesta = { scope: 'immobili', started_at: inizio.toISOString() };
-
-  it('lets in only the scraper', async () => {
-    expect((await chiedi(richiesta, null)).statusCode).toBe(401);
-    expect((await chiedi(richiesta, 'falso')).statusCode).toBe(401);
-    expect(inviati).toEqual([]);
-  });
-
-  it("posts the update's own new lots, once", async () => {
-    const res = await chiedi(richiesta);
+  const adminReq = (method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, cookie = admin) =>
+    app.inject({ method, url: `/api/admin/slack/settimana${url}`, headers: { cookie } });
+  async function anteprima(): Promise<SlackSettimanaResponse> {
+    const res = await adminReq('GET', '');
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ esito: 'inviato', lotti: 2 });
-    const testo = inviati.join('\n');
-    // Roma from 200.000 €: a top lot, in its zone; Bari, not top, fills the Red Zone.
-    expect(testo).toContain('🔵 *Blue Chip Zone');
-    expect(testo).toContain('/aste/immobili/lotto/7001');
-    expect(testo).toContain('/aste/immobili/lotto/7002');
-    // The seeded lots were first seen months ago: not this update's news.
-    expect(testo).not.toContain('/lotto/1030');
+    return res.json();
+  }
+  const ids = (p: SlackSettimanaResponse, tipo: string) =>
+    p.messaggi.find((m) => m.tipo === tipo)!.sezioni.flatMap((s) => s.lotti.map((l) => l.id));
 
-    const doc = (await testDb().collection('slack_digest').get()).docs[0]!.data();
-    expect(doc).toMatchObject({ scope: 'immobili', stato: 'inviato', lotti: 2 });
-
-    const ancora = await chiedi(richiesta);
-    expect(ancora.json()).toMatchObject({ esito: 'gia_inviato' });
-    expect(inviati.join('\n')).toBe(testo);
-  });
-
-  it('takes every lot first seen since the last posted digest, not only since this update', async () => {
-    // Yesterday's digest went out 5 hours ago; an update 2 hours ago failed
-    // at its very end, after storing its new lot; then this update ran.
-    await testDb()
-      .collection('slack_digest')
-      .doc('immobili-ieri')
-      .set({
-        scope: 'immobili',
-        stato: 'inviato',
-        at: Timestamp.fromMillis(inizio.getTime() - 4 * 60 * 60 * 1000),
-      });
-    await nuovoLotto(7003, {
-      first_seen_at: Timestamp.fromMillis(inizio.getTime() - 60 * 60 * 1000),
-    });
-    // First seen before yesterday's digest: already told.
-    await nuovoLotto(7004, {
-      first_seen_at: Timestamp.fromMillis(inizio.getTime() - 6 * 60 * 60 * 1000),
-    });
-    const res = await chiedi(richiesta);
-    expect(res.json()).toMatchObject({ esito: 'inviato', lotti: 3 });
-    const testo = inviati.join('\n');
-    expect(testo).toContain('/aste/immobili/lotto/7003');
-    expect(testo).not.toContain('/aste/immobili/lotto/7004');
-  });
-
-  it('refuses an update still running, or too old', async () => {
-    await concluso(new Date(inizio.getTime() - 24 * 60 * 60 * 1000));
-    const inCorso = await chiedi(richiesta);
-    expect(inCorso.statusCode).toBe(409);
-    expect(inCorso.json().error.key).toBe('errors.digest.nonConcluso');
-
-    const vecchio = await chiedi({
-      scope: 'immobili',
-      started_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-    });
-    expect(vecchio.statusCode).toBe(400);
-    expect(vecchio.json().error.key).toBe('errors.digest.aggiornamentoScaduto');
+  it('lets in only the scraper, and only with the weekly request', async () => {
+    adesso = LUNEDI_9;
+    expect((await lunedi(undefined, null)).statusCode).toBe(401);
+    expect((await lunedi(undefined, 'falso')).statusCode).toBe(401);
+    const vecchia = { scope: 'immobili', started_at: new Date().toISOString() };
+    expect((await lunedi(vecchia)).statusCode).toBe(400);
     expect(inviati).toEqual([]);
   });
 
-  it('records a Slack failure, and a retry posts', async () => {
+  it('nothing goes out without an approval', async () => {
+    adesso = LUNEDI_9;
+    const res = await lunedi();
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({
+      settimana: '2026-11-27',
+      esiti: { immobili: 'non_approvato', crediti: 'non_approvato' },
+    });
+    expect(inviati).toEqual([]);
+  });
+
+  it("the preview: admins only, the week's best, a lot taken out lets the next move up", async () => {
+    const p = await anteprima();
+    expect(p).toMatchObject({
+      dal: '2026-11-27',
+      al: '2026-12-03',
+      invio_previsto: '2026-12-07T08:00:00.000Z',
+    });
+    // Three per zone (the most valuable of the four), the aste selezionate after.
+    expect(ids(p, 'immobili')).toEqual(['7001', '7002', '7003', '7010']);
+    expect(ids(p, 'crediti')).toEqual(['7020']);
+    const immobili = p.messaggi.find((m) => m.tipo === 'immobili')!;
+    expect(immobili).toMatchObject({ stato: 'da_approvare', puo_inviare: false });
+    expect(immobili.sezioni.find((s) => s.chiave === 'blue_chip')!.altri).toBe(1);
+    expect(immobili.testo.join('\n')).toContain('🏙️ *Aste selezionate · Grandi città');
+
+    const u = await usersRepo.getByUsername(testDb(), 'mrossi');
+    await testDb().collection('users').doc(u!.id).update({ must_change_password: false });
+    const utente = await loginAs(app, 'mrossi', 'UserPass123!');
+    expect((await adminReq('GET', '', utente)).statusCode).toBe(403);
+
+    expect((await adminReq('PUT', '/immobili/esclusi/7001')).statusCode).toBe(204);
+    const dopo = await anteprima();
+    expect(ids(dopo, 'immobili')).toEqual(['7002', '7003', '7004', '7010']);
+    expect(dopo.messaggi[0]!.esclusi.map((l) => l.id)).toEqual(['7001']);
+
+    expect((await adminReq('DELETE', '/immobili/esclusi/7001')).statusCode).toBe(204);
+    expect(ids(await anteprima(), 'immobili')).toEqual(['7001', '7002', '7003', '7010']);
+  });
+
+  it('approved on Friday, posted on Monday as approved, once', async () => {
+    expect((await adminReq('POST', '/immobili/approva')).json()).toEqual({ stato: 'approvato' });
+    // A change withdraws the approval; approve again.
+    await adminReq('PUT', '/immobili/esclusi/7002');
+    expect((await anteprima()).messaggi[0]!.stato).toBe('da_approvare');
+    await adminReq('POST', '/immobili/approva');
+    const p = await anteprima();
+    expect(p.messaggi[0]).toMatchObject({ stato: 'approvato', approvato_by_nome: 'admin' });
+
+    // Frozen: a lot first seen in the week but stored after the approval stays out.
+    await nuovoLotto(7005, {
+      regione: 'Lazio',
+      provincia: 'Roma',
+      comune: 'Roma',
+      valore_richiesto: 9_000_000,
+    });
+    expect(ids(await anteprima(), 'immobili')).toEqual(['7001', '7003', '7004', '7010']);
+
+    adesso = DOMENICA;
+    expect((await lunedi()).json().esiti).toEqual({
+      immobili: 'non_ancora',
+      crediti: 'non_ancora',
+    });
+    expect(inviati).toEqual([]);
+
+    adesso = LUNEDI_9;
+    const res = await lunedi();
+    expect(res.json().esiti).toEqual({ immobili: 'inviato', crediti: 'non_approvato' });
+    const testo = inviati.join('\n');
+    expect(testo).toContain('🏠 *Immobili — settimana dal 27/11 al 03/12/2026*');
+    for (const id of ['7001', '7003', '7004', '7010']) expect(testo).toContain(`/lotto/${id}|`);
+    for (const id of ['7002', '7005', '7030', '1030']) expect(testo).not.toContain(`/lotto/${id}|`);
+
+    const doc = (
+      await testDb().collection('slack_settimanale').doc('immobili-2026-11-27').get()
+    ).data()!;
+    expect(doc).toMatchObject({ stato: 'inviato', messaggi: inviati.length, esclusi: ['7002'] });
+
+    expect((await lunedi()).json().esiti.immobili).toBe('gia_inviato');
+    expect(inviati.join('\n')).toBe(testo);
+    // Sent: no more changes.
+    expect((await adminReq('PUT', '/immobili/esclusi/7001')).statusCode).toBe(409);
+    expect((await adminReq('DELETE', '/immobili/approva')).statusCode).toBe(409);
+
+    const eventi = await testDb()
+      .collection('admin_events')
+      .where('type', '==', 'slack_settimanale_changed')
+      .get();
+    expect(eventi.docs.map((d) => d.data().details.azione).sort()).toEqual([
+      'approvato',
+      'approvato',
+      'tolta',
+    ]);
+  });
+
+  it('approved after Monday 09:00 goes out at once', async () => {
+    adesso = MARTEDI;
+    const res = await adminReq('POST', '/crediti/approva');
+    expect(res.json()).toEqual({ stato: 'inviato' });
+    expect(inviati.join('\n')).toContain('💳 *Credito IVA*');
+  });
+
+  it('a withdrawn approval sends nothing', async () => {
+    await adminReq('POST', '/immobili/approva');
+    expect((await adminReq('DELETE', '/immobili/approva')).statusCode).toBe(204);
+    expect((await adminReq('DELETE', '/immobili/approva')).statusCode).toBe(409);
+    adesso = LUNEDI_9;
+    expect((await lunedi()).json().esiti.immobili).toBe('non_approvato');
+    expect(inviati).toEqual([]);
+  });
+
+  it('a Slack failure is recorded; the scraper or the admin sends it again', async () => {
+    await adminReq('POST', '/immobili/approva');
+    adesso = LUNEDI_9;
     slackGiu = true;
-    const giu = await chiedi(richiesta);
-    expect(giu.statusCode).toBe(502);
-    const doc = (await testDb().collection('slack_digest').get()).docs[0]!.data();
-    expect(doc).toMatchObject({ stato: 'errore', messaggi: 0 });
+    expect((await lunedi()).statusCode).toBe(502);
+    const p = await anteprima();
+    expect(p.messaggi[0]).toMatchObject({ stato: 'errore', puo_inviare: true });
+    expect(p.messaggi[0]!.errore).toContain('Slack ha risposto 500');
 
     slackGiu = false;
-    expect((await chiedi(richiesta)).json()).toMatchObject({ esito: 'inviato' });
-    expect(inviati.length).toBeGreaterThan(0);
+    expect((await adminReq('POST', '/immobili/invia')).json()).toEqual({ stato: 'inviato' });
+    expect(inviati.join('\n')).toContain('/lotto/7001|');
+    expect((await adminReq('POST', '/immobili/invia')).statusCode).toBe(409);
+    expect((await adminReq('POST', '/crediti/invia')).statusCode).toBe(409);
   });
 });

@@ -426,3 +426,152 @@
   gap: var(--space-2);
   font-size: var(--text-sm);
 }
+
+/* Weekly Slack digest (UI §8.6): the message as it will go out, lot by lot. */
+.admin-slack-intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.admin-slack-messaggio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.admin-slack-stato {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.admin-slack-stato > .admin-note {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.admin-slack-sezione {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.admin-slack-lotti {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.admin-slack-lotto {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.admin-slack-lotto:last-child {
+  border-bottom: 0;
+}
+
+.admin-slack-lotto-ritirato .admin-slack-lotto-corpo {
+  opacity: 0.6;
+}
+
+.admin-slack-n {
+  min-width: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.admin-slack-lotto-corpo {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.admin-slack-lotto-corpo p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-slack-lotto-titolo {
+  font-size: var(--text-sm);
+  color: var(--color-text-body);
+}
+
+.admin-slack-lotto-fatti {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.admin-slack-lotto-fatti > span:first-child {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--color-text-body);
+}
+
+.admin-slack-lotto-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.admin-slack-lotto-link a {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.admin-slack-lotto-link a:hover,
+.admin-slack-lotto-link a:focus-visible {
+  text-decoration: underline;
+}
+
+.admin-slack-lotto-azione {
+  flex: 0 0 auto;
+}
+
+.admin-slack-testo summary {
+  cursor: pointer;
+  font-size: var(--text-sm);
+  color: var(--color-accent);
+}
+
+.admin-slack-testo pre {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Phone: the button drops under the lot, in line with its text. */
+@media (max-width: 36rem) {
+  .admin-slack-lotto {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    column-gap: var(--space-3);
+    row-gap: var(--space-2);
+  }
+
+  .admin-slack-lotto-azione {
+    grid-column: 2;
+  }
+}

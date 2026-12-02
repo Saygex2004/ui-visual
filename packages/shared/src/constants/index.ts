@@ -4,6 +4,7 @@
 
 export * from './areas.js';
 export * from './clusters.js';
+export * from './luoghiTop.js';
 export * from './buckets.js';
 export * from './exclusions.js';
 export * from './categories.js';

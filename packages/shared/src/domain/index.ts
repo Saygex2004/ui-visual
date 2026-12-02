@@ -24,3 +24,4 @@ export * from './citazioneMail.js';
 export * from './asteRipetute.js';
 export * from './codiceFiscale.js';
 export * from './sister.js';
+export * from './settimana.js';

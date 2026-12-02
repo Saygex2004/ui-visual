@@ -4,7 +4,7 @@
 // builder (count of active immobili excluded per §5), not a `meta` field, and
 // distinct from the scraper's `excluded_by_selection`. Absent `meta` ⇒ the
 // never-fetched fallback (nulls).
-import type { Scope } from '../constants/areas.js';
+import { isRealEstateScope, type Scope } from '../constants/areas.js';
 
 export interface ScopeMetaInput {
   last_success_at: string;
@@ -24,7 +24,7 @@ export interface RefreshMetadata {
   total_stored: number | null;
   detail_errors: number | null;
   excluded_by_rules: number | null; // immobili only
-  omi: { fetched_at: string; semestre: string } | null; // immobili only
+  omi: { fetched_at: string; semestre: string } | null; // real-estate scopes only
 }
 
 export function mapRefreshMetadata(input: {
@@ -35,6 +35,8 @@ export function mapRefreshMetadata(input: {
 }): RefreshMetadata {
   const { scope, meta, omiMeta, excludedByRules } = input;
   const isImmobili = scope === 'immobili';
+  // OMI prices are real estate's, whichever of the two areas.
+  const omi = isRealEstateScope(scope) ? (omiMeta ?? null) : null;
 
   if (meta == null) {
     // Never-fetched fallback.
@@ -44,7 +46,7 @@ export function mapRefreshMetadata(input: {
       total_stored: null,
       detail_errors: null,
       excluded_by_rules: isImmobili ? (excludedByRules ?? null) : null,
-      omi: isImmobili ? (omiMeta ?? null) : null,
+      omi,
     };
   }
 
@@ -54,6 +56,6 @@ export function mapRefreshMetadata(input: {
     total_stored: meta.total_stored,
     detail_errors: meta.detail_errors,
     excluded_by_rules: isImmobili ? (excludedByRules ?? null) : null,
-    omi: isImmobili ? (omiMeta ?? null) : null,
+    omi,
   };
 }

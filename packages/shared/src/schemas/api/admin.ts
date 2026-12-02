@@ -64,7 +64,7 @@ export const RunsResponseSchema = z.object({ runs: z.array(RunSchema) });
 
 export const AdminSearchResultSchema = z.object({
   id: z.string(),
-  area: z.enum(['immobili', 'corporate']),
+  area: z.enum(['immobili', 'corporate', 'selezionate']),
   tipo_bene: z.string().nullable(),
   tribunale: z.string().nullable(),
   comune: z.string().nullable(),

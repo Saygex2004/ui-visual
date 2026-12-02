@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { calendarDate, instant, opaqueString } from '../common.js';
 
-export const ScopeSchema = z.enum(['immobili', 'corporate']);
+export const ScopeSchema = z.enum(['immobili', 'corporate', 'selezionate']);
 
 /** One document published with the lot (DATA_MODEL.md §3.5). `url` is
  *  absolute and ready to download — the scraper resolves the resource host

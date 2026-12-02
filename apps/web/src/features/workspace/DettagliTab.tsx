@@ -98,7 +98,7 @@ export function DettagliTab({
           <dt>{t('details.dataVendita')}</dt>
           <dd>{formatDate(detail.data_vendita)}</dd>
         </div>
-        {detail.scope === 'immobili' ? (
+        {detail.scope !== 'corporate' ? (
           <div>
             <dt>{t('details.disponibilita')}</dt>
             <dd>{formatText(detail.disponibilita)}</dd>

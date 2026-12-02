@@ -70,10 +70,7 @@ export function registerListingsModule(app: FastifyInstance, deps: ListingsModul
     // archived listing's siblings are simply not tracked there (active-only
     // index) — a null blocco block on an archived detail is expected, not a bug.
     const blocco = cache.siblingsFor(listing.scope, key, id);
-    const omi =
-      listing.scope === 'immobili'
-        ? cache.selectOmi('immobili', listing.provincia, listing.comune)
-        : null;
+    const omi = cache.selectOmi(listing.scope, listing.provincia, listing.comune);
     const procedura = cache.selectProcedura(
       listing.scope,
       listing.tribunale,

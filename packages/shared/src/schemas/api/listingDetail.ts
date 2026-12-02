@@ -7,7 +7,7 @@ import { AllegatoSchema, AstaPrecedenteSchema } from '../partA/listing.js';
 import { RatingSchema } from '../partB/ratings.js';
 
 export const ClassificationSchema = z.object({
-  area: z.enum(['immobili', 'corporate']),
+  area: z.enum(['immobili', 'corporate', 'selezionate']),
   cluster_key: z.string(),
   cluster_number: z.number().int(),
   cluster_name: z.string(),
@@ -34,7 +34,7 @@ export const ThreadSummarySchema = z.object({
 export const ListingDetailSchema = z.object({
   // Every stored field, verbatim (untrimmed descrizione).
   id: z.string(),
-  scope: z.enum(['immobili', 'corporate']),
+  scope: z.enum(['immobili', 'corporate', 'selezionate']),
   tipo_bene: z.string().nullable(),
   cod_tipo_categ_lotto: z.string().nullable(),
   tipo_procedura: z.string().nullable(),
