@@ -9,14 +9,13 @@ import {
   SCOPES,
   isRealEstateScope,
   selectOmiEntry,
-  selectProceduraConcorsuale,
+  proceduraMatchKey,
   type Scope,
   type AreaSnapshot,
   type BloccoSibling,
   type OmiPrice,
   type OmiSelection,
   type ProceduraConcorsualeDoc,
-  type ProceduraConcorsualeSelection,
 } from '@pvp/shared';
 import { metaRepo, activityRepo } from '../repositories/index.js';
 import { buildSnapshot } from './build.js';
@@ -138,6 +137,8 @@ export class SnapshotCache {
    * Matched procedura concorsuale for a listing (DOMAIN_RULES.md §12), from
    * the in-memory raw map -- zero further Firestore reads. Not scope-gated
    * (unlike `selectOmi`): relevant to both immobili and corporate listings.
+   * The document itself, so the caller has its id (a hand correction of its
+   * codice fiscale is keyed by it) as well as the facts to show.
    */
   selectProcedura(
     scope: Scope,
@@ -145,15 +146,11 @@ export class SnapshotCache {
     numero: string | null,
     anno: string | null,
     tipoProcedura: string | null,
-  ): ProceduraConcorsualeSelection | null {
+  ): ProceduraConcorsualeDoc | null {
     const state = this.states.get(scope);
     if (!state) return null;
-    return selectProceduraConcorsuale(state.proceduraByKey, {
-      tribunale,
-      numero,
-      anno,
-      tipo_procedura: tipoProcedura,
-    });
+    const key = proceduraMatchKey(tribunale, numero, anno, tipoProcedura);
+    return key === null ? null : (state.proceduraByKey[key] ?? null);
   }
 
   /** Every Fallco procedure the cache holds, once: both scopes load the same

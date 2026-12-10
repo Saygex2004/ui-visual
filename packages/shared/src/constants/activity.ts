@@ -23,6 +23,9 @@ export const ACTIVITY_EVENT_TYPES = [
   // back (DATA_MODEL.md §19).
   'procedura_rimossa',
   'procedura_ripristinata',
+  // A hand entry merged into the same procedure on Fallco (DATA_MODEL.md §19);
+  // recorded on the Fallco procedure, whose history then holds both.
+  'procedura_riconciliata',
   // The curator's report from InfoCamere (DATA_MODEL.md §20): a paid lookup,
   // a paid document request, and the PDF arriving (a system event).
   'relazione_cercata',

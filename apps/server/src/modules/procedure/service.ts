@@ -10,17 +10,23 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import {
   areaSlugForScope,
+  chiaveProceduraOperatore,
   costruisciVistaProcedure,
+  idProceduraFallco,
   idProceduraOperatore,
+  proceduraDocKey,
   senzaRimosse,
   SCOPES,
   type LottoSorgente,
   type ListingRow,
+  type ProceduraConcorsualeDoc,
+  type ProceduraRimossa,
   type VistaProcedure,
   type RigaProcedura,
 } from '@pvp/shared';
 import type { SnapshotCache } from '../../cache/index.js';
 import {
+  procedureCorrezioniRepo,
   procedureOperatoreRepo,
   procedureRimosseRepo,
   procedureSchedeRepo,
@@ -35,6 +41,16 @@ export interface VistaIndicizzata extends VistaProcedure {
   lottiPerId: Map<string, LottoSorgente>;
   /** The keys of the removed Fallco procedures. */
   chiaviRimosse: ReadonlySet<string>;
+  /** Removed Fallco procedures by key: a hand entry's twin may be one. */
+  rimossePerChiave: ReadonlyMap<string, ProceduraRimossa>;
+  /** Hand entries by key (§13's procedure-side key), to pair them with a
+   *  removed Fallco procedure. */
+  operatorePerChiave: ReadonlyMap<string, string>;
+  /** Every Fallco document the cache holds, removed ones included, by
+   *  procedure id (`fc-…`). */
+  fallcoPerId: ReadonlyMap<string, ProceduraConcorsualeDoc>;
+  /** The same documents by key (the first one, should two share it). */
+  fallcoPerChiave: ReadonlyMap<string, string>;
 }
 
 function lottoDaRiga(
@@ -90,6 +106,15 @@ export function lottiDalCache(cache: SnapshotCache): LottoSorgente[] {
   return out;
 }
 
+function perChiave(docs: readonly ProceduraConcorsualeDoc[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const d of docs) {
+    const chiave = proceduraDocKey(d);
+    if (chiave !== null && !out.has(chiave)) out.set(chiave, idProceduraFallco(d.id));
+  }
+  return out;
+}
+
 export class ProcedureService {
   private memo: { stamp: string; vista: VistaIndicizzata } | null = null;
   private inCorso: { stamp: string; promise: Promise<VistaIndicizzata> } | null = null;
@@ -128,17 +153,21 @@ export class ProcedureService {
   }
 
   private async costruisci(): Promise<VistaIndicizzata> {
-    const [operatore, schede, rimosse] = await Promise.all([
+    const [operatore, schede, rimosse, correzioni] = await Promise.all([
       procedureOperatoreRepo.listAll(this.db),
       procedureSchedeRepo.listAll(this.db),
       procedureRimosseRepo.listAll(this.db),
+      procedureCorrezioniRepo.listAll(this.db),
     ]);
     const lotti = lottiDalCache(this.cache);
+    const docs = this.cache.proceduraDocs();
+    const conId = operatore.map((p) => ({ ...p, id: idProceduraOperatore(p.id) }));
     const vista = costruisciVistaProcedure({
-      fallco: senzaRimosse(this.cache.proceduraDocs(), rimosse),
-      operatore: operatore.map((p) => ({ ...p, id: idProceduraOperatore(p.id) })),
+      fallco: senzaRimosse(docs, rimosse),
+      operatore: conId,
       schede,
       lotti,
+      correzioni,
     });
     // `vista.lotti` holds the Fallco procedures first.
     const perLotto = new Map<string, string>();
@@ -153,6 +182,10 @@ export class ProcedureService {
       perLotto,
       lottiPerId: new Map(lotti.map((l) => [l.id, l])),
       chiaviRimosse: new Set(rimosse.flatMap((r) => (r.chiave === null ? [] : [r.chiave]))),
+      rimossePerChiave: new Map(rimosse.flatMap((r) => (r.chiave === null ? [] : [[r.chiave, r]]))),
+      operatorePerChiave: new Map(conId.map((p) => [chiaveProceduraOperatore(p), p.id])),
+      fallcoPerId: new Map(docs.map((d) => [idProceduraFallco(d.id), d])),
+      fallcoPerChiave: perChiave(docs),
     };
   }
 }

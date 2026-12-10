@@ -68,3 +68,13 @@ export async function applyPatch(
 export async function remove(db: Firestore, proceduraId: string): Promise<void> {
   await db.collection(COLLECTION).doc(proceduraId).delete();
 }
+
+/** Writes a whole questionnaire as given — its own last-update stamp
+ *  included: reconciliation moves operators' answers, it does not answer. */
+export async function sostituisci(db: Firestore, scheda: SchedaProcedura): Promise<void> {
+  const { procedura_id, updated_at, ...campi } = scheda;
+  await db
+    .collection(COLLECTION)
+    .doc(procedura_id)
+    .set({ ...campi, updated_at: updated_at === null ? null : new Date(updated_at) });
+}

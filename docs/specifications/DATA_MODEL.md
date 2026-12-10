@@ -226,7 +226,7 @@ Clearing a rating **deletes the document** — an unrated listing stores nothing
 | `at` | timestamp | When |
 | `details` | map | Small, type-specific payload (e.g. old/new rating value) |
 
-**Event vocabulary (v1, closed):** `rating_set`, `rating_changed`, `rating_cleared`, `thread_opened`, `thread_closed`, `thread_reopened`, `attachment_added`, `calendar_assigned`, `calendar_removed`, `listing_archived`, `listing_reactivated` (the last two are system events recorded when a snapshot rebuild observes the transition); added 2026-10 for the procedure view (§19): `procedura_creata`, `procedura_modificata` (`details.campi`), `procedura_valutata` (`details.da`, `details.a`), `procedura_scheda_aggiornata` (`details.campi`); added 2026-12: `procedura_rimossa` and `procedura_ripristinata` (`details.nome`). Added 2026-11 for the curator's report (§20): `relazione_cercata` (`details.esito`, `details.data_deposito`), `relazione_richiesta` and `relazione_scaricata` (`details.kdoc`, `details.data_deposito`; the last one is system-observed, `actor_id` null). Added 2026-11 for the "Ricerche Sister" view (§21): `persona_creata` (`details.portafoglio`), `persona_modificata` (`details.portafoglio_da`, `details.portafoglio_a`), `persona_eliminata`, `sister_ricerca_nazionale` (`details.province`, `details.fabbricati`, `details.terreni`), `sister_ricerca_provincia` (`details.provincia`, `details.tipo_catasto`, `details.immobili`) — never the codice fiscale; `partecipazioni_cercate` (`details.esito`, `details.posizioni`), `partecipazioni_richieste` (`details.esito`, `details.partecipazioni` — the count) for the shareholdings (§22).
+**Event vocabulary (v1, closed):** `rating_set`, `rating_changed`, `rating_cleared`, `thread_opened`, `thread_closed`, `thread_reopened`, `attachment_added`, `calendar_assigned`, `calendar_removed`, `listing_archived`, `listing_reactivated` (the last two are system events recorded when a snapshot rebuild observes the transition); added 2026-10 for the procedure view (§19): `procedura_creata`, `procedura_modificata` (`details.campi`), `procedura_valutata` (`details.da`, `details.a`), `procedura_scheda_aggiornata` (`details.campi`); added 2026-12: `procedura_rimossa` and `procedura_ripristinata` (`details.nome`); added 2026-12-10: `procedura_riconciliata` (`details.nome` — the hand entry's name, `details.conflitti` — questionnaire fields both sides answered differently), recorded on the Fallco procedure. Added 2026-11 for the curator's report (§20): `relazione_cercata` (`details.esito`, `details.data_deposito`), `relazione_richiesta` and `relazione_scaricata` (`details.kdoc`, `details.data_deposito`; the last one is system-observed, `actor_id` null). Added 2026-11 for the "Ricerche Sister" view (§21): `persona_creata` (`details.portafoglio`), `persona_modificata` (`details.portafoglio_da`, `details.portafoglio_a`), `persona_eliminata`, `sister_ricerca_nazionale` (`details.province`, `details.fabbricati`, `details.terreni`), `sister_ricerca_provincia` (`details.provincia`, `details.tipo_catasto`, `details.immobili`) — never the codice fiscale; `partecipazioni_cercate` (`details.esito`, `details.posizioni`), `partecipazioni_richieste` (`details.esito`, `details.partecipazioni` — the count) for the shareholdings (§22).
 
 **Subject of an event.** `listing_id` is a listing id, or `proc-<procedure id>` for an event about a procedure of the "Procedure concorsuali" view (§19). Listing ids are numeric, so the prefix cannot collide; the same string is the procedure's chat thread id (§13). The listing timeline route refuses `proc-` subjects — a procedure's history is served only behind its view. Likewise `per-<person id>` for a person of the "Ricerche Sister" view (§21): served only behind that view, and with no chat thread (the chat routes refuse it). Extending the vocabulary is additive; renaming or reusing a type is not. Events are never edited or deleted; no retention pruning in v1 (volumes are small — revisit only with evidence).
 
@@ -364,7 +364,7 @@ Both are legitimate, common, non-error states the UI must render as "not availab
 
 Written only by an administrator (`POST`/`PUT`/`DELETE /api/bacheca/...`), each write appended to `admin_events` as `bacheca_changed` with `details: { tipo, azione }`. Read by every signed-in account, whatever its views. Listed with an equality filter on `tipo` and sorted by `created_at` in memory — no composite index, the collection stays in the tens of documents.
 
-## 19. The "Procedure concorsuali" view — `procedure_operatore`, `procedure_schede` and `procedure_rimosse` (Part B, added 2026-10)
+## 19. The "Procedure concorsuali" view — `procedure_operatore`, `procedure_schede`, `procedure_rimosse`, `procedure_correzioni` and `procedure_riconciliate` (Part B, added 2026-10)
 
 > Numbered last for the same append-only reason as §17.
 
@@ -389,6 +389,8 @@ The same id names the procedure's chat thread and history subject as `proc-<proc
 | `updated_at` / `updated_by` | timestamp / user id, nullable | Null until the first edit |
 
 Two entries (or an entry and a listed Fallco procedure) with the same court, number, year and kind are refused (`409`): one procedure entered twice would split its questionnaire and its chat. Deleting an entry deletes its questionnaire; its history and chat stay, as a record of what was said.
+
+The scraper reads this collection — `tipo`, `tribunale`, `numero`, `anno`, never the code — to publish the Fallco record of every hand-entered fallimento and liquidazione giudiziale (the scraper's `PORTALECREDITORI_SCRAPING.md` §8.1), so that an entry can be reconciled with it (`DOMAIN_RULES.md` §13).
 
 **Collection `procedure_schede`** — document id: the procedure id. The operator's verdict and questionnaire, for either kind of procedure. **Absent** means nobody has filled anything in — nothing is pre-created.
 
@@ -416,7 +418,26 @@ Two entries (or an entry and a listed Fallco procedure) with the same court, num
 | `tipo`, `tribunale`, `numero`, `anno`, `nome` | as in the table row | What it was when removed, so the list can name it even once the portal no longer has it |
 | `rimossa_at` / `rimossa_by` | timestamp / user id | Who removed it, and when |
 
-Its questionnaire, chat, history and reports are kept, so putting it back restores them; its group memberships (§23) are dropped. Only an administrator writes or lists this collection; each removal and restoration is recorded in the procedure's history and in `admin_events` as `procedure_changed` (`subject: procedure/<id>`, `details: { azione, nome }`).
+Its questionnaire, chat, history and reports are kept, so putting it back restores them; its group memberships (§23) are dropped.
+
+**Collection `procedure_correzioni`** (added 2026-12-10) — document id: the procedure id, always `fc-…`. A Fallco procedure's codice fiscale corrected by hand (`DOMAIN_RULES.md` §13). Beside the Part A document for the same reason as `procedure_rimosse`: the import rewrites that one whole.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `codice_fiscale` | string | 11 digits or 16 letters and digits, upper-cased. **Personal data** when the debtor is a person — never logged, never in the history |
+| `updated_at` / `updated_by` | timestamp / user id | Last change |
+
+No document = Fallco's code; a correction equal to Fallco's is never stored. Written by every account holding the view (`PATCH /procedure/:id` on a Fallco id, `API_CONTRACT.md` §12); each change recorded in the history as `procedura_modificata` with `campi: ['codice_fiscale']`.
+
+**Collection `procedure_riconciliate`** (added 2026-12-10) — document id: the hand entry's procedure id (`op-…`). One per entry reconciled into its Fallco twin (`DOMAIN_RULES.md` §13), written by the reconciliation just before the entry is deleted.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `procedura_id` | string | The Fallco procedure it became (`fc-…`) |
+| `nome`, `tribunale`, `numero`, `anno` | string | The entry as it was |
+| `riconciliata_at` / `riconciliata_by` | timestamp / user id | When, and which administrator |
+
+What it is for: the history is append-only (§12), so the entry's events stay under `proc-op-…`; the Fallco procedure's history reads them through this record (`where procedura_id ==`). It also turns an old link to the entry into a pointer (`404 errors.procedure.riconciliata` with the Fallco id). Everything else moves at reconciliation: the questionnaire (`procedure_schede`, merged), the reports (`procedure_relazioni`, merged — files stay where their `storage_path` says), the chat thread with its messages and read marks (`chat_threads`, §13 there; `user_counters` adjusted in the same transaction) and its attachments' `listing_id` (§14), the group memberships (§23); a typed code different from Fallco's becomes a `procedure_correzioni` document. Each reconciliation is also in `admin_events` as `procedure_changed` with `details: { azione: 'riconciliata', nome, da }`. Only an administrator writes or lists this collection; each removal and restoration is recorded in the procedure's history and in `admin_events` as `procedure_changed` (`subject: procedure/<id>`, `details: { azione, nome }`).
 
 Every account holding the `procedure` view reads and writes the first two collections; there is no separate editor role. All three are read whole when the view's memo is rebuilt (after any write of the module, or when the listings snapshot rebuilds) — fine at the expected size of a few thousand documents; no index needed.
 

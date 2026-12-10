@@ -25,6 +25,8 @@ export interface ProceduraConcorsualeFactsData {
     indirizzo: string | null;
   } | null;
   link: string;
+  /** Corrected by hand in the procedure view (a lot's detail only). */
+  codice_fiscale_corretto?: string | null;
   available: boolean;
 }
 
@@ -55,7 +57,18 @@ export function ProceduraConcorsualeFacts({
           </div>
           <div>
             <dt>{t('proceduraConcorsuale.codiceFiscale')}</dt>
-            <dd>{formatText(data.debitore.codice_fiscale)}</dd>
+            <dd>
+              {formatText(data.codice_fiscale_corretto ?? data.debitore.codice_fiscale)}
+              {data.codice_fiscale_corretto ? (
+                <span className="procedure-cf-nota">
+                  {data.debitore.codice_fiscale
+                    ? t('proceduraConcorsuale.codiceFiscaleCorretto', {
+                        fallco: data.debitore.codice_fiscale,
+                      })
+                    : t('proceduraConcorsuale.codiceFiscaleCorrettoSenza')}
+                </span>
+              ) : null}
+            </dd>
           </div>
           <div>
             <dt>{t('proceduraConcorsuale.indirizzo')}</dt>
@@ -67,9 +80,16 @@ export function ProceduraConcorsualeFacts({
           </div>
         </dl>
       ) : (
-        <p className="procedura-panel-unavailable">
-          {t('proceduraConcorsuale.debitoreNonDisponibile')}
-        </p>
+        <>
+          <p className="procedura-panel-unavailable">
+            {t('proceduraConcorsuale.debitoreNonDisponibile')}
+          </p>
+          {data.codice_fiscale_corretto ? (
+            <p className="procedura-panel-facts">
+              {t('proceduraConcorsuale.soloCorretto', { value: data.codice_fiscale_corretto })}
+            </p>
+          ) : null}
+        </>
       )}
       <div className="procedura-panel-azioni">
         {azioni}

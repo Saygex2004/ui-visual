@@ -260,4 +260,71 @@ describe('costruisciVistaProcedure', () => {
     });
     expect(vista.righe).toEqual([]);
   });
+
+  const mano = (
+    overrides: Partial<{
+      id: string;
+      tipo: 'fallimento' | 'concordato' | 'liquidazione_giudiziale';
+      tribunale: string;
+      numero: string;
+      codice_fiscale: string | null;
+    }> = {},
+  ) => ({
+    id: 'op-1',
+    tipo: 'fallimento' as const,
+    tribunale: 'Tribunale di Milano',
+    numero: '076',
+    anno: '2021',
+    nome: 'Test Procedura',
+    codice_fiscale: null,
+    ...overrides,
+  });
+
+  it('pairs a hand entry with the same procedure on Fallco, both ways', () => {
+    const vista = costruisciVistaProcedure({
+      fallco: [doc()],
+      operatore: [mano()],
+      schede: new Map(),
+      lotti: [],
+    });
+    const perId = new Map(vista.righe.map((r) => [r.id, r]));
+    expect(perId.get('fc-abc123')?.gemella).toBe('op-1');
+    expect(perId.get('op-1')?.gemella).toBe('fc-abc123');
+  });
+
+  it('pairs nothing across kinds: a concordato or a liquidazione is not the fallimento', () => {
+    for (const tipo of ['concordato', 'liquidazione_giudiziale'] as const) {
+      const vista = costruisciVistaProcedure({
+        fallco: [doc()],
+        operatore: [mano({ tipo })],
+        schede: new Map(),
+        lotti: [],
+      });
+      expect(vista.righe.every((r) => r.gemella === null)).toBe(true);
+    }
+  });
+
+  it('shows the corrected code on a Fallco row, and says so', () => {
+    const corretta = costruisciVistaProcedure({
+      fallco: [doc()],
+      operatore: [],
+      schede: new Map(),
+      lotti: [],
+      correzioni: new Map([['fc-abc123', 'RSSMRA80A01H501U']]),
+    });
+    expect(corretta.righe[0]).toMatchObject({
+      codice_fiscale: 'RSSMRA80A01H501U',
+      codice_fiscale_corretto: true,
+    });
+    const originale = costruisciVistaProcedure({
+      fallco: [doc()],
+      operatore: [],
+      schede: new Map(),
+      lotti: [],
+    });
+    expect(originale.righe[0]).toMatchObject({
+      codice_fiscale: '03184060360',
+      codice_fiscale_corretto: false,
+    });
+  });
 });

@@ -394,3 +394,138 @@ export async function unreadCountFor(
   const messages = await listMessages(db, listingId);
   return unreadFrom(messages, userId, lastReadAt).length;
 }
+
+/** Writes allowed in one transaction, with room for the thread and counters. */
+const LIMITE_SCRITTURE_SPOSTAMENTO = 450;
+
+/**
+ * Moves the conversation of thread `da` into thread `a` (a hand entry
+ * reconciled into its Fallco procedure, DATA_MODEL.md §19): every message and
+ * read state, the participants joined, `da` deleted. One transaction, so each
+ * counter moves by exactly what the move changes for that user:
+ *
+ * - before: each thread's unread messages, for its participants, while open;
+ * - after: one thread, open unless both were closed, a user's read mark the
+ *   EARLIER of their two (none if either is missing) — a merge may show a
+ *   message as unread again, never hide one.
+ *
+ * False when `da` has no thread. Attachments are re-pointed by the caller
+ * (`attachmentsRepo.spostaSoggetto`) once the messages have moved.
+ */
+export async function spostaThread(db: Firestore, da: string, a: string): Promise<boolean> {
+  const src = threadRef(db, da);
+  const dst = threadRef(db, a);
+  return db.runTransaction(async (tx): Promise<boolean> => {
+    const srcSnap = await tx.get(src);
+    if (!srcSnap.exists) return false;
+    const dstSnap = await tx.get(dst);
+    const srcMsgs = await tx.get(src.collection('messages'));
+    const srcReads = await tx.get(src.collection('reads'));
+    const dstMsgs = dstSnap.exists ? await tx.get(dst.collection('messages')) : null;
+    const dstReads = dstSnap.exists ? await tx.get(dst.collection('reads')) : null;
+
+    const scritture = srcMsgs.size * 2 + srcReads.size * 2 + (dstReads?.size ?? 0) + 4;
+    if (scritture > LIMITE_SCRITTURE_SPOSTAMENTO) {
+      throw new Error(`thread ${da}: too many messages to move in one transaction`);
+    }
+
+    const parseMsgs = (q: FirebaseFirestore.QuerySnapshot | null) =>
+      (q?.docs ?? []).map((d) => ChatMessageSchema.parse(firestoreToPlain(d.data())));
+    const parseReads = (q: FirebaseFirestore.QuerySnapshot | null) =>
+      new Map(
+        (q?.docs ?? []).map((d) => [
+          d.id,
+          {
+            iso: ReadStateSchema.parse(firestoreToPlain(d.data())).last_read_at,
+            raw: d.data().last_read_at as unknown,
+          },
+        ]),
+      );
+    const sorgente = ChatThreadSchema.parse(firestoreToPlain(srcSnap.data()));
+    const destinazione = dstSnap.exists
+      ? ChatThreadSchema.parse(firestoreToPlain(dstSnap.data()))
+      : null;
+    const msgSorgente = parseMsgs(srcMsgs);
+    const msgDestinazione = parseMsgs(dstMsgs);
+    const letturaSorgente = parseReads(srcReads);
+    const letturaDestinazione = parseReads(dstReads);
+    const tutti = [...msgSorgente, ...msgDestinazione];
+
+    const partecipanti = [
+      ...new Set([...(destinazione?.participant_ids ?? []), ...sorgente.participant_ids]),
+    ];
+    const chiuso = sorgente.closed && (destinazione?.closed ?? true);
+
+    const contributo = (
+      thread: ChatThread | null,
+      msgs: ChatMessage[],
+      letture: Map<string, { iso: string | null }>,
+      u: string,
+    ) =>
+      thread === null || thread.closed || !thread.participant_ids.includes(u)
+        ? 0
+        : unreadFrom(msgs, u, letture.get(u)?.iso ?? null).length;
+
+    for (const u of partecipanti) {
+      // The earlier mark of the threads the user was in; none if one lacks it.
+      const segni = [
+        sorgente.participant_ids.includes(u) ? (letturaSorgente.get(u) ?? null) : undefined,
+        destinazione?.participant_ids.includes(u)
+          ? (letturaDestinazione.get(u) ?? null)
+          : undefined,
+      ].filter((s) => s !== undefined);
+      const segno = segni.some((s) => s === null || s.iso === null)
+        ? null
+        : segni.reduce((x, y) => (y!.iso! < x!.iso! ? y : x))!;
+
+      const prima =
+        contributo(sorgente, msgSorgente, letturaSorgente, u) +
+        contributo(destinazione, msgDestinazione, letturaDestinazione, u);
+      const dopo = chiuso ? 0 : unreadFrom(tutti, u, segno?.iso ?? null).length;
+      if (dopo !== prima) {
+        tx.set(
+          db.collection(COUNTERS).doc(u),
+          {
+            unread_total: FieldValue.increment(dopo - prima),
+            updated_at: FieldValue.serverTimestamp(),
+          },
+          { merge: true },
+        );
+      }
+      const ref = dst.collection('reads').doc(u);
+      if (segno !== null) tx.set(ref, { last_read_at: segno.raw });
+      else if (letturaDestinazione.has(u)) tx.delete(ref);
+    }
+
+    for (const d of srcMsgs.docs) {
+      tx.set(dst.collection('messages').doc(d.id), d.data());
+      tx.delete(d.ref);
+    }
+    for (const d of srcReads.docs) tx.delete(d.ref);
+
+    // The thread's own facts: the later last message, the earlier creation.
+    const rawSrc = srcSnap.data()!;
+    const rawDst = dstSnap.exists ? dstSnap.data()! : null;
+    const ultimoDaSorgente =
+      rawDst === null ||
+      (sorgente.last_message_at !== null &&
+        (destinazione!.last_message_at === null ||
+          sorgente.last_message_at > destinazione!.last_message_at));
+    const ultimo = ultimoDaSorgente ? rawSrc : rawDst!;
+    const primo =
+      rawDst === null || sorgente.created_at < destinazione!.created_at ? rawSrc : rawDst;
+    const chiusura = chiuso ? (rawDst ?? rawSrc) : null;
+    tx.set(dst, {
+      participant_ids: partecipanti,
+      closed: chiuso,
+      closed_by: chiusura?.closed_by ?? null,
+      closed_at: chiusura?.closed_at ?? null,
+      last_message_at: ultimo.last_message_at ?? null,
+      last_message_preview: ultimo.last_message_preview ?? null,
+      message_count: sorgente.message_count + (destinazione?.message_count ?? 0),
+      created_at: primo.created_at,
+    });
+    tx.delete(src);
+    return true;
+  });
+}

@@ -4,6 +4,7 @@
 // marks the list and the history stale, since both now say something else.
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type {
+  CorrezioneProceduraRequest,
   CreateProceduraOperatoreRequest,
   PatchSchedaProceduraRequest,
   ProceduraDetailResponse,
@@ -58,11 +59,18 @@ function dopoScrittura(queryClient: QueryClient, res: ProceduraDetailResponse) {
   void queryClient.invalidateQueries({ queryKey: ['procedure', 'lotto'] });
 }
 
+/** A hand entry written: it may now be, or no longer be, the twin of a removed
+ *  Fallco procedure, which the removed list names. */
+function dopoScritturaAMano(queryClient: QueryClient, res: ProceduraDetailResponse) {
+  dopoScrittura(queryClient, res);
+  void queryClient.invalidateQueries({ queryKey: procedureRimosseQueryKey });
+}
+
 export function useCreateProcedura() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: CreateProceduraOperatoreRequest) => procedureApi.createProcedura(body),
-    onSuccess: (res) => dopoScrittura(queryClient, res),
+    onSuccess: (res) => dopoScritturaAMano(queryClient, res),
   });
 }
 
@@ -70,7 +78,39 @@ export function useUpdateProcedura(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: UpdateProceduraOperatoreRequest) => procedureApi.updateProcedura(id, body),
-    onSuccess: (res) => dopoScrittura(queryClient, res),
+    onSuccess: (res) => dopoScritturaAMano(queryClient, res),
+  });
+}
+
+export function useCorreggiCodiceFiscale(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CorrezioneProceduraRequest) => procedureApi.correggiCodiceFiscale(id, body),
+    onSuccess: (res) => {
+      dopoScrittura(queryClient, res);
+      // The lot's Fallco panel shows the corrected code too.
+      void queryClient.invalidateQueries({ queryKey: ['workspace', 'detail'] });
+      // The InfoCamere lookup may now be possible.
+      void queryClient.invalidateQueries({ queryKey: ['procedure', 'relazione', id] });
+    },
+  });
+}
+
+/** Reconciles hand entry `id` into its Fallco twin; the twin's detail comes
+ *  back and the entry's is dropped. */
+export function useRiconciliaProcedura(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => procedureApi.riconciliaProcedura(id),
+    onSuccess: (res) => {
+      queryClient.removeQueries({ queryKey: proceduraQueryKey(id) });
+      dopoScrittura(queryClient, res);
+      dopoRimozione(queryClient);
+      const nuovo = res.dettaglio.procedura.id;
+      void queryClient.invalidateQueries({ queryKey: ['procedure', 'relazione', nuovo] });
+      void queryClient.invalidateQueries({ queryKey: gruppiQueryKey('/procedure') });
+      void queryClient.invalidateQueries({ queryKey: ['chats'] });
+    },
   });
 }
 

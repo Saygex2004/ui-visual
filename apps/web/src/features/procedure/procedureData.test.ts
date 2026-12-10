@@ -20,6 +20,8 @@ function riga(o: Partial<ProceduraRow> = {}): ProceduraRow {
     tribunale: 'Milano',
     nome: 'ROSSI SRL',
     codice_fiscale: '01234567890',
+    codice_fiscale_corretto: false,
+    gemella: null,
     valutazione: null,
     relazione: null,
     lotti_attivi: 0,

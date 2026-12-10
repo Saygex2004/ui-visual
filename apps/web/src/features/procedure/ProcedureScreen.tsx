@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { ArchiveRestore, Plus, Search } from 'lucide-react';
+import { ArchiveRestore, GitMerge, Plus, Search } from 'lucide-react';
 import {
   FONTI_PROCEDURA,
   STATI_RELAZIONE,
@@ -50,6 +50,7 @@ import { ProcedureTable } from './ProcedureTable.js';
 import { ProceduraDrawer } from './ProceduraDrawer.js';
 import { ProceduraForm } from './ProceduraForm.js';
 import { ProcedureRimosse } from './ProcedureRimosse.js';
+import { ProcedureDaRiconciliare, daRiconciliare } from './ProcedureDaRiconciliare.js';
 import { ORDINE_VALUTAZIONI } from './Valutazione.js';
 import type { PannelloProcedura, ProcedureSearch } from './urlState.js';
 import '../dashboard/dashboard.css';
@@ -76,6 +77,7 @@ export function ProcedureScreen() {
   const isAdmin = useMe().data?.user.role === 'admin';
   const rimosse = useProcedureRimosse(isAdmin).data?.procedure ?? [];
   const [vediRimosse, setVediRimosse] = useState(false);
+  const [vediDaRiconciliare, setVediDaRiconciliare] = useState(false);
   const [selezionati, setSelezionati] = useState<ReadonlySet<string>>(new Set());
   const gruppi = useGruppi('/procedure').data?.gruppi ?? [];
   const gruppiDi = useGruppiDi('/procedure');
@@ -122,6 +124,7 @@ export function ProcedureScreen() {
     [righe],
   );
   const tribunali = useMemo(() => tribunaliPresenti(righe), [righe]);
+  const doppie = useMemo(() => daRiconciliare(righe, rimosse), [righe, rimosse]);
 
   const unreadById = useMemo(() => {
     const m = new Map<string, number>();
@@ -217,6 +220,12 @@ export function ProcedureScreen() {
           <p className="procedure-subtitle">{t('subtitle')}</p>
         </div>
         <div className="procedure-header-actions">
+          {isAdmin && doppie.length > 0 ? (
+            <Button severity="secondary" onClick={() => setVediDaRiconciliare(true)}>
+              <GitMerge aria-hidden="true" size={15} />
+              {t('daRiconciliare.apri', { count: doppie.length })}
+            </Button>
+          ) : null}
           {isAdmin && rimosse.length > 0 ? (
             <Button severity="secondary" onClick={() => setVediRimosse(true)}>
               <ArchiveRestore aria-hidden="true" size={15} />
@@ -396,11 +405,25 @@ export function ProcedureScreen() {
           unread={threads.get(soggettoProcedura(search.procedura))?.unread ?? 0}
           onPannello={(p) => patch({ pannello: p })}
           onClose={chiudi}
+          onApri={(id) => apri(id, 'dettagli')}
         />
       ) : null}
 
       {isAdmin ? (
-        <ProcedureRimosse open={vediRimosse} onOpenChange={setVediRimosse} procedure={rimosse} />
+        <>
+          <ProcedureRimosse
+            open={vediRimosse}
+            onOpenChange={setVediRimosse}
+            procedure={rimosse}
+            onApri={(id) => apri(id, 'dettagli')}
+          />
+          <ProcedureDaRiconciliare
+            open={vediDaRiconciliare}
+            onOpenChange={setVediDaRiconciliare}
+            elenco={doppie}
+            onApri={(id) => apri(id, 'dettagli')}
+          />
+        </>
       ) : null}
 
       <DialogRoot

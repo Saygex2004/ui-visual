@@ -624,3 +624,56 @@ a.procedure-lotto-link:focus-visible {
   gap: 2px;
   min-width: 0;
 }
+
+/* One procedure listed twice — by hand and on Fallco (DOMAIN_RULES.md §13). */
+.procedura-gemella {
+  background: var(--color-warning-soft);
+}
+
+.procedura-gemella .procedura-panel-title {
+  color: var(--color-warning-strong);
+}
+
+.procedura-gemella-testo {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.procedure-cell-fonte {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.procedure-rimosse-gemella {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  flex: none;
+  text-align: right;
+}
+
+/* A Fallco procedure's codice fiscale, corrected by hand. */
+.procedure-cf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.procedure-cf-testo,
+.procedure-cf-fallco {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.procedure-cf-nota {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}

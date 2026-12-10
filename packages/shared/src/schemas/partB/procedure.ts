@@ -11,6 +11,11 @@
 //     live beside it, keyed by the same procedure id.
 //   - `procedure_rimosse`: the Fallco procedures an administrator removed from
 //     the view — hidden, for the same reason, rather than deleted.
+//   - `procedure_correzioni`: a Fallco procedure's codice fiscale corrected by
+//     hand — beside the Part A document, which the next import rewrites.
+//   - `procedure_riconciliate`: the hand entries merged into the same
+//     procedure on Fallco — what became of their id, and where their history
+//     (append-only, never rewritten) is now read.
 import { z } from 'zod';
 import { calendarDate, instant } from '../common.js';
 import {
@@ -96,6 +101,55 @@ export const ProceduraRimossaSchema = z.object({
 });
 
 export type ProceduraRimossa = z.infer<typeof ProceduraRimossaSchema>;
+
+// ---- procedure_correzioni ----
+
+/** A corrected code must be one a lookup can use: 11 digits (a company) or 16
+ *  letters and digits (a person). Stricter than a hand entry's free field on
+ *  purpose — the correction exists so that InfoCamere finds the company. */
+export const CodiceFiscaleCorrettoSchema = z
+  .string()
+  .transform((v) => v.replace(/\s+/g, '').toUpperCase())
+  .pipe(z.string().regex(/^(\d{11}|[A-Z0-9]{16})$/));
+
+/** What a client sends to correct a Fallco procedure's code: the code, or
+ *  null to go back to Fallco's. Nothing else of a Fallco procedure is
+ *  editable, hence `strict`. */
+export const CorrezioneProceduraRequestSchema = z
+  .object({ codice_fiscale: CodiceFiscaleCorrettoSchema.nullable() })
+  .strict();
+
+export const ProceduraCorrezioneSchema = z.object({
+  /** The procedure id (`fc-…`), also the document id. */
+  id: z.string(),
+  codice_fiscale: z.string(),
+  updated_at: instant,
+  updated_by: z.string(),
+});
+
+export type CorrezioneProceduraRequest = z.infer<typeof CorrezioneProceduraRequestSchema>;
+export type ProceduraCorrezione = z.infer<typeof ProceduraCorrezioneSchema>;
+
+// ---- procedure_riconciliate ----
+
+/** A hand entry reconciled with its Fallco twin: the entry is gone, its
+ *  answers, reports, chat and groups moved to `procedura_id`. Its history is
+ *  not moved — events are never rewritten — but read from here. */
+export const ProceduraRiconciliataSchema = z.object({
+  /** The hand entry's id (`op-…`), also the document id. */
+  id: z.string(),
+  /** The Fallco procedure it became (`fc-…`). */
+  procedura_id: z.string(),
+  // The entry as it was, so the record names it once it is gone.
+  nome: z.string(),
+  tribunale: z.string(),
+  numero: z.string(),
+  anno: z.string(),
+  riconciliata_at: instant,
+  riconciliata_by: z.string(),
+});
+
+export type ProceduraRiconciliata = z.infer<typeof ProceduraRiconciliataSchema>;
 
 // ---- procedure_schede ----
 

@@ -16,6 +16,8 @@ import {
   DialogClose,
 } from '../../components/Dialog.js';
 import { StatusDisplay } from '../../components/StatusDisplay.js';
+import { Button } from '../../components/Button.js';
+import { ApiError } from '../../lib/apiClient.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
 import { ActivityTimelineView } from '../workspace/ActivityTimeline.js';
 import { ThreadView } from '../chat/ThreadView.js';
@@ -34,12 +36,23 @@ import { ValutazioneDot } from './Valutazione.js';
 import type { PannelloProcedura } from './urlState.js';
 import '../workspace/workspace.css';
 
+/** The Fallco procedure a reconciled hand entry became, from the 404. */
+function riconciliataIn(error: unknown): string | null {
+  return error instanceof ApiError &&
+    error.key === 'errors.procedure.riconciliata' &&
+    typeof error.details.id === 'string'
+    ? error.details.id
+    : null;
+}
+
 export interface ProceduraDrawerProps {
   id: string;
   pannello: PannelloProcedura;
   unread: number;
   onPannello: (p: PannelloProcedura) => void;
   onClose: () => void;
+  /** Opens another procedure in place of this one. */
+  onApri: (id: string) => void;
 }
 
 export function ProceduraDrawer({
@@ -48,6 +61,7 @@ export function ProceduraDrawer({
   unread,
   onPannello,
   onClose,
+  onApri,
 }: ProceduraDrawerProps) {
   const { t } = useTranslation('procedure');
   const { data, isLoading, isError, error } = useProcedura(id);
@@ -123,6 +137,12 @@ export function ProceduraDrawer({
                 message={translateLoadError(t, error, 'drawer.loadError')}
               />
             ) : null}
+            {/* An old link to a hand entry reconciled since: where it went. */}
+            {isError && riconciliataIn(error) ? (
+              <Button severity="secondary" onClick={() => onApri(riconciliataIn(error)!)}>
+                {t('gemella.apriFallco')}
+              </Button>
+            ) : null}
             {azioneErrore ? <StatusDisplay variant="error" message={azioneErrore} /> : null}
             {dettaglio && editing ? (
               <div className="procedure-edit">
@@ -163,6 +183,7 @@ export function ProceduraDrawer({
                       setEditing(true);
                     }}
                     onDelete={() => setConfirmDelete(true)}
+                    onApri={onApri}
                   />
                 </TabsPanel>
                 <TabsPanel value="storico">

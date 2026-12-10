@@ -139,7 +139,17 @@ export function ProcedureTable({
       headerKey: 'columns.fonte',
       width: '150px',
       render: (r) => (
-        <Badge variant={r.fonte === 'fallco' ? 'neutral' : 'accent'}>{t(`fonte.${r.fonte}`)}</Badge>
+        <span className="procedure-cell-fonte">
+          <Badge variant={r.fonte === 'fallco' ? 'neutral' : 'accent'}>
+            {t(`fonte.${r.fonte}`)}
+          </Badge>
+          {/* Listed twice until reconciled (DOMAIN_RULES.md §13). */}
+          {r.gemella ? (
+            <Badge variant="warning" title={t('gemella.badgeTitolo')}>
+              {t('gemella.badge')}
+            </Badge>
+          ) : null}
+        </span>
       ),
     },
   ];

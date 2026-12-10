@@ -94,6 +94,8 @@ export function activityLabelFor(
       return { key: 'activity.event.procedura_rimossa', params: {} };
     case 'procedura_ripristinata':
       return { key: 'activity.event.procedura_ripristinata', params: {} };
+    case 'procedura_riconciliata':
+      return { key: 'activity.event.procedura_riconciliata', params: { nome: str(d.nome) } };
     case 'relazione_cercata':
       return d.esito === 'trovato'
         ? {

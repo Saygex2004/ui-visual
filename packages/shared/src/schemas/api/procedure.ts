@@ -36,7 +36,15 @@ export const ProceduraRowSchema = z.object({
   anno: z.string().nullable(),
   tribunale: z.string().nullable(),
   nome: z.string(),
+  /** For a Fallco procedure, the code corrected by hand when there is one,
+   *  else Fallco's (DOMAIN_RULES.md §13). */
   codice_fiscale: z.string().nullable(),
+  /** The code above is a correction, not Fallco's own. */
+  codice_fiscale_corretto: z.boolean().default(false),
+  /** The listed procedure of the other source with the same court, number,
+   *  year and kind — a hand entry also on Fallco, or the reverse: one
+   *  procedure listed twice until it is reconciled. */
+  gemella: z.string().nullable().default(null),
   valutazione: ValutazioneProceduraSchema.nullable(),
   relazione: StatoRelazioneSchema.nullable(),
   lotti_attivi: z.number().int().nonnegative(),
@@ -70,8 +78,23 @@ export const LottoProceduraSchema = z.object({
   riproposto: z.boolean().default(false),
 });
 
+/** The same procedure from the other source (DOMAIN_RULES.md §13). For a
+ *  hand entry: the Fallco procedure, with its facts — removed ones only for an
+ *  administrator; for a Fallco procedure: the hand entry. */
+export const GemellaProceduraSchema = z.object({
+  id: z.string(),
+  nome: z.string(),
+  /** A Fallco procedure an administrator removed: reconciling restores it. */
+  rimossa: z.boolean(),
+  fallco: ProceduraConcorsualeEntrySchema.nullable(),
+});
+
 export const ProceduraDetailSchema = z.object({
   procedura: ProceduraRowSchema,
+  /** Fallco's own code, for a Fallco procedure (shown beside a correction);
+   *  null for a hand entry. */
+  codice_fiscale_fallco: z.string().nullable().default(null),
+  gemella: GemellaProceduraSchema.nullable().default(null),
   scheda: SchedaProceduraSchema,
   /** Debtor facts from Fallco; null for an operator entry. */
   fallco: ProceduraConcorsualeEntrySchema.nullable(),
@@ -95,10 +118,14 @@ export const ProcedureRimosseResponseSchema = z.object({
   procedure: z.array(
     ProceduraRimossaSchema.omit({ chiave: true, rimossa_by: true }).extend({
       rimossa_by_nome: z.string(),
+      /** The hand entry with the same key, if one was entered meanwhile:
+       *  reconciling it brings this one back. */
+      gemella: z.string().nullable().default(null),
     }),
   ),
 });
 
+export type GemellaProcedura = z.infer<typeof GemellaProceduraSchema>;
 export type ProcedureRimosseResponse = z.infer<typeof ProcedureRimosseResponseSchema>;
 export type ProceduraRow = z.infer<typeof ProceduraRowSchema>;
 export type UtenteProcedura = z.infer<typeof UtenteProceduraSchema>;

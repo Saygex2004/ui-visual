@@ -117,3 +117,45 @@ export async function rimuoviCaricata(
     return caricata;
   });
 }
+
+const comeData = (v: string | null) => (v === null ? null : new Date(v));
+
+/** Writes a whole record as given (reconciliation), instants as timestamps
+ *  like every other write here. Storage paths are kept: the files stay put. */
+export async function sostituisci(db: Firestore, r: RelazioneCuratore): Promise<void> {
+  await db
+    .collection(COLLECTION)
+    .doc(r.procedura_id)
+    .set({
+      ricerca: r.ricerca === null ? null : { ...r.ricerca, at: new Date(r.ricerca.at) },
+      documenti: Object.fromEntries(
+        Object.entries(r.documenti).map(([k, d]) => [
+          k,
+          {
+            ...d,
+            richiesto_at: new Date(d.richiesto_at),
+            controllato_at: comeData(d.controllato_at),
+            pronto_at: comeData(d.pronto_at),
+          },
+        ]),
+      ),
+      caricate: Object.fromEntries(
+        Object.entries(r.caricate).map(([k, c]) => [
+          k,
+          { ...c, caricata_at: new Date(c.caricata_at) },
+        ]),
+      ),
+      in_corso: null,
+    });
+}
+
+/** True when the procedure has anything on record: a lookup or a report. */
+export function haContenuto(r: RelazioneCuratore): boolean {
+  return (
+    r.ricerca !== null || Object.keys(r.documenti).length > 0 || Object.keys(r.caricate).length > 0
+  );
+}
+
+export async function elimina(db: Firestore, proceduraId: string): Promise<void> {
+  await db.collection(COLLECTION).doc(proceduraId).delete();
+}

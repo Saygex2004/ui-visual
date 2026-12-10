@@ -12,10 +12,17 @@ import {
   bloccoKey,
   AREA_SLUG_TO_SCOPE,
   ListingDetailSchema,
+  idProceduraFallco,
+  proceduraConcorsualeSelection,
   type AreaSlug,
 } from '@pvp/shared';
 import type { SnapshotCache } from '../../cache/index.js';
-import { listingsRepo, ratingsRepo, chatRepo } from '../../repositories/index.js';
+import {
+  listingsRepo,
+  ratingsRepo,
+  chatRepo,
+  procedureCorrezioniRepo,
+} from '../../repositories/index.js';
 import { ApiError } from '../../plugins/errorEnvelope.js';
 import { firstHeaderValue } from '../../lib/http.js';
 
@@ -71,13 +78,24 @@ export function registerListingsModule(app: FastifyInstance, deps: ListingsModul
     // index) — a null blocco block on an archived detail is expected, not a bug.
     const blocco = cache.siblingsFor(listing.scope, key, id);
     const omi = cache.selectOmi(listing.scope, listing.provincia, listing.comune);
-    const procedura = cache.selectProcedura(
+    const docProcedura = cache.selectProcedura(
       listing.scope,
       listing.tribunale,
       listing.numero,
       listing.anno,
       listing.tipo_procedura,
     );
+    // A code corrected by hand in the procedure view shows here too: the lot
+    // and its procedure must not name two different debtors.
+    const correzione = docProcedura
+      ? await procedureCorrezioniRepo.get(db, idProceduraFallco(docProcedura.id))
+      : null;
+    const procedura = docProcedura
+      ? {
+          ...proceduraConcorsualeSelection(docProcedura),
+          codice_fiscale_corretto: correzione?.codice_fiscale ?? null,
+        }
+      : null;
     const rating = await ratingsRepo.getById(db, id);
     const thread = await chatRepo.getThread(db, id);
     const unread = thread ? await chatRepo.unreadCountFor(db, id, req.user!.id) : 0;

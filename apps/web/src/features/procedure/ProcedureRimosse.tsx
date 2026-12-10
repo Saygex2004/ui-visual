@@ -24,9 +24,11 @@ export interface ProcedureRimosseProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   procedure: ProcedureRimosseResponse['procedure'];
+  /** Opens a procedure's scheda (the hand entry of a removed one). */
+  onApri: (id: string) => void;
 }
 
-export function ProcedureRimosse({ open, onOpenChange, procedure }: ProcedureRimosseProps) {
+export function ProcedureRimosse({ open, onOpenChange, procedure, onApri }: ProcedureRimosseProps) {
   const { t } = useTranslation('procedure');
   const ripristina = useRipristinaProcedura();
   const [errore, setErrore] = useState<string | null>(null);
@@ -75,16 +77,35 @@ export function ProcedureRimosse({ open, onOpenChange, procedure }: ProcedureRim
                         })}
                       </span>
                     </div>
-                    <Button
-                      severity="secondary"
-                      size="small"
-                      disabled={ripristina.isPending}
-                      aria-label={t('rimosse.ripristinaNome', { nome: p.nome })}
-                      onClick={() => handleRipristina(p.id)}
-                    >
-                      <RotateCcw aria-hidden="true" size={14} />
-                      {t('rimosse.ripristina')}
-                    </Button>
+                    {p.gemella ? (
+                      // Entered by hand meanwhile: putting it back would list
+                      // it twice — reconciling the entry brings it back.
+                      <div className="procedure-rimosse-gemella">
+                        <span className="procedure-rimosse-meta">{t('rimosse.inseritaAMano')}</span>
+                        <Button
+                          severity="secondary"
+                          size="small"
+                          aria-label={t('rimosse.apriManoNome', { nome: p.nome })}
+                          onClick={() => {
+                            onOpenChange(false);
+                            onApri(p.gemella!);
+                          }}
+                        >
+                          {t('rimosse.apriMano')}
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        severity="secondary"
+                        size="small"
+                        disabled={ripristina.isPending}
+                        aria-label={t('rimosse.ripristinaNome', { nome: p.nome })}
+                        onClick={() => handleRipristina(p.id)}
+                      >
+                        <RotateCcw aria-hidden="true" size={14} />
+                        {t('rimosse.ripristina')}
+                      </Button>
+                    )}
                   </li>
                 ))}
               </ul>

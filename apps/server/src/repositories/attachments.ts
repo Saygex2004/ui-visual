@@ -64,3 +64,16 @@ export async function listOrphans(db: Firestore, olderThanMs: number): Promise<S
 export async function deleteDoc(db: Firestore, id: string): Promise<void> {
   await db.collection(COLLECTION).doc(id).delete();
 }
+
+/** Re-points every attachment of a thread's subject to another subject: the
+ *  conversation moved (chatRepo.spostaThread). Blobs stay where they are —
+ *  each document carries its own `storage_path`. */
+export async function spostaSoggetto(db: Firestore, da: string, a: string): Promise<number> {
+  const snap = await db.collection(COLLECTION).where('listing_id', '==', da).get();
+  for (let i = 0; i < snap.docs.length; i += 400) {
+    const batch = db.batch();
+    for (const d of snap.docs.slice(i, i + 400)) batch.update(d.ref, { listing_id: a });
+    await batch.commit();
+  }
+  return snap.size;
+}

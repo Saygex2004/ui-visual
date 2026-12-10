@@ -9,11 +9,15 @@
 // only kind of procedure this module creates, edits or deletes. Removing a
 // Fallco one hides it (`procedure_rimosse`) and touches nothing else: the
 // imports rewrite Part A, and what was said about it must survive a change of
-// mind. The questionnaire exists for both.
+// mind. The questionnaire exists for both. Of a Fallco procedure, only the
+// codice fiscale can be corrected (`procedure_correzioni`, 2026-12-10); a hand
+// entry that turns out to be on Fallco is reconciled into it (riconcilia.ts,
+// administrators only).
 import type { Firestore } from 'firebase-admin/firestore';
 import type { FastifyInstance } from 'fastify';
 import {
   ActivityListResponseSchema,
+  CorrezioneProceduraRequestSchema,
   CreateProceduraOperatoreRequestSchema,
   PatchSchedaProceduraRequestSchema,
   ProceduraDetailResponseSchema,
@@ -28,6 +32,7 @@ import {
   proceduraConcorsualeSelection,
   proceduraDocKey,
   soggettoProcedura,
+  type GemellaProcedura,
   type ProceduraDetail,
   type ProceduraOperatore,
   type SchedaProcedura,
@@ -44,7 +49,9 @@ import type { SnapshotCache } from '../../cache/index.js';
 import {
   activityRepo,
   adminEventsRepo,
+  procedureCorrezioniRepo,
   procedureOperatoreRepo,
+  procedureRiconciliateRepo,
   procedureRimosseRepo,
   gruppiRepo,
   procedureSchedeRepo,
@@ -53,6 +60,7 @@ import {
 import { ApiError } from '../../plugins/errorEnvelope.js';
 import { timelineWithActors } from '../activity/index.js';
 import { registerGruppiRoutes } from '../gruppi/index.js';
+import { gemellaFallco, riconcilia } from './riconcilia.js';
 import type { ProcedureService, VistaIndicizzata } from './service.js';
 
 export interface ProcedureModuleDeps {
@@ -184,11 +192,40 @@ export function registerProcedureModule(app: FastifyInstance, deps: ProcedureMod
     return null;
   }
 
-  async function dettaglio(id: string): Promise<ProceduraDetail> {
+  /** The same procedure from the other source, as the scheda shows it. */
+  function gemellaDi(vista: VistaIndicizzata, id: string, admin: boolean): GemellaProcedura | null {
+    const riga = vista.perId.get(id);
+    if (!riga) return null;
+    if (riga.fonte === 'fallco') {
+      const mano = riga.gemella ? vista.perId.get(riga.gemella) : undefined;
+      return mano ? { id: mano.id, nome: mano.nome, rimossa: false, fallco: null } : null;
+    }
+    const gemella = gemellaFallco(vista, id, admin);
+    const doc = gemella ? vista.fallcoPerId.get(gemella.id) : undefined;
+    if (!gemella || !doc) return null;
+    return {
+      id: gemella.id,
+      nome: doc.nome,
+      rimossa: gemella.rimossa !== null,
+      fallco: proceduraConcorsualeSelection(doc),
+    };
+  }
+
+  async function dettaglio(id: string, admin: boolean): Promise<ProceduraDetail> {
     const vista = await service.vista();
     const riga = vista.perId.get(id);
     const parsed = parseIdProcedura(id);
-    if (!riga || !parsed) throw new ApiError(404, 'errors.common.notFound');
+    if (!riga || !parsed) {
+      // A hand entry reconciled since: say where it went.
+      const riconciliata =
+        parsed?.fonte === 'operatore' ? await procedureRiconciliateRepo.getById(db, id) : null;
+      if (riconciliata && vista.perId.has(riconciliata.procedura_id)) {
+        throw new ApiError(404, 'errors.procedure.riconciliata', {
+          id: riconciliata.procedura_id,
+        });
+      }
+      throw new ApiError(404, 'errors.common.notFound');
+    }
 
     const [scheda, operatore] = await Promise.all([
       procedureSchedeRepo.get(db, id),
@@ -196,10 +233,7 @@ export function registerProcedureModule(app: FastifyInstance, deps: ProcedureMod
         ? procedureOperatoreRepo.getById(db, parsed.docId)
         : Promise.resolve(null),
     ]);
-    const doc =
-      parsed.fonte === 'fallco'
-        ? cache.proceduraDocs().find((d) => d.id === parsed.docId)
-        : undefined;
+    const doc = parsed.fonte === 'fallco' ? vista.fallcoPerId.get(id) : undefined;
     const lotti = vista.lotti.get(id) ?? { attivi: [], passati: [] };
     const { utenti } = await utentiNominabili(db, scheda.valutato_da);
 
@@ -207,6 +241,8 @@ export function registerProcedureModule(app: FastifyInstance, deps: ProcedureMod
       // The questionnaire is read fresh; the row's copy of its two table
       // columns could only lag behind it.
       procedura: { ...riga, valutazione: scheda.valutazione, relazione: scheda.relazione },
+      codice_fiscale_fallco: doc?.debitore?.codice_fiscale ?? null,
+      gemella: gemellaDi(vista, id, admin),
       scheda,
       fallco: doc ? proceduraConcorsualeSelection(doc) : null,
       operatore,
@@ -235,10 +271,15 @@ export function registerProcedureModule(app: FastifyInstance, deps: ProcedureMod
       usersRepo.listAll(db),
     ]);
     const nome = new Map(utenti.map((u) => [u.id, u.username]));
+    const { operatorePerChiave } = await service.vista();
     return ProcedureRimosseResponseSchema.parse({
       procedure: rimosse
         .sort((a, b) => b.rimossa_at.localeCompare(a.rimossa_at))
-        .map((r) => ({ ...r, rimossa_by_nome: nome.get(r.rimossa_by) ?? r.rimossa_by })),
+        .map((r) => ({
+          ...r,
+          rimossa_by_nome: nome.get(r.rimossa_by) ?? r.rimossa_by,
+          gemella: r.chiave === null ? null : (operatorePerChiave.get(r.chiave) ?? null),
+        })),
     });
   });
 
@@ -305,7 +346,9 @@ export function registerProcedureModule(app: FastifyInstance, deps: ProcedureMod
   );
 
   app.get<{ Params: { id: string } }>('/procedure/:id', vistaProcedure, async (req) => {
-    return ProceduraDetailResponseSchema.parse({ dettaglio: await dettaglio(req.params.id) });
+    return ProceduraDetailResponseSchema.parse({
+      dettaglio: await dettaglio(req.params.id, req.user!.role === 'admin'),
+    });
   });
 
   app.post('/procedure', vistaProcedure, async (req, reply) => {
@@ -325,11 +368,52 @@ export function registerProcedureModule(app: FastifyInstance, deps: ProcedureMod
       details: { nome: creata.nome },
     });
     reply.code(201);
-    return ProceduraDetailResponseSchema.parse({ dettaglio: await dettaglio(id) });
+    return ProceduraDetailResponseSchema.parse({
+      dettaglio: await dettaglio(id, req.user!.role === 'admin'),
+    });
   });
+
+  /** A Fallco procedure's code, corrected by hand — or back to Fallco's. */
+  async function correggi(id: string, body: unknown, by: string): Promise<void> {
+    const vista = await service.vista();
+    if (!vista.perId.has(id)) throw new ApiError(404, 'errors.common.notFound');
+    // Anything but the code is Fallco's to say, as before.
+    if (body && typeof body === 'object' && Object.keys(body).some((k) => k !== 'codice_fiscale')) {
+      throw new ApiError(400, 'errors.procedure.soloOperatore');
+    }
+    const parsed = CorrezioneProceduraRequestSchema.safeParse(body);
+    if (!parsed.success) throw new ApiError(400, 'errors.procedure.codiceFiscaleNonValido');
+
+    const fallco = (vista.fallcoPerId.get(id)?.debitore?.codice_fiscale ?? '')
+      .replace(/\s+/g, '')
+      .toUpperCase();
+    const voluto = parsed.data.codice_fiscale;
+    // Fallco's own code needs no correction: storing it would only hide a
+    // later fix on the portal.
+    const correzione = voluto === null || voluto === fallco ? null : voluto;
+    const prima = (await procedureCorrezioniRepo.get(db, id))?.codice_fiscale ?? null;
+    if (correzione === prima) return;
+
+    if (correzione === null) await procedureCorrezioniRepo.togli(db, id);
+    else await procedureCorrezioniRepo.imposta(db, id, correzione, by);
+    service.invalida();
+    // The field's name only: the code is personal data.
+    await activityRepo.appendEvent(db, {
+      listing_id: soggettoProcedura(id),
+      type: 'procedura_modificata',
+      actor_id: by,
+      details: { campi: ['codice_fiscale'] },
+    });
+  }
 
   app.patch<{ Params: { id: string } }>('/procedure/:id', vistaProcedure, async (req) => {
     const { id } = req.params;
+    if (parseIdProcedura(id)?.fonte === 'fallco') {
+      await correggi(id, req.body, req.user!.id);
+      return ProceduraDetailResponseSchema.parse({
+        dettaglio: await dettaglio(id, req.user!.role === 'admin'),
+      });
+    }
     const docId = soloOperatore(id);
     const parsed = UpdateProceduraOperatoreRequestSchema.safeParse(req.body);
     if (!parsed.success) throw new ApiError(400, 'errors.common.validation');
@@ -363,7 +447,9 @@ export function registerProcedureModule(app: FastifyInstance, deps: ProcedureMod
         details: { campi },
       });
     }
-    return ProceduraDetailResponseSchema.parse({ dettaglio: await dettaglio(id) });
+    return ProceduraDetailResponseSchema.parse({
+      dettaglio: await dettaglio(id, req.user!.role === 'admin'),
+    });
   });
 
   app.delete<{ Params: { id: string } }>('/procedure/:id', vistaProcedure, async (req, reply) => {
@@ -465,13 +551,33 @@ export function registerProcedureModule(app: FastifyInstance, deps: ProcedureMod
         details: { campi },
       });
     }
-    return ProceduraDetailResponseSchema.parse({ dettaglio: await dettaglio(id) });
+    return ProceduraDetailResponseSchema.parse({
+      dettaglio: await dettaglio(id, req.user!.role === 'admin'),
+    });
   });
 
+  // Reconciliation (DOMAIN_RULES.md §13): the hand entry becomes its Fallco
+  // twin. Administrators only — it cannot be undone.
+  app.post<{ Params: { id: string } }>('/procedure/:id/riconcilia', soloAdmin, async (req) => {
+    const idFallco = await riconcilia({ db, service }, req.params.id, req.user!.id);
+    return ProceduraDetailResponseSchema.parse({ dettaglio: await dettaglio(idFallco, true) });
+  });
+
+  // A procedure's history, plus that of every hand entry reconciled into it:
+  // events are never rewritten, so theirs stay under the entry's own subject.
   app.get<{ Params: { id: string } }>('/procedure/:id/activity', vistaProcedure, async (req) => {
-    if (!parseIdProcedura(req.params.id)) throw new ApiError(404, 'errors.common.notFound');
+    const { id } = req.params;
+    const parsed = parseIdProcedura(id);
+    if (!parsed) throw new ApiError(404, 'errors.common.notFound');
+    const riconciliate =
+      parsed.fonte === 'fallco' ? await procedureRiconciliateRepo.perProcedura(db, id) : [];
+    const linee = await Promise.all(
+      [id, ...riconciliate.map((r) => r.id)].map((s) =>
+        timelineWithActors(db, soggettoProcedura(s)),
+      ),
+    );
     return ActivityListResponseSchema.parse({
-      events: await timelineWithActors(db, soggettoProcedura(req.params.id)),
+      events: linee.flat().sort((a, b) => b.at.localeCompare(a.at)),
     });
   });
 }

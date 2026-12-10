@@ -2,6 +2,7 @@
 import { api, apiUrl } from '../../lib/apiClient.js';
 import type {
   ActivityListResponse,
+  CorrezioneProceduraRequest,
   CreateProceduraOperatoreRequest,
   EsportaProcedureResponse,
   ProceduraDelLottoResponse,
@@ -32,6 +33,21 @@ export function updateProcedura(
   body: UpdateProceduraOperatoreRequest,
 ): Promise<ProceduraDetailResponse> {
   return api.patch<ProceduraDetailResponse>(`/procedure/${encodeURIComponent(id)}`, body);
+}
+
+/** A Fallco procedure's codice fiscale corrected by hand; null goes back to
+ *  Fallco's. */
+export function correggiCodiceFiscale(
+  id: string,
+  body: CorrezioneProceduraRequest,
+): Promise<ProceduraDetailResponse> {
+  return api.patch<ProceduraDetailResponse>(`/procedure/${encodeURIComponent(id)}`, body);
+}
+
+/** Administrators only: a hand entry becomes its Fallco twin. Answers with
+ *  the Fallco procedure. */
+export function riconciliaProcedura(id: string): Promise<ProceduraDetailResponse> {
+  return api.post<ProceduraDetailResponse>(`/procedure/${encodeURIComponent(id)}/riconcilia`);
 }
 
 export function deleteProcedura(id: string): Promise<void> {

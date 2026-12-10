@@ -76,6 +76,10 @@ export const ProceduraConcorsualeEntrySchema = z.object({
     })
     .nullable(),
   link: z.string(),
+  /** The debtor's code as corrected by hand in the procedure view, when it
+   *  was (DOMAIN_RULES.md §13); Fallco's stays in `debitore`. Only on a lot's
+   *  detail — the procedure's own scheda shows the correction apart. */
+  codice_fiscale_corretto: z.string().nullable().default(null),
   // true once the source's detail page has been read (debtor facts present);
   // mirrors OmiEntry's `available`, but here it means "scheda_letta_il set",
   // not "no error" — DATA_MODEL.md §17.2.

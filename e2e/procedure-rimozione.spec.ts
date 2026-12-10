@@ -5,7 +5,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { loginAsAdmin } from './helpers.js';
 
-// A procedure no other spec relies on; put back at the end.
+// Put back at the end (procedure-riconcilia and procedure-stato-registro use
+// it too).
 const NOME = 'MANIFATTURA LOMBARDA';
 
 const riga = (page: Page) =>
@@ -70,11 +71,12 @@ test('an admin removes a Fallco procedure and puts it back', async ({ page }) =>
   await expect(riga(page)).toBeVisible();
   await expect(rimosse).toHaveCount(0);
 
-  // Both steps are in its history.
+  // Both steps are in its history (procedure-riconcilia removed and restored
+  // it once before, so the latest come first).
   await riga(page).getByRole('button', { name: 'Apri scheda' }).click();
   await scheda.getByRole('tab', { name: 'Storico' }).click();
-  await expect(scheda.getByText(/ha rimosso la procedura dall'elenco/)).toBeVisible();
-  await expect(scheda.getByText(/ha ripristinato la procedura nell'elenco/)).toBeVisible();
+  await expect(scheda.getByText(/ha rimosso la procedura dall'elenco/).first()).toBeVisible();
+  await expect(scheda.getByText(/ha ripristinato la procedura nell'elenco/).first()).toBeVisible();
 });
 
 test('an account that is not an admin sees neither command', async ({ page }) => {

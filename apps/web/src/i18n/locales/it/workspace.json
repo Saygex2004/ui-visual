@@ -66,7 +66,8 @@
       "sister_ricerca_provincia_T": "ha recuperato da SISTER i terreni in provincia di {{provincia}}: {{immobili}}",
       "partecipazioni_cercate_trovato": "ha cercato le partecipazioni su InfoCamere: trovate",
       "partecipazioni_cercate_nessun_risultato": "ha cercato le partecipazioni su InfoCamere: nessuna",
-      "partecipazioni_richieste": "ha recuperato da InfoCamere i dati delle partecipazioni: {{n}}"
+      "partecipazioni_richieste": "ha recuperato da InfoCamere i dati delle partecipazioni: {{n}}",
+      "procedura_riconciliata": "ha riconciliato con Fallco la procedura inserita a mano «{{nome}}»"
     }
   },
   "documenti": {

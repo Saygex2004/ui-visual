@@ -165,6 +165,9 @@ export interface ProceduraConcorsualeSelection {
   giudice_delegato: string | null;
   debitore: ProceduraConcorsualeDoc['debitore'];
   link: string;
+  /** A hand correction of the debtor's code, when the caller adds one (a
+   *  lot's detail); this function never does — it shows what Fallco says. */
+  codice_fiscale_corretto: string | null;
   /** `true` once the detail page has been read (`scheda_letta_il` set) --
    *  `DATA_MODEL.md` §17.2's second "not yet" state. A match with
    *  `available: false` still renders (`nome`/`tipo_code`/`tribunale`), just
@@ -185,6 +188,7 @@ export function proceduraConcorsualeSelection(
     giudice_delegato: doc.giudice_delegato,
     debitore: doc.scheda_letta_il != null ? doc.debitore : null,
     link: doc.link,
+    codice_fiscale_corretto: null,
     available: doc.scheda_letta_il != null,
   };
 }

@@ -27,8 +27,8 @@
   },
   "procedure": {
     "duplicata": "Questa procedura è già in elenco.",
-    "ripristinoDuplicata": "Nel frattempo questa procedura è stata inserita a mano: elimina quella, poi ripristina questa.",
-    "soloOperatore": "Le procedure di Fallco non si modificano: si aggiornano con l'import.",
+    "ripristinoDuplicata": "Nel frattempo questa procedura è stata inserita a mano: aprila e premi «Riconcilia con Fallco».",
+    "soloOperatore": "Delle procedure di Fallco si corregge solo il codice fiscale: il resto si aggiorna con l'import.",
     "attivoMinMax": "L'attivo minimo non può superare il massimo.",
     "relazione": {
       "nonConfigurata": "Il collegamento a InfoCamere non è configurato.",
@@ -48,7 +48,11 @@
       "troppoGrande": "Il file è troppo grande (massimo 25 MB).",
       "dataNonValida": "Indica la data della relazione (non nel futuro)."
     },
-    "chiusuraFutura": "La data di chiusura non può essere nel futuro."
+    "chiusuraFutura": "La data di chiusura non può essere nel futuro.",
+    "codiceFiscaleNonValido": "Il codice fiscale deve avere 11 cifre (società) o 16 lettere e cifre (persona).",
+    "nessunaGemella": "Questa procedura non è (più) su Fallco: non c'è niente da riconciliare.",
+    "relazioneInCorso": "Una richiesta a InfoCamere per questa procedura è in corso: riprova quando il PDF è arrivato.",
+    "riconciliata": "Questa procedura inserita a mano è stata riconciliata con quella di Fallco."
   },
   "sister": {
     "nonConfigurata": "Il collegamento a SISTER non è configurato: le ricerche non sono disponibili.",

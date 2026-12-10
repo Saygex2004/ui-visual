@@ -233,6 +233,10 @@ export interface RigaProcedura {
   tribunale: string | null;
   nome: string;
   codice_fiscale: string | null;
+  /** The code is a hand correction of Fallco's. */
+  codice_fiscale_corretto: boolean;
+  /** The listed procedure of the other source with the same key. */
+  gemella: string | null;
   valutazione: string | null;
   relazione: string | null;
   lotti_attivi: number;
@@ -267,15 +271,21 @@ const perDataAsc = (a: LottoVista, b: LottoVista) =>
 
 /**
  * Every listed procedure with its lots. Fallco procedures come from the
- * matched set the scraper uploads (each has sold or is selling something);
- * operator ones are listed whatever they link to. `schede` supplies the
- * verdict and the report state shown in the table.
+ * matched set the scraper uploads (each has sold or is selling something, or
+ * was also entered by hand); operator ones are listed whatever they link to.
+ * `schede` supplies the verdict and the report state shown in the table;
+ * `correzioni` the codes corrected by hand, by procedure id.
+ *
+ * A hand entry and a Fallco procedure with the same key are the same
+ * procedure listed twice: each row names the other as `gemella` until an
+ * administrator reconciles them (DOMAIN_RULES.md §13).
  */
 export function costruisciVistaProcedure(input: {
   fallco: readonly ProceduraConcorsualeDoc[];
   operatore: readonly ProceduraOperatoreSorgente[];
   schede: ReadonlyMap<string, SchedaSorgente>;
   lotti: readonly LottoSorgente[];
+  correzioni?: ReadonlyMap<string, string>;
 }): VistaProcedure {
   const perChiave = new Map<string, { attivi: LottoVista[]; passati: LottoVista[] }>();
   for (const lotto of input.lotti) {
@@ -296,6 +306,9 @@ export function costruisciVistaProcedure(input: {
   const righe: RigaProcedura[] = [];
   const lotti = new Map<string, { attivi: LottoVista[]; passati: LottoVista[] }>();
   const nessuno = { attivi: [], passati: [] };
+  // key → row, per source, to pair the twins once both are built.
+  const fallcoPerChiave = new Map<string, RigaProcedura>();
+  const operatorePerChiave = new Map<string, RigaProcedura>();
 
   for (const doc of input.fallco) {
     const tipo = tipoDaCodiceFallco(doc.tipo_code);
@@ -304,8 +317,9 @@ export function costruisciVistaProcedure(input: {
     const chiave = proceduraDocKey(doc);
     const gruppo = (chiave !== null && perChiave.get(chiave)) || nessuno;
     const scheda = input.schede.get(id);
+    const corretto = input.correzioni?.get(id) ?? null;
     lotti.set(id, gruppo);
-    righe.push({
+    const riga: RigaProcedura = {
       id,
       fonte: 'fallco',
       tipo,
@@ -314,19 +328,24 @@ export function costruisciVistaProcedure(input: {
       anno: doc.rg ? String(doc.rg.anno) : null,
       tribunale: doc.tribunale.nome,
       nome: doc.nome,
-      codice_fiscale: doc.debitore?.codice_fiscale ?? null,
+      codice_fiscale: corretto ?? doc.debitore?.codice_fiscale ?? null,
+      codice_fiscale_corretto: corretto !== null,
+      gemella: null,
       valutazione: scheda?.valutazione ?? null,
       relazione: scheda?.relazione ?? null,
       lotti_attivi: gruppo.attivi.length,
       lotti_passati: gruppo.passati.length,
-    });
+    };
+    righe.push(riga);
+    if (chiave !== null && !fallcoPerChiave.has(chiave)) fallcoPerChiave.set(chiave, riga);
   }
 
   for (const p of input.operatore) {
-    const gruppo = perChiave.get(chiaveProceduraOperatore(p)) ?? nessuno;
+    const chiave = chiaveProceduraOperatore(p);
+    const gruppo = perChiave.get(chiave) ?? nessuno;
     const scheda = input.schede.get(p.id);
     lotti.set(p.id, gruppo);
-    righe.push({
+    const riga: RigaProcedura = {
       id: p.id,
       fonte: 'operatore',
       tipo: p.tipo,
@@ -336,11 +355,23 @@ export function costruisciVistaProcedure(input: {
       tribunale: p.tribunale,
       nome: p.nome,
       codice_fiscale: p.codice_fiscale,
+      codice_fiscale_corretto: false,
+      gemella: null,
       valutazione: scheda?.valutazione ?? null,
       relazione: scheda?.relazione ?? null,
       lotti_attivi: gruppo.attivi.length,
       lotti_passati: gruppo.passati.length,
-    });
+    };
+    righe.push(riga);
+    if (!operatorePerChiave.has(chiave)) operatorePerChiave.set(chiave, riga);
+  }
+
+  // A concordato's key ends in C, which no Fallco key does: never a twin.
+  for (const [chiave, mano] of operatorePerChiave) {
+    const fallco = fallcoPerChiave.get(chiave);
+    if (!fallco) continue;
+    mano.gemella = fallco.id;
+    fallco.gemella = mano.id;
   }
 
   // Newest first by year, then by number — the order an operator reads a

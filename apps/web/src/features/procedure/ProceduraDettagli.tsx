@@ -33,6 +33,8 @@ import { ValutazioneControl } from './Valutazione.js';
 import { Questionario } from './Questionario.js';
 import { RelazioneCuratore } from './RelazioneCuratore.js';
 import { StatoRegistro } from './StatoRegistro.js';
+import { CodiceFiscaleFallco } from './CodiceFiscaleFallco.js';
+import { GemellaProcedura } from './GemellaProcedura.js';
 import { csvProcedure } from './esporta.js';
 import { useGruppiDi } from '../gruppi/hooks.js';
 import { nomeFileCsv, scaricaCsv } from '../../lib/csv.js';
@@ -108,11 +110,15 @@ export interface ProceduraDettagliProps {
   dettaglio: ProceduraDetail;
   onEdit: () => void;
   onDelete: () => void;
+  /** Opens another procedure's scheda (the twin, or where a reconciliation
+   *  landed). */
+  onApri: (id: string) => void;
 }
 
-export function ProceduraDettagli({ dettaglio, onEdit, onDelete }: ProceduraDettagliProps) {
+export function ProceduraDettagli({ dettaglio, onEdit, onDelete, onApri }: ProceduraDettagliProps) {
   const { t } = useTranslation('procedure');
   const { procedura, scheda, fallco, operatore, utenti } = dettaglio;
+  const [correggendo, setCorreggendo] = useState(false);
   const isAdmin = useMe().data?.user.role === 'admin';
   const patch = usePatchScheda(procedura.id);
   const [erroreRapido, setErroreRapido] = useState<string | null>(null);
@@ -157,6 +163,8 @@ export function ProceduraDettagli({ dettaglio, onEdit, onDelete }: ProceduraDett
 
   return (
     <div className="workspace-dettagli procedure-dettagli">
+      <GemellaProcedura dettaglio={dettaglio} onApri={onApri} />
+
       <div className="workspace-rating">
         <span className="ui-micro-label">{t('valutazione.label')}</span>
         <ValutazioneControl
@@ -207,7 +215,16 @@ export function ProceduraDettagli({ dettaglio, onEdit, onDelete }: ProceduraDett
           </div>
           <div>
             <dt>{t('dati.codiceFiscale')}</dt>
-            <dd>{formatText(procedura.codice_fiscale)}</dd>
+            <dd>
+              {formatText(procedura.codice_fiscale)}
+              {procedura.codice_fiscale_corretto ? (
+                <span className="procedure-cf-nota">
+                  {dettaglio.codice_fiscale_fallco
+                    ? t('dati.codiceFiscaleCorretto', { fallco: dettaglio.codice_fiscale_fallco })
+                    : t('dati.codiceFiscaleCorrettoSenza')}
+                </span>
+              ) : null}
+            </dd>
           </div>
           <div>
             <dt>{t('dati.gruppi')}</dt>
@@ -236,14 +253,37 @@ export function ProceduraDettagli({ dettaglio, onEdit, onDelete }: ProceduraDett
                 {t('actions.delete')}
               </Button>
             </>
-          ) : isAdmin ? (
-            // A Fallco procedure: hidden, not deleted, and only by an admin.
-            <Button severity="secondary" size="small" onClick={onDelete}>
-              <Trash2 aria-hidden="true" size={14} />
-              {t('actions.remove')}
-            </Button>
-          ) : null}
+          ) : (
+            <>
+              {/* Of a Fallco procedure only the code is ours to correct. */}
+              <Button
+                severity="secondary"
+                size="small"
+                aria-expanded={correggendo}
+                onClick={() => setCorreggendo(true)}
+              >
+                <Pencil aria-hidden="true" size={14} />
+                {t('actions.codiceFiscale')}
+              </Button>
+              {isAdmin ? (
+                // Hidden, not deleted, and only by an admin.
+                <Button severity="secondary" size="small" onClick={onDelete}>
+                  <Trash2 aria-hidden="true" size={14} />
+                  {t('actions.remove')}
+                </Button>
+              ) : null}
+            </>
+          )}
         </div>
+        {correggendo && !operatore ? (
+          <CodiceFiscaleFallco
+            proceduraId={procedura.id}
+            attuale={procedura.codice_fiscale}
+            corretto={procedura.codice_fiscale_corretto}
+            fallco={dettaglio.codice_fiscale_fallco}
+            onChiudi={() => setCorreggendo(false)}
+          />
+        ) : null}
       </div>
 
       <StatoRegistro dettaglio={dettaglio} />

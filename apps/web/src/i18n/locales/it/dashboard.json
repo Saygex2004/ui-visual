@@ -131,7 +131,10 @@
     "citta": "Città",
     "debitoreNonDisponibile": "I dati del debitore non sono ancora disponibili per questa procedura.",
     "vaiAllaProcedura": "Vai in procedura su Fallco",
-    "tableIndicatorTitle": "Procedura concorsuale collegata trovata"
+    "tableIndicatorTitle": "Procedura concorsuale collegata trovata",
+    "codiceFiscaleCorretto": "corretto a mano · Fallco: {{fallco}}",
+    "codiceFiscaleCorrettoSenza": "corretto a mano · Fallco non lo riporta",
+    "soloCorretto": "Codice fiscale (corretto a mano): {{value}}"
   },
   "archive": {
     "navLabel": "Archivio",

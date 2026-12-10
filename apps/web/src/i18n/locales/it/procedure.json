@@ -84,7 +84,8 @@
     "save": "Salva",
     "saving": "Salvataggio…",
     "cancel": "Annulla",
-    "create": "Crea procedura"
+    "create": "Crea procedura",
+    "codiceFiscale": "Correggi codice fiscale"
   },
   "form": {
     "tipo": "Tipo di procedura",
@@ -127,7 +128,10 @@
     "ripristinaNome": "Ripristina {{nome}}",
     "vuoto": "Nessuna procedura rimossa.",
     "errore": "Non è stato possibile ripristinare la procedura.",
-    "chiudi": "Chiudi"
+    "chiudi": "Chiudi",
+    "inseritaAMano": "Inserita a mano nel frattempo: si riconcilia da lì.",
+    "apriMano": "Apri quella a mano",
+    "apriManoNome": "Apri quella inserita a mano di {{nome}}"
   },
   "dati": {
     "title": "Dati della procedura",
@@ -139,7 +143,9 @@
     "inseritaDa": "Inserita da",
     "fallcoTitle": "Da Fallco",
     "gruppi": "Gruppi",
-    "nessunGruppo": "Nessun gruppo"
+    "nessunGruppo": "Nessun gruppo",
+    "codiceFiscaleCorretto": "corretto a mano · Fallco: {{fallco}}",
+    "codiceFiscaleCorrettoSenza": "corretto a mano · Fallco non lo riporta"
   },
   "lotti": {
     "vende": "Vende qualcosa?",
@@ -326,5 +332,44 @@
     "crea": "Crea in Procedure concorsuali",
     "creaTitolo": "Crea la procedura del lotto",
     "creaTesto": "Tipo, tribunale, numero e anno vengono dal lotto: aggiungi il nome della procedura. Dopo la creazione si apre la sua scheda."
+  },
+  "codiceFiscale": {
+    "title": "Codice fiscale del debitore",
+    "testo": "Correggilo se quello di Fallco è sbagliato o manca: lo usano la tabella, il CSV e la ricerca della relazione su InfoCamere. Il dato di Fallco non viene toccato, e lo storico registra la modifica senza il codice.",
+    "label": "Codice fiscale",
+    "fallco": "Fallco riporta {{valore}}.",
+    "fallcoVuoto": "Fallco non riporta un codice fiscale.",
+    "hint": "11 cifre per una società, 16 caratteri per una persona; vuoto per tornare a quello di Fallco.",
+    "formato": "Il codice fiscale deve avere 11 cifre (società) o 16 lettere e cifre (persona).",
+    "usaFallco": "Usa quello di Fallco",
+    "errore": "Non è stato possibile salvare il codice fiscale."
+  },
+  "gemella": {
+    "badge": "Doppione",
+    "badgeTitolo": "La stessa procedura è in elenco due volte: inserita a mano e su Fallco. Va riconciliata.",
+    "manoTitolo": "Questa procedura è anche su Fallco",
+    "manoRimossaTitolo": "Questa procedura è anche su Fallco, dove era stata rimossa",
+    "manoTesto": "Stesso tribunale, numero, anno e tipo: è la stessa procedura. Riconciliandola resta solo quella di Fallco, con tutto quello che è stato fatto qui.",
+    "manoRimossaTesto": "Stesso tribunale, numero, anno e tipo: è la stessa procedura. Riconciliandola, quella di Fallco torna in elenco con tutto quello che è stato fatto qui.",
+    "soloAdmin": "Può riconciliarle un amministratore.",
+    "riconcilia": "Riconcilia con Fallco",
+    "apriFallco": "Apri la procedura Fallco",
+    "fallcoTitolo": "Inserita anche a mano",
+    "fallcoTesto": "La stessa procedura è in elenco anche come «{{nome}}», inserita a mano. Si riconcilia dalla sua scheda.",
+    "apriMano": "Apri quella inserita a mano",
+    "confermaTitolo": "Riconciliare con Fallco?",
+    "confermaTesto": "Resta solo la procedura di Fallco. Le passano questionario, relazioni, chat, gruppi e storico di quella inserita a mano, che esce dall'elenco; il codice fiscale inserito a mano, se diverso, diventa la correzione. Dove tutte e due hanno una risposta diversa vale quella inserita a mano. Non si può annullare.",
+    "confermaOk": "Riconcilia",
+    "errore": "La riconciliazione non è riuscita."
+  },
+  "daRiconciliare": {
+    "apri_one": "Da riconciliare con Fallco ({{count}})",
+    "apri_other": "Da riconciliare con Fallco ({{count}})",
+    "title": "Da riconciliare con Fallco",
+    "testo": "Procedure inserite a mano che sono anche su Fallco: compaiono due volte. Apri la scheda di quella inserita a mano e premi «Riconcilia con Fallco».",
+    "rimossa": "Su Fallco era stata rimossa: riconciliandola torna in elenco.",
+    "vuoto": "Nessuna procedura da riconciliare.",
+    "apriVoce": "Apri",
+    "apriNome": "Apri {{nome}}"
   }
 }

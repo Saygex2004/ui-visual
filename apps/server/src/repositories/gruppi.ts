@@ -170,3 +170,29 @@ export async function togliOvunque(
     }
   }
 }
+
+/** Puts `a` wherever `da` is, in every group of the view: one item became
+ *  another (a hand entry reconciled into its Fallco procedure). `a` keeps its
+ *  own entry time if it was already there, else takes `da`'s. */
+export async function sostituisciOvunque(
+  db: Firestore,
+  vista: VistaGruppi,
+  da: string,
+  a: string,
+): Promise<void> {
+  for (const g of await list(db, vista)) {
+    if (!g.membri.includes(da)) continue;
+    const ref = db.collection(COLLECTION).doc(g.id);
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return;
+      const attuale = parse(g.id, snap.data());
+      if (!attuale.membri.includes(da)) return;
+      const membri = [...new Set(attuale.membri.map((m) => (m === da ? a : m)))];
+      const aggiunti = { ...((snap.data()?.aggiunti ?? {}) as Record<string, Timestamp>) };
+      if (!(a in aggiunti) && da in aggiunti) aggiunti[a] = aggiunti[da]!;
+      delete aggiunti[da];
+      tx.update(ref, { membri, aggiunti });
+    });
+  }
+}
