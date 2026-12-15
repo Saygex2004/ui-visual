@@ -6,7 +6,8 @@
 // first. Screenshots in both themes and on a phone go to aste-shots/.
 //
 // Named dashboard-* so it runs after auth-flow, which needs the first login.
-import { test, expect, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { test, expect, type Download, type Page } from '@playwright/test';
 import { loginAsAdmin } from './helpers.js';
 
 // Fictional codes with the right check character, one per test: the
@@ -16,6 +17,12 @@ const CF = {
   dark: 'BNCLRA75M41F205A',
   phone: 'VRDGPP90E15L219K',
 } as const;
+
+async function scaricato(page: Page, azione: () => Promise<void>): Promise<[Download, string]> {
+  const [download] = await Promise.all([page.waitForEvent('download'), azione()]);
+  const percorso = await download.path();
+  return [download, await readFile(percorso!, 'utf8')];
+}
 
 async function inserisci(page: Page, cf: string, portafoglio: string) {
   await page.getByRole('button', { name: 'Nuova ricerca' }).click();
@@ -67,6 +74,40 @@ for (const theme of ['light', 'dark'] as const) {
       .locator('section[aria-labelledby="sister-immobili-title"]')
       .screenshot({ path: `aste-shots/19-sister-immobili-${theme}.png` });
     await expect(scheda.locator('.sister-immobili').first()).toContainText("Proprieta' per 1/2");
+
+    // The scheda as a file: one row per property, with its province.
+    if (theme === 'light') {
+      const [file, testo] = await scaricato(page, () =>
+        scheda.getByRole('button', { name: 'Scarica scheda (CSV)' }).click(),
+      );
+      expect(file.suggestedFilename()).toMatch(/^persona_ROSSI_MARIO_\d{4}-\d{2}-\d{2}\.csv$/);
+      const linee = testo.split('\r\n').filter(Boolean);
+      expect(linee[0]).toBe(
+        '\uFEFFCodice fiscale;Cognome;Nome;Data di nascita;Luogo di nascita;Portafoglio crediti;' +
+          'Provincia;Sigla provincia;Comune;Codice comune;Tipo;Titolarità;Quota;Sezione;Foglio;' +
+          'Particella;Subalterno;Categoria / qualità;Descrizione categoria;Classe;Consistenza;' +
+          'Superficie;Rendita (€);Reddito dominicale (€);Reddito agrario (€);Indirizzo;Partita;' +
+          'Dati del;Note',
+      );
+      const dati = linee.slice(1).map((l) => l.split(';'));
+      // Latina, then Rome's buildings, then Rome's land.
+      expect(dati.map((r) => [r[6], r[7], r[8], r[10]])).toEqual([
+        ['LATINA', 'LT', 'LATINA', 'Fabbricato'],
+        ['ROMA', 'RM', 'ROMA', 'Fabbricato'],
+        ['ROMA', 'RM', 'ROMA', 'Fabbricato'],
+        ['ROMA', 'RM', 'FIUMICINO', 'Terreno'],
+      ]);
+      expect(dati.every((r) => r[0] === CF.light && r[5] === 'Augusto')).toBe(true);
+      expect(dati[1]!.slice(17, 23)).toEqual([
+        'A/2',
+        'Abitazione civile',
+        '3',
+        '5,5 vani',
+        '',
+        '1234,56',
+      ]);
+      expect(dati[3]!.slice(23, 25)).toEqual(['8,4', '5,1']);
+    }
 
     // Shareholdings from InfoCamere: only when asked, each paid step confirmed —
     // from the button at the top of the scheda, or from the block itself.

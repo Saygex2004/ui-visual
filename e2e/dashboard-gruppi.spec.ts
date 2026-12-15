@@ -94,15 +94,19 @@ test('people: a named group, filtered and downloaded as CSV', async ({ page }) =
   expect(linee.filter((l) => l.startsWith(CF_A) || l.startsWith(CF_B))).toHaveLength(2);
   expect(testo).toContain(`;Adriano;${nome};`);
 
-  // The scheda names its groups and downloads its own row.
+  // The scheda names its groups and downloads its own file: its properties
+  // (dashboard-sister.spec.ts reads them), every row about this person.
   await riga(CF_A).getByRole('button', { name: 'Apri', exact: true }).click();
   const scheda = page.getByRole('dialog');
   await expect(scheda.locator('.workspace-facts')).toContainText(nome);
-  const [, unaRiga] = await scaricato(page, () =>
-    scheda.getByRole('button', { name: 'Scarica CSV' }).click(),
+  const [fileScheda, unaRiga] = await scaricato(page, () =>
+    scheda.getByRole('button', { name: 'Scarica scheda (CSV)' }).click(),
   );
-  expect(unaRiga.split('\r\n').filter(Boolean)).toHaveLength(2);
-  expect(unaRiga).toContain(CF_A);
+  expect(fileScheda.suggestedFilename()).toMatch(/^persona_.+_\d{4}-\d{2}-\d{2}\.csv$/);
+  const lineeScheda = unaRiga.split('\r\n').filter(Boolean);
+  expect(lineeScheda[0]).toMatch(/^\uFEFFCodice fiscale;Cognome;Nome;/);
+  expect(lineeScheda.length).toBeGreaterThanOrEqual(2);
+  expect(lineeScheda.slice(1).every((l) => l.startsWith(`${CF_A};`))).toBe(true);
   await scheda.getByRole('button', { name: 'Chiudi' }).click();
 
   // On a phone the bar wraps and the page does not scroll sideways.

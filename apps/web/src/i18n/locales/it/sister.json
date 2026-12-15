@@ -242,6 +242,48 @@
     "ultimaRicerca": "Ultima ricerca",
     "ricercataDa": "Ricercata da",
     "inseritaIl": "Inserita il",
-    "scarica": "Scarica CSV"
+    "scarica": "Scarica CSV",
+    "scaricaScheda": "Scarica scheda (CSV)",
+    "scaricaSchedaTitolo": "Un file per Excel con una riga per ogni immobile: provincia, comune, dati catastali, rendita e titolarità."
+  },
+  "csvScheda": {
+    "colonne": {
+      "codiceFiscale": "Codice fiscale",
+      "cognome": "Cognome",
+      "nome": "Nome",
+      "dataNascita": "Data di nascita",
+      "luogoNascita": "Luogo di nascita",
+      "portafoglio": "Portafoglio crediti",
+      "provincia": "Provincia",
+      "sigla": "Sigla provincia",
+      "comune": "Comune",
+      "codiceComune": "Codice comune",
+      "tipo": "Tipo",
+      "titolarita": "Titolarità",
+      "quota": "Quota",
+      "sezione": "Sezione",
+      "foglio": "Foglio",
+      "particella": "Particella",
+      "subalterno": "Subalterno",
+      "categoria": "Categoria / qualità",
+      "descrizione": "Descrizione categoria",
+      "classe": "Classe",
+      "consistenza": "Consistenza",
+      "superficie": "Superficie",
+      "rendita": "Rendita (€)",
+      "redditoDominicale": "Reddito dominicale (€)",
+      "redditoAgrario": "Reddito agrario (€)",
+      "indirizzo": "Indirizzo",
+      "partita": "Partita",
+      "datiDel": "Dati del",
+      "note": "Note"
+    },
+    "note": {
+      "maiCercata": "Non ancora cercata su SISTER.",
+      "nessunImmobile": "SISTER non trova immobili intestati a questo codice fiscale.",
+      "da_cercare": "Immobili non ancora scaricati (attesi: {{n}}).",
+      "errore": "L'ultima ricerca non è riuscita (attesi: {{n}}).",
+      "vuota": "SISTER non ha restituito immobili (attesi: {{n}})."
+    }
   }
 }

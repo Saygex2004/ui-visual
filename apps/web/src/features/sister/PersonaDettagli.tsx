@@ -17,16 +17,10 @@ import { StatusDisplay } from '../../components/StatusDisplay.js';
 import { Badge } from '../../components/Badge.js';
 import { formatTimestamp, formatText } from '../dashboard/DataTable/formatting.js';
 import { translateApiError } from '../../lib/translateApiError.js';
-import {
-  useAggiornaPortafoglio,
-  useAvanzamento,
-  useAvviaRicerca,
-  usePersone,
-  usePortafogli,
-} from './hooks.js';
+import { useAggiornaPortafoglio, useAvanzamento, useAvviaRicerca, usePortafogli } from './hooks.js';
 import { useGruppiDi } from '../gruppi/hooks.js';
 import { nomeFileCsv, scaricaCsv } from '../../lib/csv.js';
-import { csvPersone } from './esporta.js';
+import { csvSchedaPersona, nominativoPersona } from './esporta.js';
 import { StatoPersona } from './StatoPersona.js';
 import { Partecipazioni, PulsantePartecipazioni } from './Partecipazioni.js';
 
@@ -383,8 +377,6 @@ export function PersonaDettagli({ persona, abilitata, onDelete }: PersonaDettagl
   const n = persona.nominativo;
   const gruppiDi = useGruppiDi('/sister');
   const gruppi = gruppiDi(persona.id);
-  // The list row carries the summary the CSV holds (counts, state).
-  const riga = usePersone().data?.persone.find((r) => r.id === persona.id);
   return (
     <div className="sister-dettagli">
       <section aria-labelledby="sister-persona-title">
@@ -442,17 +434,16 @@ export function PersonaDettagli({ persona, abilitata, onDelete }: PersonaDettagl
           <Button
             severity="secondary"
             size="small"
-            disabled={!riga}
-            onClick={() => {
-              if (!riga) return;
+            title={t('csv.scaricaSchedaTitolo')}
+            onClick={() =>
               scaricaCsv(
-                nomeFileCsv('persona', riga.nominativo ?? ''),
-                csvPersone([riga], gruppiDi, t),
-              );
-            }}
+                nomeFileCsv('persona', nominativoPersona(persona)),
+                csvSchedaPersona(persona, t),
+              )
+            }
           >
             <Download aria-hidden="true" size={14} />
-            {t('csv.scarica')}
+            {t('csv.scaricaScheda')}
           </Button>
         </div>
       </section>
