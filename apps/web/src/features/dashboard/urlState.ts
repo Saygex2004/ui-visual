@@ -13,7 +13,7 @@ import { OCCUPANCY_LABELS, calendarDate } from '@pvp/shared';
 export const ESITI_FILTRO = ['venduto', 'riproposta', 'deserta', 'sospesa', 'nd'] as const;
 export type EsitoFiltro = (typeof ESITI_FILTRO)[number];
 
-export const SORT_KEYS = ['blocco', 'valore', 'pubblicazione', 'vendita', 'offerte'] as const;
+export const SORT_KEYS = ['blocco', 'valore', 'pubblicazione', 'vendita'] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 
 export const SORT_DIRS = ['asc', 'desc'] as const;

@@ -143,7 +143,12 @@ test.describe('avvisi notarili', () => {
     const gav = riga(page, 'INVIMIT');
     await expect(gav).toContainText('Palazzina cielo-terra');
     await expect(gav).toContainText('Dismissioni');
-    await expect(gav).toContainText('10/03/2099');
+    // Published and sale dates, as in the PVP tabs; the closing of offers
+    // (10/03/2099) is in the scheda, not in the row.
+    await expect(gav).toContainText('15/01/2026');
+    await expect(gav).toContainText('15/03/2099');
+    await expect(gav).not.toContainText('10/03/2099');
+    await expect(page.getByRole('columnheader', { name: /pubblicazione/i })).toBeVisible();
     // The court sale says it is on the PVP too; the public body's does not.
     await expect(riga(page, 'Liquidazione Giudiziale')).toContainText('PVP');
     await expect(gav.getByText('PVP', { exact: true })).toHaveCount(0);

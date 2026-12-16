@@ -5,6 +5,7 @@ import type { ClusterBlock, ListingRow, NotarileRow } from '@pvp/shared';
 import { areaSearchSchema } from './urlState.js';
 import { computeSessionMoves } from './sessionArchive.js';
 import { applyFilterModel } from './filterModel.js';
+import { getColumns } from './DataTable/columns.js';
 
 function notarile(over: Partial<NotarileRow> = {}): NotarileRow {
   return {
@@ -76,16 +77,26 @@ describe('session moves', () => {
   });
 });
 
-describe('filter and sort', () => {
+describe('columns, filter and sort', () => {
   const rows = [
-    row({ id: 'tardi', notarile: notarile({ fine_offerte: '2027-02-01T12:00' }) }),
-    row({ id: 'nessuna', notarile: notarile({ fine_offerte: null }) }),
-    row({ id: 'presto', notarile: notarile({ fine_offerte: '2027-01-10T09:30', ente: 'ANBSC' }) }),
+    row({ id: 'tardi', data_pubblicazione: '2026-12-01' }),
+    row({ id: 'nessuna', data_pubblicazione: null }),
+    row({ id: 'presto', data_pubblicazione: '2026-10-07', notarile: notarile({ ente: 'ANBSC' }) }),
   ];
 
-  it('sorts by the closing of offers', () => {
-    const asc = applyFilterModel(rows, search({ sort: 'offerte', dir: 'asc' })).rows;
+  it('shows publication and sale dates, as the PVP tabs do', () => {
+    const keys = getColumns('real_estate', { notarili: true }).map((c) => c.key);
+    expect(keys.slice(-2)).toEqual(['data_pubblicazione', 'data_vendita']);
+    expect(keys).not.toContain('fine_offerte');
+  });
+
+  it('sorts by publication date', () => {
+    const asc = applyFilterModel(rows, search({ sort: 'pubblicazione', dir: 'asc' })).rows;
     expect(asc.map((r) => r.id)).toEqual(['nessuna', 'presto', 'tardi']);
+  });
+
+  it('an old link sorted by the closing of offers falls back to no sort', () => {
+    expect(areaSearchSchema.parse({ sort: 'offerte' }).sort).toBeUndefined();
   });
 
   it('the free search finds the selling body', () => {

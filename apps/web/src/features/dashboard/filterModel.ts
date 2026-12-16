@@ -20,8 +20,6 @@ const COMPARATORS: Record<SortKey, (a: ListingRow, b: ListingRow) => number> = {
   valore: (a, b) => compareValore(a.valore_richiesto, b.valore_richiesto),
   pubblicazione: (a, b) => compareData(a.data_pubblicazione, b.data_pubblicazione),
   vendita: (a, b) => compareData(a.data_vendita, b.data_vendita),
-  // A notice's closing of offers: a local date-time, compared as text.
-  offerte: (a, b) => compareData(a.notarile?.fine_offerte, b.notarile?.fine_offerte),
 };
 
 function matchesFreeText(row: ListingRow, q: string): boolean {

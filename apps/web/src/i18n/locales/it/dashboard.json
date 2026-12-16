@@ -190,8 +190,7 @@
       "actions": "Azioni",
       "tipoEnte": "Tipo · Ente",
       "tipoAvviso": "Tipo di avviso",
-      "anchePvp": "PVP",
-      "fineOfferte": "Fine offerte"
+      "anchePvp": "PVP"
     },
     "asta": {
       "label": "{{n}}ª asta",

@@ -244,15 +244,6 @@ const ANCHE_PVP: ColumnDef = {
   render: (row) => <AnchePvpIndicator notarile={row.notarile} />,
 };
 
-/** When offers close: a local date-time, its date shown here. */
-const FINE_OFFERTE: ColumnDef = {
-  key: 'fine_offerte',
-  headerKey: 'table.columns.fineOfferte',
-  sortKey: 'offerte',
-  width: '112px',
-  render: (row) => formatDate(row.notarile?.fine_offerte?.slice(0, 10) ?? null),
-};
-
 const CLUSTER_ORIGIN: ColumnDef = {
   key: 'cluster_key',
   headerKey: 'table.columns.cluster',
@@ -331,7 +322,7 @@ const NOTARILI_COLUMNS: ColumnDef[] = [
   DISPONIBILITA,
   COMUNE_PROVINCIA,
   VALORE,
-  FINE_OFFERTE,
+  DATA_PUBBLICAZIONE,
   DATA_VENDITA,
 ];
 
