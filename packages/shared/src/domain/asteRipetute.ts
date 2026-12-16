@@ -71,7 +71,7 @@ export function statoEsito(
 /** Ids (as strings) of every sale that some listing names among its earlier
  *  auctions: those lots went back to auction after that sale. */
 export function idsRiproposti(
-  listings: Iterable<{ aste_precedenti?: readonly { id: number }[] | null }>,
+  listings: Iterable<{ aste_precedenti?: readonly { id: number | string }[] | null }>,
 ): Set<string> {
   const out = new Set<string>();
   for (const listing of listings) {

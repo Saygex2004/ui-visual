@@ -59,6 +59,7 @@ Rules:
 | «anche sul PVP» | `notarile.pvp_id` is set. The row also says whether that PVP sale is one of our lots (active or archived, immobili area): the detail then opens it |
 | Calendar (§8) | Eligible like an immobili lot, except a court sale whose PVP twin is itself drawable — the same sale is studied once |
 | Archive | Its own half of the immobili Archivio («Aste PVP | Avvisi notarili») |
+| Repeated auctions (§14) | Like a PVP lot's (added 2026-12-16): a court sale's earlier auctions are its PVP sale's; a GAV notice's are the portal's expired notices of the same property, matched by the scraper (pvp-scraper `AVVISI_NOTARILI_SCRAPING.md` §7) — their ids are the notices' (`an-gav-58328`) and they link to the notaries' portal. The "Asta" chooser works on the tab and on the archive's half |
 | Procedure view (§13), Slack digest (§18) | Not included: both are the PVP's |
 
 A notice is otherwise a lot like any other: its scheda, OMI, rating, chat and calendar work on its string id (`an-gav-64894`, `an-gast-4627633`).
@@ -252,7 +253,8 @@ A lot that goes unsold is put up again, usually cheaper; the portal publishes ea
   An earlier auction in a listing's history is re-auctioned by definition, so an award there always reads "Aggiudicata, poi riproposta".
 - **Table.** Under the price: "3ª asta · −44%" from the 2nd attempt on (no marker on a first auction); on an archived row, how that auction ended instead.
 - **Filters.** The cluster tables' "Asta" chooser keeps rows whose attempt number is at least 2, 3 or 4 (URL `asta`). The Archivio's "Esito" chooser keeps one of the states above, or "Senza esito" (URL `esito`: `venduto`, `riproposta`, `deserta`, `sospesa`, `nd`). The Archivio also has the "Asta" chooser, so "sold at the 3rd auction or later" is `esito=venduto&asta=3`.
-- **Scheda.** Under the price facts: the summary line, then each earlier auction (date linking to its own notice on the portal, base, minimum offer, outcome) and finally this one. Nothing is shown for a first auction.
+- **Scheda.** Under the price facts: the summary line, then each earlier auction (date linking to its own notice on the portal — the PVP for a sale, the notaries' portal for a notarial notice's earlier notice, `an-gav-…` — base, minimum offer, outcome) and finally this one. Nothing is shown for a first auction.
+- **Notarial notices** (§2.2) follow the same rules. A Florence court's notice often keeps its base from one attempt to the next and lowers the minimum offer: the cut (base to base) can then read 0% while each attempt's minimum offer, in the scheda, shows the fall.
 - **Procedure concorsuali view.** Each lot of a procedure carries the same mark as its row: the attempt on lots on sale, how it ended on archived ones.
 
 The rule is deliberately not "25% per attempt": art. 591 c.p.c. allows *up to* a quarter, and insolvency sales follow their own programme — in the data a cut of 20% is common and 10–15% frequent. The attempt number comes from the portal's history, never from the price.

@@ -90,7 +90,8 @@
     "minima": "min. {{valore}}",
     "esitoNonPubblicato": "esito non pubblicato",
     "questa": "questa asta",
-    "apriPvp": "Apri l’annuncio di quell’asta sul PVP"
+    "apriPvp": "Apri l’annuncio di quell’asta sul PVP",
+    "apriNotarile": "Apri l’avviso di quell’asta sul portale notarile"
   },
   "notarile": {
     "title": "Avviso notarile",

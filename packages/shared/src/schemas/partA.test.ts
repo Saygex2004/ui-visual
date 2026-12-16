@@ -22,6 +22,27 @@ describe('Part A schemas (DATA_MODEL §§3–7)', () => {
     expect((parsed as Record<string, unknown>).brand_new_scraper_field).toBe('ignore me');
   });
 
+  it('an earlier auction is a PVP sale (a number) or a notarial notice ("an-gav-…")', () => {
+    const base = ListingSchema.parse(loadFixture<unknown[]>('listings.json')[0]);
+    const asta = {
+      data_vendita: '2026-07-17',
+      valore_richiesto: 2776.8,
+      offerta_minima: null,
+      cod_esito: 'ASDES',
+    };
+    const parsed = ListingSchema.parse({
+      ...base,
+      aste_precedenti: [
+        { ...asta, id: 4529009 },
+        { ...asta, id: 'an-gav-64156' },
+      ],
+    });
+    expect(parsed.aste_precedenti.map((a) => a.id)).toEqual([4529009, 'an-gav-64156']);
+    expect(() =>
+      ListingSchema.parse({ ...base, aste_precedenti: [{ ...asta, id: '' }] }),
+    ).toThrow();
+  });
+
   it('content_hash is present but opaque (a plain string)', () => {
     const l = ListingSchema.parse(loadFixture<unknown[]>('listings.json')[0]);
     expect(typeof l.content_hash).toBe('string');

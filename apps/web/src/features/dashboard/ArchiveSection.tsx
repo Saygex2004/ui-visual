@@ -132,7 +132,7 @@ export function ArchiveSection({
         tribunaleOptions={tribunaleOptions}
         showGeoChips
         // A notice has no earlier auctions nor a published outcome.
-        showAstaFilter={!notariliTab}
+        showAstaFilter
         showEsitoFilter={!notariliTab}
         showPeriodoFilter
       />

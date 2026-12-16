@@ -162,7 +162,7 @@ export function ClusterSection({
           tribunaleOptions={tribunaleOptions}
           showGeoChips
           // A notice is always a first auction on the portal: no repeats to filter.
-          showAstaFilter={tab !== 'notarili'}
+          showAstaFilter
         />
         <TabsPanel value="principali">
           <DataTable

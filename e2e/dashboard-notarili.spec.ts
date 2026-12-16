@@ -1,7 +1,9 @@
 // «Avvisi notarili» (DOMAIN_RULES.md §2.2), as seen in the browser: the
 // immobili area's third tab in a zone, a notice's scheda, a court sale with
 // its PVP twin, the archive's own half — in light, dark and at phone width
-// (aste-shots/53–58). Classification, rows and the detail payload are
+// (aste-shots/53–59), and a repeated auction: the INVIMIT notice is at its
+// second attempt after a deserted notice of its own, the court sale at its
+// third on the PVP. Classification, rows and the detail payload are
 // asserted in cache/notarili.test.ts and listings/notarili.integration.test.ts.
 // Notices are written straight into the emulator and removed at the end.
 import { test, expect, type Page } from '@playwright/test';
@@ -44,6 +46,16 @@ const AVVISI: Record<string, Record<string, unknown>> = {
       numero_beni: 1,
       pvp_id: null,
     },
+    // Its earlier notice on the notaries' portal went deserted.
+    aste_precedenti: [
+      {
+        id: 'an-gav-9800',
+        data_vendita: '2026-06-09',
+        valore_richiesto: 1_400_000,
+        offerta_minima: null,
+        cod_esito: 'ASDES',
+      },
+    ],
   },
   // The same sale as the PVP lot 1030, published by Notartel.
   'an-gast-1030': {
@@ -57,6 +69,23 @@ const AVVISI: Record<string, Record<string, unknown>> = {
       numero_beni: 1,
       pvp_id: 1030,
     },
+    // Two earlier auctions on the PVP, the last without a published outcome.
+    aste_precedenti: [
+      {
+        id: 4529009,
+        data_vendita: '2026-03-04',
+        valore_richiesto: 400_000,
+        offerta_minima: 300_000,
+        cod_esito: 'ASDES',
+      },
+      {
+        id: 4589838,
+        data_vendita: '2026-07-20',
+        valore_richiesto: 300_000,
+        offerta_minima: 225_000,
+        cod_esito: null,
+      },
+    ],
   },
   // A past notice, in the archive's own half.
   'an-gav-9902': {
@@ -149,6 +178,9 @@ test.describe('avvisi notarili', () => {
     await expect(gav).toContainText('15/03/2099');
     await expect(gav).not.toContainText('10/03/2099');
     await expect(page.getByRole('columnheader', { name: /pubblicazione/i })).toBeVisible();
+    // Repeated auctions: the attempt and the cut since the first one.
+    await expect(gav).toContainText('2ª asta · −11%');
+    await expect(riga(page, 'Liquidazione Giudiziale')).toContainText('3ª asta');
     // The court sale says it is on the PVP too; the public body's does not.
     await expect(riga(page, 'Liquidazione Giudiziale')).toContainText('PVP');
     await expect(gav.getByText('PVP', { exact: true })).toHaveCount(0);
@@ -176,6 +208,25 @@ test.describe('avvisi notarili', () => {
     await expect(scheda.getByRole('link', { name: 'Vedi sul PVP' })).toHaveCount(0);
     await page.waitForTimeout(300);
     await page.screenshot({ path: 'aste-shots/54-avviso-notarile-scheda.png' });
+
+    // Its earlier notice, deserted, opens on the notaries' portal.
+    const aste = scheda.locator('.aste-panel');
+    await expect(aste.getByRole('heading', { name: 'Aste precedenti' })).toBeVisible();
+    await expect(aste).toContainText('2ª asta');
+    await expect(aste).toContainText('Deserta');
+    await expect(aste.getByTitle(/portale notarile/)).toHaveAttribute(
+      'href',
+      'https://www.avvisinotarili.notariato.it/beni-immobili/dettaglio-avviso/GAV/9800',
+    );
+    await aste.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: 'aste-shots/59-avviso-notarile-aste-precedenti.png' });
+    await page.keyboard.press('Escape');
+
+    // The Asta filter works on the notices too.
+    await page.locator('#toolbar-asta').selectOption('3');
+    await expect(page.locator('.data-table-body-row')).toHaveCount(1);
+    await expect(riga(page, 'Liquidazione Giudiziale')).toBeVisible();
   });
 
   test('a court sale links to the PVP and opens its twin', async ({ page }) => {

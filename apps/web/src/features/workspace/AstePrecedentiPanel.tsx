@@ -18,6 +18,25 @@ export function linkPvp(id: number): string {
   return `https://pvp.giustizia.it/pvp/it/detail_annuncio.page?idAnnuncio=${id}`;
 }
 
+const AVVISO_NOTARILE = /^an-gav-(\d+)$/;
+
+/** Where an earlier auction's notice is: the PVP for a sale (a number), the
+ *  notaries' portal for a notarial notice ("an-gav-58328", DATA_MODEL.md
+ *  §3.8) — the same address the scraper stores as a notice's `link`. */
+export function linkAsta(
+  id: number | string,
+): { href: string; portale: 'pvp' | 'notarile' } | null {
+  if (typeof id === 'number') return { href: linkPvp(id), portale: 'pvp' };
+  const gav = AVVISO_NOTARILE.exec(id);
+  if (gav) {
+    return {
+      href: `https://www.avvisinotarili.notariato.it/beni-immobili/dettaglio-avviso/GAV/${gav[1]}`,
+      portale: 'notarile',
+    };
+  }
+  return null;
+}
+
 export function AstePrecedentiPanel({
   precedenti,
   valoreRichiesto,
@@ -53,33 +72,40 @@ export function AstePrecedentiPanel({
         ) : null}
       </p>
       <ol className="aste-list">
-        {precedenti.map((asta) => (
-          <li key={asta.id} className="aste-item">
-            <a
-              href={linkPvp(asta.id)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="aste-item-date"
-              title={t('aste.apriPvp')}
-            >
-              {formatDate(asta.data_vendita)}
-              <ExternalLink aria-hidden="true" size={12} />
-            </a>
-            <span className="aste-item-price">{formatCurrency(asta.valore_richiesto)}</span>
-            <span className="aste-item-minima">
-              {asta.offerta_minima != null && asta.offerta_minima > 0
-                ? t('aste.minima', { valore: formatCurrency(asta.offerta_minima) })
-                : null}
-            </span>
-            {/* An earlier auction was by definition followed by this one:
+        {precedenti.map((asta) => {
+          const link = linkAsta(asta.id);
+          return (
+            <li key={asta.id} className="aste-item">
+              {link ? (
+                <a
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="aste-item-date"
+                  title={t(link.portale === 'pvp' ? 'aste.apriPvp' : 'aste.apriNotarile')}
+                >
+                  {formatDate(asta.data_vendita)}
+                  <ExternalLink aria-hidden="true" size={12} />
+                </a>
+              ) : (
+                <span className="aste-item-date">{formatDate(asta.data_vendita)}</span>
+              )}
+              <span className="aste-item-price">{formatCurrency(asta.valore_richiesto)}</span>
+              <span className="aste-item-minima">
+                {asta.offerta_minima != null && asta.offerta_minima > 0
+                  ? t('aste.minima', { valore: formatCurrency(asta.offerta_minima) })
+                  : null}
+              </span>
+              {/* An earlier auction was by definition followed by this one:
                 an award there is "aggiudicata, poi riproposta", never sold. */}
-            {asta.cod_esito ? (
-              <EsitoLabel stato={statoEsito(asta.cod_esito, true)!} codEsito={asta.cod_esito} />
-            ) : (
-              <span className="asta-esito">{t('aste.esitoNonPubblicato')}</span>
-            )}
-          </li>
-        ))}
+              {asta.cod_esito ? (
+                <EsitoLabel stato={statoEsito(asta.cod_esito, true)!} codEsito={asta.cod_esito} />
+              ) : (
+                <span className="asta-esito">{t('aste.esitoNonPubblicato')}</span>
+              )}
+            </li>
+          );
+        })}
         <li className="aste-item aste-item--questa">
           <span className="aste-item-date">{formatDate(dataVendita)}</span>
           <span className="aste-item-price">{formatCurrency(valoreRichiesto)}</span>

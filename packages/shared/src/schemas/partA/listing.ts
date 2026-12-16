@@ -55,7 +55,9 @@ export const AllegatoSchema = z
  *  most of these sales were never stored as listings. */
 export const AstaPrecedenteSchema = z
   .object({
-    id: z.number().int(),
+    // The PVP sale id; for a notarial notice's earlier notice, that notice's
+    // id as notices are stored ("an-gav-58328", DATA_MODEL.md §3.8).
+    id: z.union([z.number().int(), z.string().min(1)]),
     data_vendita: calendarDate.nullable(),
     valore_richiesto: z.number().nullable(),
     offerta_minima: z.number().nullable(),

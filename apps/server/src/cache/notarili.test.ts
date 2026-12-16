@@ -137,6 +137,39 @@ describe('notices in the immobili snapshot', () => {
     expect(row?.cluster_key).toBeTruthy();
   });
 
+  it('a repeated notice shows its attempt and cut; its archived earlier notice reads re-offered', () => {
+    // INVIMIT's earlier notice an-gav-1 (ours, archived) was awarded, then
+    // the property came back: not sold after all (DOMAIN_RULES.md §14).
+    const ripetuto = {
+      ...dismissione,
+      valore_richiesto: 112_500,
+      aste_precedenti: [
+        {
+          id: 'an-gav-1',
+          data_vendita: '2026-06-09',
+          valore_richiesto: 150_000,
+          offerta_minima: null,
+          cod_esito: 'AGGIU',
+        },
+      ],
+    };
+    const s = assembleSnapshot(
+      'immobili',
+      [pvp, gemello, ripetuto],
+      [{ ...archiviato, cod_esito: 'AGGIU' }],
+      {},
+      {},
+      meta,
+      null,
+      metaNotarili,
+    ).snapshot;
+    const row = s.clusters.flatMap((c) => c.buckets.notarili).find((r) => r.id === 'an-gav-64894')!;
+    expect(row.esperimento).toBe(2);
+    expect(row.ribasso).toBeCloseTo(0.25);
+    const vecchio = s.archive.find((r) => r.id === 'an-gav-1')!;
+    expect(vecchio.riproposto).toBe(true);
+  });
+
   it("the header carries the notices' run; the PVP's figures stay the PVP's", () => {
     const m = build().meta;
     expect(m.notarili).toEqual({ last_success_at: '2026-12-16T06:30:00Z', total_active: 3 });

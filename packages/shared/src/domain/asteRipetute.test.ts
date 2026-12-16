@@ -79,4 +79,9 @@ describe('idsRiproposti', () => {
     ]);
     expect([...ids].sort()).toEqual(['4529009', '4589838']);
   });
+
+  it('a notarial notice names its earlier notices by their stored id', () => {
+    const ids = idsRiproposti([{ aste_precedenti: [{ id: 'an-gav-64156' }, { id: 4500001 }] }]);
+    expect([...ids].sort()).toEqual(['4500001', 'an-gav-64156']);
+  });
 });

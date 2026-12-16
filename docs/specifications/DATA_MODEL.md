@@ -64,7 +64,7 @@ One document per auction lot ever seen by the scraper. Documents are **never del
 | `codice_lotto` | string | yes | The lot code as the delegate typed it (added 2026-10) |
 | `offerta_minima` | number | yes | Minimum admissible offer in euro (added 2026-10) |
 | `cod_esito` | string | yes | The auction's published outcome: `ASDES` deserted, `AGGIU` awarded, `SOSPE` suspended, other codes possible. Always `null` on an active listing; the scraper copies it onto the archived listing once the portal publishes it (added 2026-10) |
-| `aste_precedenti` | list of objects | no (may be empty; absent on older documents) | Earlier auctions of the same lot, oldest first, each `{id, data_vendita, valore_richiesto, offerta_minima, cod_esito}` — self-contained, most of them were never stored as listings. Built by the scraper (its `DATA_MODEL.md` §3.6); read by `DOMAIN_RULES.md` §14 (added 2026-10) |
+| `aste_precedenti` | list of objects | no (may be empty; absent on older documents) | Earlier auctions of the same lot, oldest first, each `{id, data_vendita, valore_richiesto, offerta_minima, cod_esito}` — self-contained, most of them were never stored as listings. `id` is the PVP sale's number — or, for a notarial notice's earlier notice, that notice's id as notices are stored (`"an-gav-58328"`, added 2026-12-16). Built by the scraper (its `DATA_MODEL.md` §3.6); read by `DOMAIN_RULES.md` §14 (added 2026-10) |
 | `archived_at` | timestamp | yes | When the scraper observed the listing gone from the active list; `null` while active (§3.3) |
 | `first_seen_at` | timestamp | no | When the scraper first stored the listing |
 | `last_seen_at` | timestamp | no | Most recent scraper run that saw the listing active |
@@ -74,7 +74,7 @@ One document per auction lot ever seen by the scraper. Documents are **never del
 
 ### 3.8 Notices of the notaries' portal — `notarile` (scope `notarili`, added 2026-12)
 
-A notice carries the lot fields above — geography, price, sale date, occupancy, description, attachments; court and procedure only for a court sale; `aste_precedenti` always empty — and one more object, `notarile`, written by the scraper (pvp-scraper `DATA_MODEL.md` §3.8). Nothing personal is stored: no tax codes, phone numbers, e-mails, judges or receivers.
+A notice carries the lot fields above — geography, price, sale date, occupancy, description, attachments; court and procedure only for a court sale; `aste_precedenti` as for a lot (a court sale's PVP history; a GAV notice's earlier notices on the portal, `an-gav-…` ids) — and one more object, `notarile`, written by the scraper (pvp-scraper `DATA_MODEL.md` §3.8). Nothing personal is stored: no tax codes, phone numbers, e-mails, judges or receivers.
 
 | Field | Type | Meaning |
 |---|---|---|

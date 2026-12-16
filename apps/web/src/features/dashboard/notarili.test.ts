@@ -6,6 +6,7 @@ import { areaSearchSchema } from './urlState.js';
 import { computeSessionMoves } from './sessionArchive.js';
 import { applyFilterModel } from './filterModel.js';
 import { getColumns } from './DataTable/columns.js';
+import { linkAsta } from '../workspace/AstePrecedentiPanel.js';
 
 function notarile(over: Partial<NotarileRow> = {}): NotarileRow {
   return {
@@ -103,5 +104,24 @@ describe('columns, filter and sort', () => {
     expect(applyFilterModel(rows, search({ q: 'anbsc' })).rows.map((r) => r.id)).toEqual([
       'presto',
     ]);
+  });
+});
+
+describe('earlier auctions', () => {
+  it('a PVP sale opens on the PVP, a notarial notice on the notaries’ portal', () => {
+    expect(linkAsta(4529009)).toEqual({
+      href: 'https://pvp.giustizia.it/pvp/it/detail_annuncio.page?idAnnuncio=4529009',
+      portale: 'pvp',
+    });
+    expect(linkAsta('an-gav-64156')).toEqual({
+      href: 'https://www.avvisinotarili.notariato.it/beni-immobili/dettaglio-avviso/GAV/64156',
+      portale: 'notarile',
+    });
+    expect(linkAsta('qualcosa')).toBeNull();
+  });
+
+  it('the Asta filter keeps the notices from the n-th attempt on', () => {
+    const rows = [row({ id: 'prima', esperimento: 1 }), row({ id: 'terza', esperimento: 3 })];
+    expect(applyFilterModel(rows, search({ asta: 2 })).rows.map((r) => r.id)).toEqual(['terza']);
   });
 });
