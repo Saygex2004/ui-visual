@@ -64,7 +64,7 @@ export function buildSyntheticListings(count: number, seed: string): Listing[] {
     const archived = i % 25 === 0; // ~4% archived, exercises the archive array
 
     listings.push({
-      id: 900_000 + i,
+      id: String(900_000 + i),
       scope,
       tipo_bene: 'Appartamento',
       cod_tipo_categ_lotto: null,

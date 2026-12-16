@@ -21,6 +21,7 @@ import {
   CalendarDaySchema,
   isEligibleForCalendar,
   diversifiedDraw,
+  senzaGemelli,
   DEFAULT_CALENDAR_TARGET,
   SCOPES,
   type CalendarDay,
@@ -90,6 +91,17 @@ function nextYearMonth(month: string): string {
 
 /** The eligible pool as of right now, minus whatever `assignment_index` ids
  *  are passed in (read separately, transactionally or not, by the caller). */
+/** The active lots the daily draw picks from: the immobili area's PVP lots
+ *  and the notaries' notices that are not one of them again (§8, §2.2). */
+async function drawableListings(db: Firestore): Promise<Listing[]> {
+  const [immobili, notarili] = await Promise.all([
+    listingsRepo.getActiveByScope(db, 'immobili'),
+    listingsRepo.getActiveByScope(db, 'notarili'),
+  ]);
+  const idsPvp = new Set(immobili.map((l) => String(l.id)));
+  return [...immobili, ...senzaGemelli(notarili, idsPvp)];
+}
+
 function eligiblePool(
   activeImmobili: readonly Listing[],
   assignedIds: ReadonlySet<string>,
@@ -126,7 +138,7 @@ export async function assignToday(
   date: string,
   target: number = DEFAULT_CALENDAR_TARGET,
 ): Promise<AssignResult> {
-  const activeImmobili = await listingsRepo.getActiveByScope(db, 'immobili');
+  const activeImmobili = await drawableListings(db);
   const dayRef = db.collection(DAYS_COLLECTION).doc(dayDocId(userId, date));
 
   return db.runTransaction(async (tx) => {
@@ -174,7 +186,7 @@ export async function randomAssign(
   date: string,
   count: number,
 ): Promise<AssignResult> {
-  const activeImmobili = await listingsRepo.getActiveByScope(db, 'immobili');
+  const activeImmobili = await drawableListings(db);
   const dayRef = db.collection(DAYS_COLLECTION).doc(dayDocId(userId, date));
 
   return db.runTransaction(async (tx) => {
@@ -250,7 +262,9 @@ export async function byIdAssign(
   listingIds: readonly string[],
 ): Promise<ByIdAssignResult> {
   const uniqueIds = [...new Set(listingIds)];
-  const perScope = await Promise.all(SCOPES.map((scope) => listingsRepo.getByScope(db, scope)));
+  const perScope = await Promise.all(
+    [...SCOPES, 'notarili' as const].map((scope) => listingsRepo.getByScope(db, scope)),
+  );
   const existingListings = new Map(
     perScope.flatMap((s) => [...s.active, ...s.archived]).map((l) => [String(l.id), l] as const),
   );

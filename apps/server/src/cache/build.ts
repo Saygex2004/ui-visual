@@ -1,5 +1,6 @@
 // Snapshot builder (SPECIFICATIONS.md §8, API_CONTRACT.md §3). Reads a scope's
-// full active + archived sets (and, for real estate, the OMI map + meta), classifies
+// full active + archived sets — for immobili also the notaries' notices, its
+// third tab (DOMAIN_RULES.md §2.2) — (and, for real estate, the OMI map + meta), classifies
 // every listing with the shared domain rules, groups blocchi area-wide, trims
 // descriptions, and assembles the AreaSnapshot. The version is a content hash
 // so the ETag changes exactly when content does.
@@ -87,6 +88,8 @@ export function assembleSnapshot(
   proceduraMap: Readonly<Record<string, ProceduraConcorsualeDoc>>,
   scopeMeta: ScopeMetaInput | null,
   omiMeta: { fetched_at: string; semestre: string } | null,
+  /** The notaries' portal's run (`meta/notarili`): immobili only. */
+  notariliMeta: ScopeMetaInput | null = null,
 ): BuiltSnapshot {
   const isImmobili = scope === 'immobili';
 
@@ -94,12 +97,23 @@ export function assembleSnapshot(
   const blocks = new Map<string, ClusterBlock>(
     defs.map((d) => [
       d.key,
-      { key: d.key, number: d.number, name: d.name, buckets: { principali: [], fallimenti: [] } },
+      {
+        key: d.key,
+        number: d.number,
+        name: d.name,
+        buckets: { principali: [], fallimenti: [], notarili: [] },
+      },
     ]),
   );
 
   // Lots that came back to auction after a sale: an award there was no sale.
   const riproposti = idsRiproposti([...active, ...archived]);
+  // The PVP lots of the area, for a notarial court sale's «also our lot».
+  const idsPvp = new Set(
+    [...active, ...archived].filter((l) => l.scope !== 'notarili').map((l) => String(l.id)),
+  );
+  const row = (listing: Listing): ListingRow =>
+    toListingRow(listing, proceduraMap, riproposti, idsPvp);
 
   const summariesById = new Map<string, BloccoSibling>();
   const unrecognizedCodes = new Set<string>();
@@ -116,7 +130,7 @@ export function assembleSnapshot(
       valore_richiesto: listing.valore_richiesto,
     });
     if (
-      isImmobili &&
+      listing.scope === 'immobili' &&
       listing.cod_tipo_rito != null &&
       !KNOWN_CATEGORY_CODES.has(listing.cod_tipo_rito)
     ) {
@@ -127,13 +141,12 @@ export function assembleSnapshot(
       continue;
     }
     const block = blocks.get(clusterKey);
-    if (block) block.buckets[bucket].push(toListingRow(listing, proceduraMap, riproposti));
+    if (block) block.buckets[bucket].push(row(listing));
   }
 
   // Archive rows carry their cluster-of-origin (the archive mixes clusters).
   const archive: ArchiveRow[] = archived.map((listing) => {
-    const row: ListingRow = toListingRow(listing, proceduraMap, riproposti);
-    return { ...row, cluster_key: classifyListing(listing).clusterKey };
+    return { ...row(listing), cluster_key: classifyListing(listing).clusterKey };
   });
 
   // Blocco index — area-wide over ACTIVE listings.
@@ -157,6 +170,7 @@ export function assembleSnapshot(
     meta: scopeMeta,
     omiMeta,
     excludedByRules: isImmobili ? excludedCount : null,
+    notariliMeta,
   });
 
   const core = {
@@ -186,11 +200,20 @@ export function assembleSnapshot(
 
 /** I/O wrapper: fetch a scope's data via the repository layer, then assemble. */
 export async function buildSnapshot(db: Firestore, scope: Scope): Promise<BuiltSnapshot> {
-  const { active, archived } = await listingsRepo.getByScope(db, scope);
+  const isImmobili = scope === 'immobili';
+  const [own, notarili] = await Promise.all([
+    listingsRepo.getByScope(db, scope),
+    isImmobili
+      ? listingsRepo.getByScope(db, 'notarili')
+      : Promise.resolve({ active: [], archived: [] }),
+  ]);
+  const active = [...own.active, ...notarili.active];
+  const archived = [...own.archived, ...notarili.archived];
   const realEstate = isRealEstateScope(scope);
 
-  const [scopeMeta, omiMeta, omiMap, proceduraMap] = await Promise.all([
+  const [scopeMeta, notariliMeta, omiMeta, omiMap, proceduraMap] = await Promise.all([
     metaRepo.getScopeMeta(db, scope),
+    isImmobili ? metaRepo.getScopeMeta(db, 'notarili') : Promise.resolve(null),
     realEstate ? metaRepo.getOmiMeta(db) : Promise.resolve(null),
     realEstate ? omiPricesRepo.getAllBySlug(db) : Promise.resolve<Record<string, OmiPrice>>({}),
     // Not scope-gated (DATA_MODEL.md §17.1): a matching procedure is
@@ -198,7 +221,16 @@ export async function buildSnapshot(db: Firestore, scope: Scope): Promise<BuiltS
     procedureConcorsualiRepo.getAllByKey(db),
   ]);
 
-  return assembleSnapshot(scope, active, archived, omiMap, proceduraMap, scopeMeta, omiMeta);
+  return assembleSnapshot(
+    scope,
+    active,
+    archived,
+    omiMap,
+    proceduraMap,
+    scopeMeta,
+    omiMeta,
+    notariliMeta,
+  );
 }
 
 // Re-exported for callers that map an area slug ⇄ scope.

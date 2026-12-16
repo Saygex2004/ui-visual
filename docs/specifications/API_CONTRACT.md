@@ -28,7 +28,7 @@ While `must_change_password` is set, every route except `/auth/me`, `/auth/passw
 | Method & path | Response | Semantics |
 |---|---|---|
 | `GET /areas/:area/snapshot` | `AreaSnapshot` | `area` ∈ `immobili` \| `crediti` \| `selezionate` (the area slug, also the view the account needs). The entire pre-computed dataset for the area, from the server cache — never from Firestore directly. ETag = snapshot version. |
-| `GET /listings/:id` | `ListingDetail` | One listing in full: every stored field (untrimmed `descrizione`), its classification, blocco siblings (id + summary), OMI context per `DOMAIN_RULES.md` §9, matched procedura concorsuale per `DOMAIN_RULES.md` §12 (`null` if none), the lot's earlier auctions (`aste_precedenti`, `offerta_minima`, `cod_esito` — `DOMAIN_RULES.md` §14), current rating, thread summary (exists? unread? closed?), and the workspace header facts. `404` if unknown. |
+| `GET /listings/:id` | `ListingDetail` | One listing in full: every stored field (untrimmed `descrizione`), its classification, blocco siblings (id + summary), OMI context per `DOMAIN_RULES.md` §9, matched procedura concorsuale per `DOMAIN_RULES.md` §12 (`null` if none), the lot's earlier auctions (`aste_precedenti`, `offerta_minima`, `cod_esito` — `DOMAIN_RULES.md` §14), current rating, thread summary (exists? unread? closed?), and the workspace header facts. A notice of the notaries' portal (`id` like `an-gav-64894`, `DOMAIN_RULES.md` §2.2) also carries `notarile` — the stored block (`DATA_MODEL.md` §3.8) plus `gemello_id`, the id of its PVP twin when that sale is one of our lots; `null` on a PVP lot. `404` if unknown. |
 | `GET /listings/:id/activity` | `{ events: ActivityEvent[] }` | The workspace timeline, newest first (UI §4.5). |
 
 **`AreaSnapshot` shape (the payload budget):**
@@ -39,15 +39,17 @@ While `must_change_password` is set, every route except `/auth/me`, `/auth/passw
   built_at: string,
   meta: { last_success_at, total_active, total_stored, detail_errors,   // per DOMAIN_RULES §10
           excluded_by_rules,                                            // immobili only
-          omi: { fetched_at, semestre } },                              // immobili only
-  clusters: [ { key, number, name, buckets: { principali: [ListingRow], fallimenti: [ListingRow] } } ],
+          omi: { fetched_at, semestre },                                // immobili only
+          notarili: { last_success_at, total_active } | null },         // immobili only
+  clusters: [ { key, number, name, buckets: { principali: [ListingRow], fallimenti: [ListingRow],
+                                              notarili: [ListingRow] } } ],   // notarili: immobili only
   archive:  [ ListingRow & { cluster_key } ],
   omi_by_comune: { [slug]: OmiEntry },     // immobili only; slugs per DATA_MODEL §4
   blocco_index: { [blocco_key]: { count, listing_ids, clusters: [cluster_key] } }
 }
 ```
 
-`ListingRow` carries exactly the UI §4.1 columns plus routing facts (`id`, geography, band, `blocco_key`, `archived_at`, `has_procedura_concorsuale` — a boolean presence flag only, per `DOMAIN_RULES.md` §12; the matched procedure's actual facts are workspace-detail-only, not in the row; `esperimento`, `ribasso`, `cod_esito` and `riproposto` — the repeated-auction and outcome facts of `DOMAIN_RULES.md` §14, defaulted to `1`/`null`/`null`/`false` so a client tolerates an older server; a procedure's lots in `GET /procedure/:id` carry the same four) — **`descrizione` trimmed to a 200-char excerpt** (credits tables render only an excerpt; the workspace fetches the full text via `GET /listings/:id`). Ratings are **not** embedded (they change on a faster clock — §4); the client joins them from the ratings poll. Target: a 10k-listing snapshot ≤ ~3 MB gzipped; the size is asserted in tests (`TESTING.md` §4).
+`ListingRow` carries exactly the UI §4.1 columns plus routing facts (`id`, geography, band, `blocco_key`, `archived_at`, `has_procedura_concorsuale` — a boolean presence flag only, per `DOMAIN_RULES.md` §12; the matched procedure's actual facts are workspace-detail-only, not in the row; `esperimento`, `ribasso`, `cod_esito` and `riproposto` — the repeated-auction and outcome facts of `DOMAIN_RULES.md` §14, defaulted to `1`/`null`/`null`/`false` so a client tolerates an older server; a procedure's lots in `GET /procedure/:id` carry the same four; `notarile` — `{ origine, tipo, ente, fine_offerte, pvp_id, gemello }` on a notarial notice, `null` on a PVP lot, `DOMAIN_RULES.md` §2.2) — **`descrizione` trimmed to a 200-char excerpt** (credits tables render only an excerpt; the workspace fetches the full text via `GET /listings/:id`). Ratings are **not** embedded (they change on a faster clock — §4); the client joins them from the ratings poll. Target: a 10k-listing snapshot ≤ ~3 MB gzipped; the size is asserted in tests (`TESTING.md` §4).
 
 ## 4. Ratings (`/api/ratings`)
 

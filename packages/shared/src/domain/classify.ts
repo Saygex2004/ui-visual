@@ -14,15 +14,15 @@ import {
   type SelezionateClusterKey,
 } from '../constants/clusters.js';
 import { nelleGrandiCitta } from '../constants/luoghiTop.js';
-import { FALLIMENTI_RITO_CODES, type Bucket } from '../constants/buckets.js';
+import { FALLIMENTI_RITO_CODES, type Bucket, type PvpBucket } from '../constants/buckets.js';
 import { EXCLUSION_RITO_CODES } from '../constants/exclusions.js';
-import type { Scope } from '../constants/areas.js';
+import type { ListingScope, Scope } from '../constants/areas.js';
 import { priceBand } from './priceBand.js';
 import type { PriceBand } from '../constants/bands.js';
 
 /** The minimal listing shape classification depends on. */
 export interface ClassifyInput {
-  scope: Scope;
+  scope: ListingScope;
   regione?: string | null;
   cod_tipo_categ_lotto?: string | null;
   cluster_corporate?: CreditsClusterKey | null;
@@ -65,7 +65,7 @@ export function assignCreditsCluster(code: string | null | undefined): CreditsCl
 }
 
 /** Bucket split (§4): FALL/NFAL → Fallimenti; null/other → Principali. */
-export function assignBucket(codTipoRito: string | null | undefined): Bucket {
+export function assignBucket(codTipoRito: string | null | undefined): PvpBucket {
   return codTipoRito != null && FALLIMENTI_RITO_CODES.has(codTipoRito)
     ? 'fallimenti'
     : 'principali';
@@ -75,7 +75,7 @@ export function assignBucket(codTipoRito: string | null | undefined): Bucket {
  * Exclusion (§5) — real estate only. Null/unrecognized rito is never excluded
  * (fail-open). The corporate scope is never evaluated.
  */
-export function isExcluded(scope: Scope, codTipoRito: string | null | undefined): boolean {
+export function isExcluded(scope: ListingScope, codTipoRito: string | null | undefined): boolean {
   if (scope !== 'immobili') return false;
   if (codTipoRito == null) return false;
   return EXCLUSION_RITO_CODES.has(codTipoRito);
@@ -84,6 +84,23 @@ export function isExcluded(scope: Scope, codTipoRito: string | null | undefined)
 export function classifyListing(listing: ClassifyInput): ListingClassification {
   const bucket = assignBucket(listing.cod_tipo_rito);
   const band = priceBand(listing.valore_richiesto);
+
+  // A notice of the notaries' portal (§2.2): the immobili zone of its region,
+  // its own tab, never excluded — a public body's sale has no rito, and a
+  // court sale is shown as the portal publishes it.
+  if (listing.scope === 'notarili') {
+    const clusterKey = assignRealEstateCluster(listing.regione);
+    const cluster = RE_CLUSTER_BY_KEY.get(clusterKey)!;
+    return {
+      area: 'immobili',
+      clusterKey,
+      clusterNumber: cluster.number,
+      clusterName: cluster.name,
+      bucket: 'notarili',
+      excluded: false,
+      band,
+    };
+  }
 
   if (listing.scope === 'immobili') {
     const clusterKey = assignRealEstateCluster(listing.regione);

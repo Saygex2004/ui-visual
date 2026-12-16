@@ -31,8 +31,8 @@ describe('Part A schemas (DATA_MODEL §§3–7)', () => {
     const listings = loadFixture<Array<{ id: number }>>('listings.json').map((l) =>
       ListingSchema.parse(l),
     );
-    expect(listings.find((l) => l.id === 1006)?.valore_richiesto).toBe(0);
-    expect(listings.find((l) => l.id === 1004)?.valore_richiesto).toBeNull();
+    expect(listings.find((l) => l.id === '1006')?.valore_richiesto).toBe(0);
+    expect(listings.find((l) => l.id === '1004')?.valore_richiesto).toBeNull();
   });
 
   it('omi_prices parse; error doc has null data fields', () => {

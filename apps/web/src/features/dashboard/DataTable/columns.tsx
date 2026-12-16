@@ -4,7 +4,10 @@
 // the read-only rating dot, Valore right-aligned. Real estate vs
 // credits/shares still differ in exactly one data column (Disponibilità vs
 // Descrizione); the archive variant of either kind adds the Cluster column
-// (origin, since the archive mixes clusters). The "Apri scheda" + overflow
+// (origin, since the archive mixes clusters). The notaries' notices (the
+// immobili area's third tab, DOMAIN_RULES.md §2.2) have their own set: no
+// procedure number or blocco, the selling body in the identity cell, the
+// «anche sul PVP» flag and the closing of offers. The "Apri scheda" + overflow
 // actions live in DataTable's frozen actions column, not here.
 import type { ReactNode } from 'react';
 import type { AreaSlug, ListingRow, BloccoIndexEntry, ClusterBlock } from '@pvp/shared';
@@ -13,6 +16,7 @@ import { OccupancyIndicator } from './OccupancyIndicator.js';
 import { BloccoBadge } from './BloccoBadge.js';
 import { ProceduraConcorsualeIndicator } from './ProceduraConcorsualeIndicator.js';
 import { AstaIndicator } from './AstaIndicator.js';
+import { AnchePvpIndicator } from './AnchePvpIndicator.js';
 import { RatingControl, RatingDot } from '../../ratings/RatingControl.js';
 import type { RatingsMap } from '../../ratings/join.js';
 import {
@@ -205,6 +209,50 @@ const DATA_VENDITA: ColumnDef = {
   render: (row) => formatDate(row.data_vendita),
 };
 
+/** A notice's identity cell: rating dot + property type over the selling
+ *  public body — or, for a court sale, the court. */
+const TIPO_ENTE: ColumnDef = {
+  key: 'tipo_ente',
+  headerKey: 'table.columns.tipoEnte',
+  width: '230px',
+  render: (row, ctx) => (
+    <span className="data-table-identity">
+      <RatingDot value={ctx.ratings.get(row.id) ?? null} />
+      <span className="data-table-stack">
+        <span className="data-table-stack-primary">{formatText(row.tipo_bene)}</span>
+        <span className="data-table-stack-secondary">
+          {formatText(row.notarile?.ente ?? row.tribunale)}
+        </span>
+      </span>
+    </span>
+  ),
+};
+
+/** The notice's kind as the portal names it (Dismissioni, Vendita Diretta,
+ *  …) — the same field the «Procedura» chooser filters on. */
+const TIPO_AVVISO: ColumnDef = {
+  key: 'tipo_avviso',
+  headerKey: 'table.columns.tipoAvviso',
+  width: '170px',
+  render: (row) => formatText(row.notarile?.tipo ?? row.tipo_procedura),
+};
+
+const ANCHE_PVP: ColumnDef = {
+  key: 'anche_pvp',
+  headerKey: 'table.columns.anchePvp',
+  width: '58px',
+  render: (row) => <AnchePvpIndicator notarile={row.notarile} />,
+};
+
+/** When offers close: a local date-time, its date shown here. */
+const FINE_OFFERTE: ColumnDef = {
+  key: 'fine_offerte',
+  headerKey: 'table.columns.fineOfferte',
+  sortKey: 'offerte',
+  width: '112px',
+  render: (row) => formatDate(row.notarile?.fine_offerte?.slice(0, 10) ?? null),
+};
+
 const CLUSTER_ORIGIN: ColumnDef = {
   key: 'cluster_key',
   headerKey: 'table.columns.cluster',
@@ -276,6 +324,17 @@ const REAL_ESTATE_COLUMNS: ColumnDef[] = [
   DATA_VENDITA,
 ];
 
+const NOTARILI_COLUMNS: ColumnDef[] = [
+  TIPO_ENTE,
+  ANCHE_PVP,
+  TIPO_AVVISO,
+  DISPONIBILITA,
+  COMUNE_PROVINCIA,
+  VALORE,
+  FINE_OFFERTE,
+  DATA_VENDITA,
+];
+
 const CREDITS_COLUMNS: ColumnDef[] = [
   NUMERO_ANNO,
   BLOCCO,
@@ -291,11 +350,15 @@ const CREDITS_COLUMNS: ColumnDef[] = [
 
 export function getColumns(
   kind: AreaTableKind,
-  opts?: { showClusterColumn?: boolean; showIdColumn?: boolean },
+  opts?: { showClusterColumn?: boolean; showIdColumn?: boolean; notarili?: boolean },
 ): ColumnDef[] {
   if (kind === 'calendar') {
     return opts?.showIdColumn ? [CALENDAR_ID, ...CALENDAR_COLUMNS] : CALENDAR_COLUMNS;
   }
-  const base = kind === 'real_estate' ? REAL_ESTATE_COLUMNS : CREDITS_COLUMNS;
+  const base = opts?.notarili
+    ? NOTARILI_COLUMNS
+    : kind === 'real_estate'
+      ? REAL_ESTATE_COLUMNS
+      : CREDITS_COLUMNS;
   return opts?.showClusterColumn ? [...base, CLUSTER_ORIGIN] : base;
 }

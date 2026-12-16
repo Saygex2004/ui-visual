@@ -4,13 +4,16 @@
 // cluster tables' choosers (tipo, procedura, disponibilità, tribunale, asta),
 // plus filters only the archive needs: cluster of origin, Regione/Provincia
 // (there is no drill-down here), outcome, sale-date range (UI §9.1) — no
-// bucket split, one flat table. The empty-state message is about the
+// bucket split, one flat table — except in the immobili area, where two tabs
+// keep the PVP's sales and the notaries' notices apart (DOMAIN_RULES.md §2.2;
+// URL `fonte`), each with its own columns. The empty-state message is about the
 // COMBINED row set being empty, never about the current filter narrowing it
 // to zero (that's `table.empty`, same as any other table).
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Archive, Trash2 } from 'lucide-react';
 import { Button } from '../../components/Button.js';
+import { TabsList, TabsPanel, TabsRoot, TabsTab } from '../../components/Tabs.js';
 import type {
   AreaSlug,
   ArchiveRow,
@@ -18,7 +21,7 @@ import type {
   ClusterBlock,
   ThreadListItem,
 } from '@pvp/shared';
-import type { AreaSearch, SortKey } from './urlState.js';
+import type { AreaSearch, FonteArchivio, SortKey } from './urlState.js';
 import { applyFilterModel, distinctValues } from './filterModel.js';
 import { Toolbar, type ToolbarOption } from './DataTable/Toolbar.js';
 import { DataTable } from './DataTable/DataTable.js';
@@ -42,7 +45,7 @@ export interface ArchiveSectionProps {
 }
 
 export function ArchiveSection({
-  rows,
+  rows: allRows,
   clusters,
   areaKind,
   area,
@@ -57,7 +60,16 @@ export function ArchiveSection({
   onSvuota,
 }: ArchiveSectionProps) {
   const { t } = useTranslation('dashboard');
-  const columns = useMemo(() => getColumns(areaKind, { showClusterColumn: true }), [areaKind]);
+  // Only the immobili area holds notices of the notaries' portal.
+  const showFonti = area === 'immobili';
+  const fonte: FonteArchivio = showFonti ? (search.fonte ?? 'pvp') : 'pvp';
+  const rowsPvp = useMemo(() => allRows.filter((r) => r.notarile == null), [allRows]);
+  const rowsNotarili = useMemo(() => allRows.filter((r) => r.notarile != null), [allRows]);
+  const rows = fonte === 'notarili' ? rowsNotarili : rowsPvp;
+  const columns = useMemo(
+    () => getColumns(areaKind, { showClusterColumn: true, notarili: fonte === 'notarili' }),
+    [areaKind, fonte],
+  );
   const filtered = useMemo(() => applyFilterModel(rows, search), [rows, search]);
 
   // Choosers list only values present in the whole archive, never just the
@@ -101,6 +113,46 @@ export function ArchiveSection({
     onPatch({ sort: key, dir: nextDir });
   }
 
+  const notariliTab = fonte === 'notarili';
+  const body = () => (
+    <>
+      <Toolbar
+        areaKind={areaKind}
+        search={search}
+        onPatch={onPatch}
+        onReset={onReset}
+        visibleCount={filtered.visibleCount}
+        totalCount={filtered.totalCount}
+        origineOptions={origineOptions}
+        regioneOptions={isRealEstate ? regioneOptions : undefined}
+        provinciaOptions={isRealEstate ? provinciaOptions : undefined}
+        tipoOptions={tipoOptions}
+        proceduraOptions={proceduraOptions}
+        disponibilitaOptions={disponibilitaOptions}
+        tribunaleOptions={tribunaleOptions}
+        showGeoChips
+        // A notice has no earlier auctions nor a published outcome.
+        showAstaFilter={!notariliTab}
+        showEsitoFilter={!notariliTab}
+        showPeriodoFilter
+      />
+      <DataTable
+        rows={filtered.rows}
+        columns={columns}
+        columnContext={columnContext}
+        ratings={ratings}
+        chatsByListing={chatsByListing}
+        area={area}
+        search={search}
+        sortKey={search.sort}
+        sortDir={search.dir}
+        onSort={handleSort}
+        emptyMessage={rows.length === 0 ? t('archive.empty') : t('table.empty')}
+        onEmptyReset={rows.length === 0 ? undefined : onReset}
+      />
+    </>
+  );
+
   return (
     <section className="cluster-section" aria-labelledby="archive-title">
       <div className="archive-section-header">
@@ -120,39 +172,31 @@ export function ArchiveSection({
           {t('archive.svuotaControl')}
         </Button>
       </div>
-      <Toolbar
-        areaKind={areaKind}
-        search={search}
-        onPatch={onPatch}
-        onReset={onReset}
-        visibleCount={filtered.visibleCount}
-        totalCount={filtered.totalCount}
-        origineOptions={origineOptions}
-        regioneOptions={isRealEstate ? regioneOptions : undefined}
-        provinciaOptions={isRealEstate ? provinciaOptions : undefined}
-        tipoOptions={tipoOptions}
-        proceduraOptions={proceduraOptions}
-        disponibilitaOptions={disponibilitaOptions}
-        tribunaleOptions={tribunaleOptions}
-        showGeoChips
-        showAstaFilter
-        showEsitoFilter
-        showPeriodoFilter
-      />
-      <DataTable
-        rows={filtered.rows}
-        columns={columns}
-        columnContext={columnContext}
-        ratings={ratings}
-        chatsByListing={chatsByListing}
-        area={area}
-        search={search}
-        sortKey={search.sort}
-        sortDir={search.dir}
-        onSort={handleSort}
-        emptyMessage={rows.length === 0 ? t('archive.empty') : t('table.empty')}
-        onEmptyReset={rows.length === 0 ? undefined : onReset}
-      />
+      {showFonti ? (
+        <TabsRoot
+          value={fonte}
+          onValueChange={(value) =>
+            // The PVP's half is the default: no parameter for it.
+            onPatch({ fonte: value === 'notarili' ? 'notarili' : undefined, esito: undefined })
+          }
+        >
+          <TabsList className="ui-tabs-list bucket-tabs">
+            <TabsTab value="pvp" className="ui-tab">
+              {t('archive.fontePvp')}
+              <span className="ui-badge bucket-tab-count">{rowsPvp.length}</span>
+            </TabsTab>
+            <TabsTab value="notarili" className="ui-tab">
+              {t('archive.fonteNotarili')}
+              <span className="ui-badge bucket-tab-count">{rowsNotarili.length}</span>
+            </TabsTab>
+          </TabsList>
+          {/* Radix renders only the active panel's children: one table. */}
+          <TabsPanel value="pvp">{body()}</TabsPanel>
+          <TabsPanel value="notarili">{body()}</TabsPanel>
+        </TabsRoot>
+      ) : (
+        body()
+      )}
     </section>
   );
 }

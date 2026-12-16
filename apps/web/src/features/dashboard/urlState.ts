@@ -13,14 +13,21 @@ import { OCCUPANCY_LABELS, calendarDate } from '@pvp/shared';
 export const ESITI_FILTRO = ['venduto', 'riproposta', 'deserta', 'sospesa', 'nd'] as const;
 export type EsitoFiltro = (typeof ESITI_FILTRO)[number];
 
-export const SORT_KEYS = ['blocco', 'valore', 'pubblicazione', 'vendita'] as const;
+export const SORT_KEYS = ['blocco', 'valore', 'pubblicazione', 'vendita', 'offerte'] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 
 export const SORT_DIRS = ['asc', 'desc'] as const;
 export type SortDir = (typeof SORT_DIRS)[number];
 
-export const BUCKET_TABS = ['principali', 'fallimenti'] as const;
+/** `notarili`: the immobili area's third tab, the notaries' notices
+ *  (DOMAIN_RULES.md §2.2). Elsewhere it falls back to principali. */
+export const BUCKET_TABS = ['principali', 'fallimenti', 'notarili'] as const;
 export type BucketTab = (typeof BUCKET_TABS)[number];
+
+/** The Archivio's two halves in the immobili area: the PVP's sales, or the
+ *  notaries' notices. Absent means the PVP's. */
+export const FONTI_ARCHIVIO = ['pvp', 'notarili'] as const;
+export type FonteArchivio = (typeof FONTI_ARCHIVIO)[number];
 
 export const PANEL_TABS = ['dettagli', 'storico', 'chat'] as const;
 export type PanelTab = (typeof PANEL_TABS)[number];
@@ -50,6 +57,7 @@ export const areaSearchSchema = z.object({
   // Archivio only: the cluster a row came from (its `cluster_key`), and the
   // sale-date range, both ends inclusive, as YYYY-MM-DD.
   origine: z.string().optional().catch(undefined),
+  fonte: z.enum(FONTI_ARCHIVIO).optional().catch(undefined),
   dal: calendarDate.optional().catch(undefined),
   al: calendarDate.optional().catch(undefined),
   sort: z.enum(SORT_KEYS).optional().catch(undefined),

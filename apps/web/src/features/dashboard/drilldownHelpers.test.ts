@@ -34,6 +34,7 @@ function row(overrides: Partial<ListingRow>): ListingRow {
     ribasso: null,
     cod_esito: null,
     riproposto: false,
+    notarile: null,
     ...overrides,
   };
 }

@@ -37,6 +37,17 @@ export function formatDate(isoDate: string | null): string {
   return dateFormatter.format(new Date(year, month - 1, day));
 }
 
+/** A notarial notice's times (`fine_offerte`, `data_ora_vendita`) are local
+ *  `YYYY-MM-DDTHH:MM` with no zone, as the portal writes them — shown as
+ *  written, never moved through a time zone. A bare date shows as a date. */
+export function formatDataOraLocale(local: string | null | undefined): string {
+  if (local == null) return NOT_AVAILABLE;
+  const [data, ora] = local.split('T');
+  const giorno = formatDate(data ?? null);
+  if (giorno === NOT_AVAILABLE || ora == null || !/^\d{2}:\d{2}/.test(ora)) return giorno;
+  return `${giorno} ${ora.slice(0, 5)}`;
+}
+
 /** `meta.last_success_at`, `omi.fetched_at` etc. are full ISO-8601 UTC
  *  instants (API_CONTRACT.md §1) — a genuine `new Date(iso)` parse is
  *  correct here, unlike the date-only fields above. */

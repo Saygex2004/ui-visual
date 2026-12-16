@@ -5,7 +5,7 @@ import { loadFixture } from '../__fixtures__/load.js';
 
 const listings = loadFixture<unknown[]>('listings.json').map((l) => ListingSchema.parse(l));
 const active = listings.filter((l) => l.archived_at === null);
-const byId = (id: number) => listings.find((l) => l.id === id)!;
+const byId = (id: number) => listings.find((l) => l.id === String(id))!;
 
 // Keys are derived from the fixtures via bloccoKey (the internal separator is an
 // implementation detail — tests must not hardcode it).

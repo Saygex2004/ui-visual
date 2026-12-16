@@ -2,7 +2,7 @@
 // lists, how a row is built, and how a procedure finds its auction lots.
 // Pure: the server feeds it what it already holds in memory.
 import type { AreaSlug } from '../constants/areas.js';
-import type { Bucket } from '../constants/buckets.js';
+import type { PvpBucket as Bucket } from '../constants/buckets.js';
 import type { TipoProcedura } from '../constants/procedure.js';
 import {
   famigliaProceduraListing,

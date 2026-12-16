@@ -51,7 +51,10 @@
       "neverFetched": "Mai aggiornato",
       "analyzed": "Analizzati / Trovati",
       "analyzedValue": "{{stored}} / {{total}}",
-      "excluded": "Esclusi dalle regole di esclusione"
+      "excluded": "Esclusi dalle regole di esclusione",
+      "notarili": "Avvisi notarili",
+      "notariliValue_one": "1 in corso · {{when}}",
+      "notariliValue_other": "{{count}} in corso · {{when}}"
     },
     "refreshDeferralNote": "L'aggiornamento dei dati avviene automaticamente in base alla pianificazione dello scraper."
   },
@@ -90,7 +93,8 @@
   },
   "bucket": {
     "principali": "Procedure principali",
-    "fallimenti": "Fallimenti"
+    "fallimenti": "Fallimenti",
+    "notarili": "Avvisi notarili"
   },
   "rating": {
     "groupLabel": "Valutazione",
@@ -148,7 +152,9 @@
     "svuotaNothingTitle": "Nulla da svuotare",
     "svuotaNothing": "Non c'è nulla da svuotare. I listing scomparsi dalla fonte restano comunque in archivio.",
     "svuotaConfirm_one": "Verrà rimossa 1 riga ancora attiva ma con vendita ormai passata. I listing archiviati in modo permanente restano in archivio. Continuare?",
-    "svuotaConfirm_other": "Verranno rimosse {{count}} righe ancora attive ma con vendita ormai passata. I listing archiviati in modo permanente restano in archivio. Continuare?"
+    "svuotaConfirm_other": "Verranno rimosse {{count}} righe ancora attive ma con vendita ormai passata. I listing archiviati in modo permanente restano in archivio. Continuare?",
+    "fontePvp": "Aste PVP",
+    "fonteNotarili": "Avvisi notarili"
   },
   "table": {
     "empty": "Nessun listing corrisponde ai filtri attuali.",
@@ -181,7 +187,11 @@
       "regione": "Regione",
       "id": "ID",
       "valutazione": "Valutazione",
-      "actions": "Azioni"
+      "actions": "Azioni",
+      "tipoEnte": "Tipo · Ente",
+      "tipoAvviso": "Tipo di avviso",
+      "anchePvp": "PVP",
+      "fineOfferte": "Fine offerte"
     },
     "asta": {
       "label": "{{n}}ª asta",
@@ -255,5 +265,11 @@
     "riproposta": "Aggiudicata, poi riproposta",
     "deserta": "Deserta",
     "sospesa": "Sospesa"
+  },
+  "notarili": {
+    "empty": "Nessun avviso notarile in questa zona.",
+    "anchePvp": "Stessa vendita anche sul PVP (annuncio {{id}})",
+    "anchePvpGemello": "Stessa vendita anche sul PVP (annuncio {{id}}), già tra i nostri lotti",
+    "badgePvp": "PVP"
   }
 }

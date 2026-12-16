@@ -88,7 +88,8 @@ export interface Sezione {
 /** Highest value first; a lot without a value last; then by id, so that the
  *  same week always gives the same message. */
 const perValore = (a: Listing, b: Listing) =>
-  (b.valore_richiesto ?? -1) - (a.valore_richiesto ?? -1) || a.id - b.id;
+  (b.valore_richiesto ?? -1) - (a.valore_richiesto ?? -1) ||
+  a.id.localeCompare(b.id, 'en', { numeric: true });
 
 interface Definizione {
   chiave: ClusterKey;

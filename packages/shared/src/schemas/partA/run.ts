@@ -5,7 +5,7 @@ import { instant } from '../common.js';
 
 export const RunSchema = z
   .object({
-    scope: z.enum(['immobili', 'corporate', 'selezionate', 'omi']),
+    scope: z.enum(['immobili', 'corporate', 'selezionate', 'notarili', 'omi']),
     status: z.enum(['success', 'degraded', 'failed']),
     started_at: instant,
     finished_at: instant,

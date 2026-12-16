@@ -96,6 +96,11 @@ export function registerListingsModule(app: FastifyInstance, deps: ListingsModul
           codice_fiscale_corretto: correzione?.codice_fiscale ?? null,
         }
       : null;
+    // A notarial court sale names its PVP twin; when that sale is one of
+    // our lots too, the detail links to it (one read, notices only).
+    const notarile = listing.notarile ?? null;
+    const gemello =
+      notarile?.pvp_id != null ? await listingsRepo.getById(db, String(notarile.pvp_id)) : null;
     const rating = await ratingsRepo.getById(db, id);
     const thread = await chatRepo.getThread(db, id);
     const unread = thread ? await chatRepo.unreadCountFor(db, id, req.user!.id) : 0;
@@ -125,6 +130,7 @@ export function registerListingsModule(app: FastifyInstance, deps: ListingsModul
       cod_esito: listing.cod_esito ?? null,
       aste_precedenti: listing.aste_precedenti ?? [],
       archived_at: listing.archived_at,
+      notarile: notarile ? { ...notarile, gemello_id: gemello ? String(gemello.id) : null } : null,
       classification: {
         area: classification.area,
         cluster_key: classification.clusterKey,

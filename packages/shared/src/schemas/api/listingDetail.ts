@@ -3,7 +3,7 @@
 // OMI context (§9), current rating, thread summary, and header facts.
 import { z } from 'zod';
 import { PriceBandSchema, OmiEntrySchema, ProceduraConcorsualeEntrySchema } from './snapshot.js';
-import { AllegatoSchema, AstaPrecedenteSchema } from '../partA/listing.js';
+import { AllegatoSchema, AstaPrecedenteSchema, DatiNotarileSchema } from '../partA/listing.js';
 import { RatingSchema } from '../partB/ratings.js';
 
 export const ClassificationSchema = z.object({
@@ -11,7 +11,7 @@ export const ClassificationSchema = z.object({
   cluster_key: z.string(),
   cluster_number: z.number().int(),
   cluster_name: z.string(),
-  bucket: z.enum(['principali', 'fallimenti']),
+  bucket: z.enum(['principali', 'fallimenti', 'notarili']),
   excluded: z.boolean(),
   band: PriceBandSchema,
 });
@@ -19,7 +19,7 @@ export const ClassificationSchema = z.object({
 export const BloccoSiblingSchema = z.object({
   id: z.string(),
   cluster_key: z.string(),
-  bucket: z.enum(['principali', 'fallimenti']),
+  bucket: z.enum(['principali', 'fallimenti', 'notarili']),
   tipo_bene: z.string().nullable(),
   comune: z.string().nullable(),
   valore_richiesto: z.number().nullable(),
@@ -34,7 +34,7 @@ export const ThreadSummarySchema = z.object({
 export const ListingDetailSchema = z.object({
   // Every stored field, verbatim (untrimmed descrizione).
   id: z.string(),
-  scope: z.enum(['immobili', 'corporate', 'selezionate']),
+  scope: z.enum(['immobili', 'corporate', 'selezionate', 'notarili']),
   tipo_bene: z.string().nullable(),
   cod_tipo_categ_lotto: z.string().nullable(),
   tipo_procedura: z.string().nullable(),
@@ -61,6 +61,12 @@ export const ListingDetailSchema = z.object({
   cod_esito: z.string().nullable().default(null),
   aste_precedenti: z.array(AstaPrecedenteSchema).default([]),
   archived_at: z.string().nullable(),
+  // A notice of the notaries' portal (DATA_MODEL.md §3.8): what it adds to
+  // a lot, plus `gemello_id`, the id of its PVP twin when that sale is one
+  // of our lots too. Null on a PVP lot.
+  notarile: DatiNotarileSchema.extend({ gemello_id: z.string().nullable().default(null) })
+    .nullable()
+    .default(null),
 
   classification: ClassificationSchema,
   blocco: z
@@ -76,3 +82,4 @@ export type Classification = z.infer<typeof ClassificationSchema>;
 export type BloccoSibling = z.infer<typeof BloccoSiblingSchema>;
 export type ThreadSummary = z.infer<typeof ThreadSummarySchema>;
 export type ListingDetail = z.infer<typeof ListingDetailSchema>;
+export type NotarileDetail = NonNullable<ListingDetail['notarile']>;

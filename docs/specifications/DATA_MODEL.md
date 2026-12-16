@@ -35,14 +35,14 @@ Binding rules:
 
 One document per auction lot ever seen by the scraper. Documents are **never deleted**; disappearance from the portal is expressed through `archived_at` (§3.3).
 
-**Document id:** the PVP listing id rendered as a decimal string.
+**Document id:** the PVP listing id rendered as a decimal string — except a notice of the notaries' portal (scope `notarili`, §3.8), whose id names its source: `an-gav-64894`, `an-gast-4627633`, `an-gastpub-4645580`.
 
 ### 3.1 Field dictionary
 
 | Field | Type | Null? | Meaning |
 |---|---|---|---|
-| `id` | integer | no | The PVP listing id, duplicated from the document id for queries and exports |
-| `scope` | string | no | Which scraper refresh owns the record: `"immobili"`, `"corporate"` or `"selezionate"` — stored explicitly, never derived from asset codes. `selezionate` (added 2026-12): real-estate lots outside the category selection kept by one of the «aste selezionate» rules (`DOMAIN_RULES.md` §2.1), written by the immobili refresh with their own `meta/selezionate` and `runs` |
+| `id` | integer (string for `notarili`) | no | The PVP listing id, duplicated from the document id for queries and exports. The application reads it as the string the document id is, so a notice's `an-…` id is handled like any other |
+| `scope` | string | no | Which scraper refresh owns the record: `"immobili"`, `"corporate"` or `"selezionate"` — stored explicitly, never derived from asset codes. `selezionate` (added 2026-12): real-estate lots outside the category selection kept by one of the «aste selezionate» rules (`DOMAIN_RULES.md` §2.1), written by the immobili refresh with their own `meta/selezionate` and `runs`. `notarili` (added 2026-12): a notice of the notaries' portal (§3.8), written by its own daily refresh with `meta/notarili` and `runs` — shown in the immobili area, never an area of its own |
 | `tipo_bene` | string | yes | Asset-type label (property type, or "company share"/"credit" label) |
 | `cod_tipo_categ_lotto` | string | yes | Raw asset-category code — the credits area's routing input (`DOMAIN_RULES.md` §3) |
 | `tipo_procedura` | string | yes | Procedure-type label |
@@ -71,6 +71,26 @@ One document per auction lot ever seen by the scraper. Documents are **never del
 | `content_hash` | string | no | Scraper-internal delta digest — **must not be interpreted here** (§1) |
 
 **Geography note:** `regione`, `provincia`, and `comune` are null **together** in the common failure mode (PVP recorded the address only in free text). Such listings are routed to the non-geolocated catch-all cluster (`DOMAIN_RULES.md` §2); nothing else may be inferred from the nulls.
+
+### 3.8 Notices of the notaries' portal — `notarile` (scope `notarili`, added 2026-12)
+
+A notice carries the lot fields above — geography, price, sale date, occupancy, description, attachments; court and procedure only for a court sale; `aste_precedenti` always empty — and one more object, `notarile`, written by the scraper (pvp-scraper `DATA_MODEL.md` §3.8). Nothing personal is stored: no tax codes, phone numbers, e-mails, judges or receivers.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `origine` | string | `GAV` (the notaries' own notices), `GAST` / `GAST_PUB` (Notartel's court sales — the same sale as a PVP listing) |
+| `id_avviso` | string | The notice's number on the portal |
+| `tipo` | string \| null | Dismissioni, Vendita Diretta, Esecuzione Immobiliare… |
+| `ente`, `tipologia_ente` | string \| null | The selling body and whether it is public or private (GAV) |
+| `notaio_banditore` | string \| null | The auctioneer notary |
+| `metodo_asta`, `modalita_asta` | string \| null | How the auction runs (Asta Telematica RAN, Asincrona Telematica…; con/senza incanto) |
+| `inizio_offerte`, `fine_offerte`, `data_ora_vendita` | string \| null | Local date-times as the portal writes them, `YYYY-MM-DDTHH:MM`, no zone — shown as written |
+| `rilancio_minimo`, `cauzione` | number \| null | Euro; null when the notice states a percentage |
+| `indirizzo`, `superficie_mq`, `categoria`, `numero_lotto` | | Where the property is, its area, category and lot number, as the notice gives them |
+| `numero_beni` | integer | Properties in the lot (default 1) |
+| `pvp_id` | integer \| null | GAST / GAST_PUB: the same sale's PVP listing id |
+
+Read by `DOMAIN_RULES.md` §2.2. `meta/notarili` has the shape of the other scopes' documents (§5) and is the cache's signal to rebuild the immobili snapshot.
 
 ### 3.2 Occupancy (`disponibilita`)
 
@@ -109,7 +129,7 @@ Two semantics the UI depends on:
 
 ## 5. Collection `meta`
 
-Exactly three well-known documents, powering the per-area "last refreshed" header (UI §10.1).
+Well-known documents powering the per-area "last refreshed" header (UI §10.1) and the cache's rebuild signals — one per scope (`immobili`, `corporate`, `selezionate`, `notarili`), plus `omi` and `procedure_concorsuali`. `notarili` rebuilds the immobili snapshot, which holds the notices (§3.8).
 
 **Documents `immobili` and `corporate`:**
 
@@ -131,7 +151,7 @@ These three documents are also the application's **cache-invalidation signal** (
 
 ## 6. Collection `runs`
 
-One document per scraper execution — its audit trail. **Document id:** scope name + start timestamp (sortable). Fields: `scope` (`immobili`/`corporate`/`selezionate`/`omi`), `status` (`success`/`degraded`/`failed`), `started_at`, `finished_at`, `total_enumerated`, `written`, `archived`, `errors`, `selection_codes` (list \| null), `excluded_by_selection` (integer), `error_samples` (list of strings). Display-only on admin surfaces (§1).
+One document per scraper execution — its audit trail. **Document id:** scope name + start timestamp (sortable). Fields: `scope` (`immobili`/`corporate`/`selezionate`/`notarili`/`omi`), `status` (`success`/`degraded`/`failed`), `started_at`, `finished_at`, `total_enumerated`, `written`, `archived`, `errors`, `selection_codes` (list \| null), `excluded_by_selection` (integer), `error_samples` (list of strings). Display-only on admin surfaces (§1).
 
 ## 7. Collection `settings` — the extraction-category selection
 

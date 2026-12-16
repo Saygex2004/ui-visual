@@ -20,7 +20,11 @@ export function toListingRow(
   proceduraByKey: Readonly<Record<string, ProceduraConcorsualeDoc>>,
   /** Sales some listing names among its earlier auctions (idsRiproposti). */
   riproposti: ReadonlySet<string> = new Set(),
+  /** The PVP lots of the area, active or archived: a notarial court sale
+   *  whose `pvp_id` is among them is also one of our lots. */
+  idsPvp: ReadonlySet<string> = new Set(),
 ): ListingRow {
+  const n = listing.notarile;
   return {
     id: String(listing.id),
     tipo_bene: listing.tipo_bene,
@@ -52,6 +56,16 @@ export function toListingRow(
     ribasso: ribassoDallaPrima(listing.valore_richiesto, listing.aste_precedenti),
     cod_esito: listing.cod_esito ?? null,
     riproposto: riproposti.has(String(listing.id)),
+    notarile: n
+      ? {
+          origine: n.origine,
+          tipo: n.tipo ?? null,
+          ente: n.ente ?? null,
+          fine_offerte: n.fine_offerte ?? null,
+          pvp_id: n.pvp_id ?? null,
+          gemello: n.pvp_id != null && idsPvp.has(String(n.pvp_id)),
+        }
+      : null,
   };
 }
 

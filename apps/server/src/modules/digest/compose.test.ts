@@ -13,10 +13,11 @@ const BASE = 'https://pvp-aste.web.app';
 const SETTIMANA = { dal: '2026-11-27', al: '2026-12-03' };
 
 let prossimo = 5000;
-function lotto(over: Partial<Listing> = {}): Listing {
-  const id = over.id ?? prossimo++;
+// Ids written as numbers, as the PVP's are; a Listing carries them as text.
+type Over = Omit<Partial<Listing>, 'id'> & { id?: number | string };
+function lotto(over: Over = {}): Listing {
+  const id = String(over.id ?? prossimo++);
   return {
-    id,
     scope: 'immobili',
     tipo_bene: 'Appartamento',
     cod_tipo_categ_lotto: null,
@@ -42,6 +43,7 @@ function lotto(over: Partial<Listing> = {}): Listing {
     last_seen_at: '2026-11-28T06:05:00.000Z',
     content_hash: 'h',
     ...over,
+    id,
   } as Listing;
 }
 
@@ -58,7 +60,7 @@ const testo = (tipo: 'immobili' | 'crediti', lotti: Listing[], esclusi?: Set<str
   );
 
 describe('gruppoSlack', () => {
-  const g = (o: Partial<Listing>) => gruppoSlack(lotto({ valore_richiesto: 200_000, ...o }));
+  const g = (o: Over) => gruppoSlack(lotto({ valore_richiesto: 200_000, ...o }));
   it('Grandi città: from 200.000 € in Milano and its province and ten capitals, any procedure', () => {
     expect(g({ provincia: 'Milano', comune: 'Rho' })).toBe('grandi_citta');
     expect(g({ ...roma })).toBe('grandi_citta'); // a fallimento of the Immobili cluster
@@ -108,10 +110,10 @@ describe('scegliSettimana', () => {
     const sezioni = scegliSettimana('immobili', lotti);
     expect(sezioni.map((x) => x.chiave)).toEqual(['grandi_citta', 'occupati']);
     const [g, o] = sezioni;
-    expect(g!.lotti.map((l) => l.id)).toEqual([50, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
+    expect(g!.lotti.map((l) => Number(l.id))).toEqual([50, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
     expect(g!.lotti).toHaveLength(LOTTI_PER_GRUPPO);
     expect(g!.altri).toBe(2);
-    expect(o!.lotti.map((l) => l.id)).toEqual([70]);
+    expect(o!.lotti.map((l) => Number(l.id))).toEqual([70]);
   });
 
   it('a lot taken out lets the next one move up', () => {
@@ -119,8 +121,10 @@ describe('scegliSettimana', () => {
       lotto({ id: 1 + i, ...roma, valore_richiesto: 300_000 - i * 1000 }),
     );
     const g = (esclusi?: Set<string>) => scegliSettimana('immobili', lotti, esclusi)[0]!;
-    expect(g().lotti.map((l) => l.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(g(new Set(['2'])).lotti.map((l) => l.id)).toEqual([1, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(g().lotti.map((l) => Number(l.id))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(g(new Set(['2'])).lotti.map((l) => Number(l.id))).toEqual([
+      1, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+    ]);
     expect(g(new Set(['2'])).altri).toBe(0);
   });
 
@@ -134,7 +138,9 @@ describe('scegliSettimana', () => {
       }),
     );
     const c = scegliSettimana('crediti', lotti).find((s) => s.chiave === 'crediti')!;
-    expect(c.lotti.map((l) => l.id)).toEqual([312, 311, 310, 309, 308, 307, 306, 305, 304, 303]);
+    expect(c.lotti.map((l) => Number(l.id))).toEqual([
+      312, 311, 310, 309, 308, 307, 306, 305, 304, 303,
+    ]);
     expect(c.altri).toBe(3);
   });
 
@@ -201,7 +207,7 @@ describe('testoSettimana', () => {
         ...roma,
         valore_richiesto: 365_000,
         aste_precedenti: [precedente(500_000, 'ASDES'), precedente(450_000, 'ASDES')],
-      } as Partial<Listing>),
+      } as Over),
       lotto({ id: 2, ...roma, valore_richiesto: 300_000 }),
     ]);
     expect(t).toContain('📅 3ª asta 15/01/2027 (−27% dalla prima)');

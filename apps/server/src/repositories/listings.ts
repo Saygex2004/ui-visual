@@ -3,7 +3,7 @@
 // active/archived in memory (avoids an equality+inequality composite index),
 // which is also exactly what the snapshot builder needs per rebuild.
 import type { Firestore } from 'firebase-admin/firestore';
-import { ListingSchema, type Listing, type Scope } from '@pvp/shared';
+import { ListingSchema, type Listing, type ListingScope } from '@pvp/shared';
 import { firestoreToPlain } from './convert.js';
 
 const COLLECTION = 'listings';
@@ -14,7 +14,7 @@ export interface ScopeListings {
 }
 
 /** Read every listing of a scope once, partitioned by archival state. */
-export async function getByScope(db: Firestore, scope: Scope): Promise<ScopeListings> {
+export async function getByScope(db: Firestore, scope: ListingScope): Promise<ScopeListings> {
   const snap = await db.collection(COLLECTION).where('scope', '==', scope).get();
   const active: Listing[] = [];
   const archived: Listing[] = [];
@@ -26,11 +26,11 @@ export async function getByScope(db: Firestore, scope: Scope): Promise<ScopeList
   return { active, archived };
 }
 
-export async function getActiveByScope(db: Firestore, scope: Scope): Promise<Listing[]> {
+export async function getActiveByScope(db: Firestore, scope: ListingScope): Promise<Listing[]> {
   return (await getByScope(db, scope)).active;
 }
 
-export async function getArchivedByScope(db: Firestore, scope: Scope): Promise<Listing[]> {
+export async function getArchivedByScope(db: Firestore, scope: ListingScope): Promise<Listing[]> {
   return (await getByScope(db, scope)).archived;
 }
 

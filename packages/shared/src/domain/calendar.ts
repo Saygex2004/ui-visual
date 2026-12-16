@@ -15,20 +15,42 @@ export interface EligibilityInput {
 }
 
 /**
- * Automatic-assignment eligibility (§8): scope immobili, active, not excluded,
- * and never previously assigned to anyone (no `assignment_index` entry — which
- * also covers "never completed"). Corporate listings are never eligible
- * automatically; the admin by-id path is their only calendar entry.
+ * Automatic-assignment eligibility (§8): scope immobili — or a notice of the
+ * notaries' portal, the immobili area's third tab (§2.2) — active, not
+ * excluded, and never previously assigned to anyone (no `assignment_index`
+ * entry — which also covers "never completed"). Corporate listings are never
+ * eligible automatically; the admin by-id path is their only calendar entry.
+ * A notarial court sale whose PVP twin is drawable too is the caller's to
+ * leave out (`senzaGemelli`): this function sees one listing at a time.
  */
 export function isEligibleForCalendar(
   listing: EligibilityInput,
   opts: { hasAssignmentEntry: boolean },
 ): boolean {
-  if (listing.scope !== 'immobili') return false;
+  if (listing.scope !== 'immobili' && listing.scope !== 'notarili') return false;
   if (listing.archived_at != null) return false;
   if (opts.hasAssignmentEntry) return false;
-  const { excluded } = classifyListing({ scope: 'immobili', cod_tipo_rito: listing.cod_tipo_rito });
+  const { excluded } = classifyListing({
+    scope: listing.scope,
+    cod_tipo_rito: listing.cod_tipo_rito,
+  });
   return !excluded;
+}
+
+/**
+ * The notaries' notices worth drawing beside the PVP lots: a court sale
+ * whose PVP twin is among `idsPvp` is the same sale, and would be studied
+ * twice. A notice without a twin (a public body's sale, or a court sale we
+ * do not hold) stays.
+ */
+export function senzaGemelli<T extends { notarile?: { pvp_id?: number | null } | null }>(
+  avvisi: readonly T[],
+  idsPvp: ReadonlySet<string>,
+): T[] {
+  return avvisi.filter((a) => {
+    const pvp = a.notarile?.pvp_id;
+    return pvp == null || !idsPvp.has(String(pvp));
+  });
 }
 
 export interface DiversifiableListing extends ClassifyInput {

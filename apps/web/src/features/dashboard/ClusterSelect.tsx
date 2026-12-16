@@ -29,7 +29,10 @@ export function ClusterSelect({ clusters, value, archiveCount, onChange }: Clust
 
   const options: SearchSelectOption[] = clusters.map((cluster) => {
     const name = t(`cluster.name.${cluster.key}`);
-    const count = cluster.buckets.principali.length + cluster.buckets.fallimenti.length;
+    const count =
+      cluster.buckets.principali.length +
+      cluster.buckets.fallimenti.length +
+      cluster.buckets.notarili.length;
     return {
       id: String(cluster.number),
       textValue: name,

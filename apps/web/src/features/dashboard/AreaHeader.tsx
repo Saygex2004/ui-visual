@@ -55,6 +55,17 @@ export function AreaHeader({ area, meta, onBack, onRefreshToday }: AreaHeaderPro
               <dd>{meta.excluded_by_rules}</dd>
             </div>
           ) : null}
+          {meta.notarili != null ? (
+            <div className="area-metadata-item">
+              <dt>{t('area.metadata.notarili')}</dt>
+              <dd>
+                {t('area.metadata.notariliValue', {
+                  count: meta.notarili.total_active,
+                  when: formatTimestamp(meta.notarili.last_success_at),
+                })}
+              </dd>
+            </div>
+          ) : null}
         </dl>
         <p className="area-refresh-note">{t('area.refreshDeferralNote')}</p>
       </div>

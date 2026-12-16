@@ -25,6 +25,7 @@ export interface RefreshMetadata {
   detail_errors: number | null;
   excluded_by_rules: number | null; // immobili only
   omi: { fetched_at: string; semestre: string } | null; // real-estate scopes only
+  notarili: { last_success_at: string; total_active: number } | null; // immobili only
 }
 
 export function mapRefreshMetadata(input: {
@@ -32,9 +33,15 @@ export function mapRefreshMetadata(input: {
   meta: ScopeMetaInput | null | undefined;
   omiMeta?: OmiMetaInput | null;
   excludedByRules?: number | null;
+  /** The notaries' portal's run (`meta/notarili`), shown in the immobili area. */
+  notariliMeta?: ScopeMetaInput | null;
 }): RefreshMetadata {
-  const { scope, meta, omiMeta, excludedByRules } = input;
+  const { scope, meta, omiMeta, excludedByRules, notariliMeta } = input;
   const isImmobili = scope === 'immobili';
+  const notarili =
+    isImmobili && notariliMeta != null
+      ? { last_success_at: notariliMeta.last_success_at, total_active: notariliMeta.total_active }
+      : null;
   // OMI prices are real estate's, whichever of the two areas.
   const omi = isRealEstateScope(scope) ? (omiMeta ?? null) : null;
 
@@ -47,6 +54,7 @@ export function mapRefreshMetadata(input: {
       detail_errors: null,
       excluded_by_rules: isImmobili ? (excludedByRules ?? null) : null,
       omi,
+      notarili,
     };
   }
 
@@ -57,5 +65,6 @@ export function mapRefreshMetadata(input: {
     detail_errors: meta.detail_errors,
     excluded_by_rules: isImmobili ? (excludedByRules ?? null) : null,
     omi,
+    notarili,
   };
 }

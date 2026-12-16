@@ -7,10 +7,12 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import {
   SCOPES,
+  areaScopeOf,
   isRealEstateScope,
   selectOmiEntry,
   proceduraMatchKey,
   type Scope,
+  type ListingScope,
   type AreaSnapshot,
   type BloccoSibling,
   type OmiPrice,
@@ -28,11 +30,13 @@ interface Logger {
 const noopLogger: Logger = { info: () => {}, error: () => {} };
 
 /** Last-seen invalidation signals: each scope's meta `last_success_at`, OMI's
- *  `fetched_at`, the procedures' `last_import_at`. */
+ *  `fetched_at`, the procedures' `last_import_at`, and the notaries' portal's
+ *  `last_success_at` (its notices live in the immobili snapshot). */
 interface Signals {
   scopes: Record<Scope, string | null>;
   omi: string | null;
   procedure: string | null;
+  notarili: string | null;
 }
 
 function emptyScopeSignals(): Record<Scope, string | null> {
@@ -69,6 +73,7 @@ export class SnapshotCache {
     scopes: emptyScopeSignals(),
     omi: null,
     procedure: null,
+    notarili: null,
   };
   private timer: NodeJS.Timeout | undefined;
   // When the meta docs were last checked, and the check in progress (if any)
@@ -106,12 +111,12 @@ export class SnapshotCache {
    * when the listing has no blocco key / no group in the current snapshot.
    */
   siblingsFor(
-    scope: Scope,
+    scope: ListingScope,
     bloccoKeyValue: string | null,
     selfId: string,
   ): { key: string; count: number; siblings: BloccoSibling[] } | null {
     if (bloccoKeyValue === null) return null;
-    const state = this.states.get(scope);
+    const state = this.states.get(areaScopeOf(scope));
     const entry = state?.snapshot.blocco_index[bloccoKeyValue];
     if (!state || !entry || entry.count < 2) return null;
     const siblings = entry.listing_ids
@@ -126,9 +131,13 @@ export class SnapshotCache {
    * OMI map (real-estate scopes only). The province-capital fallback needs the
    * drill-down capital lookup (Phase 4/5); here we resolve the listing's own comune doc.
    */
-  selectOmi(scope: Scope, provincia: string | null, comune: string | null): OmiSelection | null {
+  selectOmi(
+    scope: ListingScope,
+    provincia: string | null,
+    comune: string | null,
+  ): OmiSelection | null {
     if (!isRealEstateScope(scope)) return null;
-    const state = this.states.get(scope);
+    const state = this.states.get(areaScopeOf(scope));
     if (!state) return null;
     return selectOmiEntry(state.omiBySlug, { provincia, comune });
   }
@@ -141,13 +150,13 @@ export class SnapshotCache {
    * codice fiscale is keyed by it) as well as the facts to show.
    */
   selectProcedura(
-    scope: Scope,
+    scope: ListingScope,
     tribunale: string | null,
     numero: string | null,
     anno: string | null,
     tipoProcedura: string | null,
   ): ProceduraConcorsualeDoc | null {
-    const state = this.states.get(scope);
+    const state = this.states.get(areaScopeOf(scope));
     if (!state) return null;
     const key = proceduraMatchKey(tribunale, numero, anno, tipoProcedura);
     return key === null ? null : (state.proceduraByKey[key] ?? null);
@@ -241,16 +250,22 @@ export class SnapshotCache {
 
   /** Read the meta docs (one per scope, OMI, procedures) and their signals. */
   private async readSignals(): Promise<Signals> {
-    const [metas, omi, proc] = await Promise.all([
+    const [metas, omi, proc, notarili] = await Promise.all([
       Promise.all(SCOPES.map((scope) => metaRepo.getScopeMeta(this.db, scope))),
       metaRepo.getOmiMeta(this.db),
       metaRepo.getProcedureMeta(this.db),
+      metaRepo.getScopeMeta(this.db, 'notarili'),
     ]);
     const scopes = emptyScopeSignals();
     SCOPES.forEach((scope, i) => {
       scopes[scope] = metas[i]?.last_success_at ?? null;
     });
-    return { scopes, omi: omi?.fetched_at ?? null, procedure: proc?.last_import_at ?? null };
+    return {
+      scopes,
+      omi: omi?.fetched_at ?? null,
+      procedure: proc?.last_import_at ?? null,
+      notarili: notarili?.last_success_at ?? null,
+    };
   }
 
   private async refreshSignals(): Promise<void> {
@@ -279,6 +294,8 @@ export class SnapshotCache {
     if (next.procedure !== this.lastSignals.procedure) {
       for (const scope of SCOPES) toRebuild.add(scope);
     }
+    // The notaries' notices are the immobili area's third tab.
+    if (next.notarili !== this.lastSignals.notarili) toRebuild.add('immobili');
 
     // Max-age safety rebuild.
     const now = Date.now();

@@ -21,7 +21,8 @@
     "disponibilita": "Disponibilità",
     "descrizioneTitle": "Descrizione",
     "goToListing": "Vai all'annuncio",
-    "offertaMinima": "Offerta minima"
+    "offertaMinima": "Offerta minima",
+    "goToAvviso": "Vai all'avviso sul portale notarile"
   },
   "relatedLots": {
     "title_one": "Lotto correlato (1)",
@@ -90,5 +91,25 @@
     "esitoNonPubblicato": "esito non pubblicato",
     "questa": "questa asta",
     "apriPvp": "Apri l’annuncio di quell’asta sul PVP"
+  },
+  "notarile": {
+    "title": "Avviso notarile",
+    "tipo": "Tipo di avviso",
+    "ente": "Ente venditore",
+    "notaio": "Notaio banditore",
+    "metodo": "Modalità d'asta",
+    "inizioOfferte": "Offerte dal",
+    "fineOfferte": "Offerte fino al",
+    "vendita": "Vendita",
+    "rilancio": "Rilancio minimo",
+    "cauzione": "Cauzione",
+    "indirizzo": "Indirizzo",
+    "superficie": "Superficie",
+    "categoria": "Categoria",
+    "lotto": "Lotto",
+    "beni": "Beni nel lotto",
+    "anchePvp": "La stessa vendita è pubblicata anche sul PVP.",
+    "vediPvp": "Vedi sul PVP",
+    "apriGemello": "Apri il lotto PVP"
   }
 }

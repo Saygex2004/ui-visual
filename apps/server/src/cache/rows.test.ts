@@ -6,7 +6,7 @@ const NO_PROCEDURE: Record<string, ProceduraConcorsualeDoc> = {};
 
 function baseListing(overrides: Partial<Listing> = {}): Listing {
   return {
-    id: 1,
+    id: '1',
     scope: 'immobili',
     tipo_bene: 'Appartamento',
     cod_tipo_categ_lotto: null,
@@ -191,7 +191,7 @@ describe('toListingRow — repeated auctions (DOMAIN_RULES.md section 14)', () =
 
   it('knows a lot came back to auction when another listing names it', () => {
     const listing = baseListing({
-      id: 4589838,
+      id: '4589838',
       archived_at: '2026-10-21T06:00:00.000Z',
       cod_esito: 'AGGIU',
     });

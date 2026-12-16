@@ -21,6 +21,19 @@ export const OmiEntrySchema = z.object({
   available: z.boolean(), // false when the source doc had `error` set
 });
 
+/** What a row of the «Avvisi notarili» tab adds (DOMAIN_RULES.md §2.2):
+ *  the facts its columns and badges show. The rest is on the lot's detail. */
+export const NotarileRowSchema = z.object({
+  origine: z.string(), // GAV, GAST, GAST_PUB
+  tipo: z.string().nullable(), // Dismissioni, Vendita Diretta, Esecuzione Immobiliare…
+  ente: z.string().nullable(), // the selling public body (GAV)
+  fine_offerte: z.string().nullable(), // local YYYY-MM-DDTHH:MM
+  /** The same sale on the PVP (GAST / GAST_PUB). */
+  pvp_id: z.number().int().nullable(),
+  /** That PVP sale is also among this area's lots (active or archived). */
+  gemello: z.boolean(),
+});
+
 /** A table row — UI §4.1 columns plus routing facts. */
 export const ListingRowSchema = z.object({
   id: z.string(),
@@ -56,6 +69,8 @@ export const ListingRowSchema = z.object({
   /** The lot came back to auction after this sale (another listing names it
    *  among its earlier auctions): an award here did not end in a sale. */
   riproposto: z.boolean().default(false),
+  /** Only on a notice of the notaries' portal; null on a PVP lot. */
+  notarile: NotarileRowSchema.nullable().default(null),
 });
 
 /** Procedura concorsuale display entry (DOMAIN_RULES.md §12); the workspace
@@ -97,6 +112,9 @@ export const ClusterBlockSchema = z.object({
   buckets: z.object({
     principali: z.array(ListingRowSchema),
     fallimenti: z.array(ListingRowSchema),
+    // The notaries' notices (DOMAIN_RULES.md §2.2): immobili only, empty in
+    // the other areas. Defaulted for a client that meets an older server.
+    notarili: z.array(ListingRowSchema).default([]),
   }),
 });
 
@@ -113,6 +131,13 @@ export const SnapshotMetaSchema = z.object({
   detail_errors: z.number().int().nullable(),
   excluded_by_rules: z.number().int().nullable(), // immobili only
   omi: z.object({ fetched_at: z.string(), semestre: z.string() }).nullable(), // immobili only
+  /** The notaries' portal's own run (immobili only): when its notices were
+   *  last read and how many are on sale. Null elsewhere, and before its
+   *  first run. */
+  notarili: z
+    .object({ last_success_at: z.string(), total_active: z.number().int() })
+    .nullable()
+    .default(null),
 });
 
 export const AreaSnapshotSchema = z.object({
@@ -128,6 +153,7 @@ export const AreaSnapshotSchema = z.object({
 export type OmiEntry = z.infer<typeof OmiEntrySchema>;
 export type ProceduraConcorsualeEntry = z.infer<typeof ProceduraConcorsualeEntrySchema>;
 export type ListingRow = z.infer<typeof ListingRowSchema>;
+export type NotarileRow = z.infer<typeof NotarileRowSchema>;
 export type ArchiveRow = z.infer<typeof ArchiveRowSchema>;
 export type ClusterBlock = z.infer<typeof ClusterBlockSchema>;
 export type BloccoIndexEntry = z.infer<typeof BloccoIndexEntrySchema>;

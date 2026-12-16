@@ -49,6 +49,7 @@ export function computeSessionMoves(
     buckets: {
       principali: stillActive(cluster.buckets.principali, cluster.key),
       fallimenti: stillActive(cluster.buckets.fallimenti, cluster.key),
+      notarili: stillActive(cluster.buckets.notarili, cluster.key),
     },
   }));
 

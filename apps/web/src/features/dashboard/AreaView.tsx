@@ -66,6 +66,7 @@ const GEO_KEYS = ['regione', 'capoluogo', 'provincia'] as const satisfies Readon
 const ARCHIVE_ONLY: Partial<AreaSearch> = {
   esito: undefined,
   origine: undefined,
+  fonte: undefined,
   dal: undefined,
   al: undefined,
 };
@@ -203,7 +204,11 @@ export function AreaView() {
     (REAL_ESTATE_CLUSTERS.find((c) => c.key === activeCluster.key)?.regions.length ?? 0) > 0;
 
   const activeClusterRows = activeCluster
-    ? [...activeCluster.buckets.principali, ...activeCluster.buckets.fallimenti]
+    ? [
+        ...activeCluster.buckets.principali,
+        ...activeCluster.buckets.fallimenti,
+        ...activeCluster.buckets.notarili,
+      ]
     : [];
 
   return (

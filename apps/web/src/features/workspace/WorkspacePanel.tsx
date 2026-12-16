@@ -95,9 +95,11 @@ export function WorkspacePanel() {
     });
   }
 
-  const title = detail
-    ? `${formatText(detail.tipo_bene)} — ${formatText(detail.tribunale)}`
-    : t('title');
+  // A notice of the notaries' portal names its selling body; a court sale
+  // without one, its court — like a PVP lot.
+  const dove = detail?.notarile ? (detail.notarile.ente ?? detail.tribunale) : detail?.tribunale;
+  const title = detail ? `${formatText(detail.tipo_bene)} — ${formatText(dove)}` : t('title');
+  const senzaProcedura = detail?.notarile != null && detail.numero == null && detail.anno == null;
 
   return (
     <>
@@ -143,7 +145,9 @@ export function WorkspacePanel() {
                     <span className="ui-micro-label">
                       {formatText(detail.tipo_bene)}
                       {' · '}
-                      {formatNumeroAnno(detail.numero, detail.anno)}
+                      {senzaProcedura
+                        ? t('notarile.title')
+                        : formatNumeroAnno(detail.numero, detail.anno)}
                     </span>
                   </span>
                 ) : null}

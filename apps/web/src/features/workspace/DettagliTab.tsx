@@ -24,6 +24,7 @@ import type { ListingSearch } from '../dashboard/urlState.js';
 import { RelatedLots } from './RelatedLots.js';
 import { DocumentiPanel } from './DocumentiPanel.js';
 import { AstePrecedentiPanel } from './AstePrecedentiPanel.js';
+import { NotarilePanel } from './NotarilePanel.js';
 
 export function DettagliTab({
   detail,
@@ -38,6 +39,11 @@ export function DettagliTab({
   const ratings = useRatingsMap();
   const rating = ratings.get(detail.id) ?? detail.rating?.value ?? null;
   const [showHighValue, setShowHighValue] = useState(false);
+  const senzaTribunale =
+    detail.notarile != null &&
+    detail.tribunale == null &&
+    detail.numero == null &&
+    detail.anno == null;
   const isHighValue =
     detail.valore_richiesto != null && detail.valore_richiesto > HIGH_VALUE_THRESHOLD_EUR;
 
@@ -64,14 +70,20 @@ export function DettagliTab({
           <dt>{t('details.tipoProcedura')}</dt>
           <dd>{formatText(detail.tipo_procedura)}</dd>
         </div>
-        <div>
-          <dt>{t('details.numeroAnno')}</dt>
-          <dd>{formatNumeroAnno(detail.numero, detail.anno)}</dd>
-        </div>
-        <div>
-          <dt>{t('details.tribunale')}</dt>
-          <dd>{formatText(detail.tribunale)}</dd>
-        </div>
+        {/* A public body's notice has no court nor procedure number: its
+            «Avviso notarile» panel names the seller instead. */}
+        {senzaTribunale ? null : (
+          <>
+            <div>
+              <dt>{t('details.numeroAnno')}</dt>
+              <dd>{formatNumeroAnno(detail.numero, detail.anno)}</dd>
+            </div>
+            <div>
+              <dt>{t('details.tribunale')}</dt>
+              <dd>{formatText(detail.tribunale)}</dd>
+            </div>
+          </>
+        )}
         <div>
           <dt>{t('details.comuneProvincia')}</dt>
           <dd>{formatComuneProvincia(detail.comune, detail.provincia)}</dd>
@@ -106,6 +118,10 @@ export function DettagliTab({
         ) : null}
       </dl>
 
+      {detail.notarile ? (
+        <NotarilePanel notarile={detail.notarile} area={area} search={search} />
+      ) : null}
+
       {/* Next to the price facts: how many times this lot has already gone
           unsold is part of reading its price. */}
       <AstePrecedentiPanel
@@ -133,7 +149,7 @@ export function DettagliTab({
           }
         }}
       >
-        {t('details.goToListing')}
+        {detail.notarile ? t('details.goToAvviso') : t('details.goToListing')}
         <ExternalLink aria-hidden="true" size={15} />
       </a>
 

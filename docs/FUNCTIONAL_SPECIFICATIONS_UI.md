@@ -124,6 +124,7 @@ Below the header are two **bucket tabs**, each with a **count badge**; exactly o
 
 - **Procedure principali** — ordinary proceedings. A subtitle states which proceeding types are excluded (ordinary real-estate enforcement in either its pre- or post-reform naming, civil litigation, and tax-collection enforcement) and notes that old-law bankruptcy lives on the *Fallimenti* tab.
 - **Fallimenti** — old-law bankruptcy proceedings, kept distinct from the successor judicial-liquidation regime. A subtitle explains the distinction.
+- **Avvisi notarili** — *Cluster Immobiliari only* (added 2026-12): the notices on sale on the notaries' portal in the zone's regions — public bodies' disposals, direct sales, and court sales Notartel also publishes on the PVP (DOMAIN_RULES.md §2.2). Its table has its own columns (§4.1), and its toolbar has no auction-attempt filter (a notice is always a first auction on the portal). A zone without notices says so.
 
 Selecting a bucket tab switches which table is visible within that cluster; the other cluster sections are unaffected.
 
@@ -165,6 +166,7 @@ A listing keeps the **same row shape** wherever it appears; some columns are sho
 | **Valore richiesto** | Base auction price, formatted as currency and **right-aligned** so amounts compare down the column; *N/D* when absent. Sortable. |
 | **Data pubblicazione / Data vendita** | Publication and sale dates. Sortable (chronological). |
 | **Cluster** | Archive table only — each row's cluster of origin (the archive mixes clusters). |
+| **Avvisi notarili** | That tab (and the archive's half) has its own set: **Tipo · Ente** (rating indicator, property type, and the selling body — or the court, for a court sale), **PVP** (a badge when the same sale is on the PVP; its tooltip says whether it is also one of our lots), **Tipo di avviso**, Disponibilità, Comune / Provincia, Valore richiesto, **Fine offerte** (sortable) and Data vendita. No N° / Anno, Blocco or procedure columns. |
 | **Azioni** | The row's actions (§4.5), always reachable regardless of horizontal scrolling. |
 
 Column headers are set in the application's **label style** (small, spaced capitals) so the header band reads as structure rather than as data.
@@ -218,6 +220,7 @@ The open workspace is part of the application's address state, so a specific lis
 - **Details** — every stored fact, including the **full, untruncated description** (tables show at most an excerpt), the key facts of §4.1, geography, dates, and the *Vai all'annuncio* link.
 - **Rating** — the shared Valutazione control (§5). This is **where a rating is set**: rows show the verdict, the workspace changes it.
 - **Related lots** — when the listing belongs to a blocco (§4.4), the other lots of the same proceeding, each openable in the workspace in turn.
+- **Avviso notarile** — for a notice of the notaries' portal: kind of notice, selling body, auctioneer notary, how the auction runs, the offers' window, sale date and time, minimum raise, deposit, address, surface, category, lot. For a court sale also on the PVP, **Vedi sul PVP** and — when that sale is one of our lots — **Apri il lotto PVP**. Its link to the source reads *Vai all'avviso sul portale notarile*.
 - **Price context** — for a real-estate listing whose province has OMI data, the same €/m² reference as §3.3, with the same residential-reference caption.
 - **Activity history** — see below.
 - **Chat** — the listing's discussion thread (§6), embedded as a workspace section.
@@ -366,6 +369,8 @@ The archive table has its own toolbar and sorting, plus a per-row **Cluster** co
 - **Esito** — how the auction ended (DOMAIN_RULES.md §14);
 - **Vendita dal / al** — the sale-date range, both ends included; a row with no sale date never matches it.
 
+In **Cluster Immobiliari** the archive is split by two tabs, **Aste PVP | Avvisi notarili** (each with its count, the PVP's first), since the two have different columns; Esito and the auction-attempt filter apply to the PVP's half only.
+
 All of them combine with logical **AND**, appear as removable chips, and are cleared by *Reset filtri* (the region and province included). The archive-only filters (Provenienza, Esito, the date range) are dropped when switching to a cluster, and the geography does not carry between the archive and a cluster in either direction. Ratings work on archived rows exactly as elsewhere. When the archive is empty, it says so.
 
 ### 9.2 *Aggiorna alla data odierna*
@@ -386,7 +391,7 @@ One guarded control per area:
 
 ### 10.1 Refresh metadata
 
-Each area header shows an update-metadata row: **when** the area's data was last fetched from the source (or that it never has been), **how many** active listings were analyzed out of the total found, and — real estate only — **how many** were excluded by the exclusion rules. Before an area's first refresh, these degrade to sensible fallbacks.
+Each area header shows an update-metadata row: **when** the area's data was last fetched from the source (or that it never has been), **how many** active listings were analyzed out of the total found, and — real estate only — **how many** were excluded by the exclusion rules. Cluster Immobiliari also shows the notaries' notices: how many are on sale, and when they were last read. Before an area's first refresh, these degrade to sensible fallbacks.
 
 ### 10.2 Requesting a fresh re-fetch — **deferred (v1.1)**
 

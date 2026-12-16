@@ -9,13 +9,13 @@ import {
   type ScopeMeta,
   type OmiMeta,
   type ProcedureMeta,
-  type Scope,
+  type ListingScope,
 } from '@pvp/shared';
 import { firestoreToPlain } from './convert.js';
 
 const COLLECTION = 'meta';
 
-export async function getScopeMeta(db: Firestore, scope: Scope): Promise<ScopeMeta | null> {
+export async function getScopeMeta(db: Firestore, scope: ListingScope): Promise<ScopeMeta | null> {
   const doc = await db.collection(COLLECTION).doc(scope).get();
   if (!doc.exists) return null;
   return ScopeMetaSchema.parse(firestoreToPlain(doc.data()));

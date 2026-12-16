@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Plus } from 'lucide-react';
-import { hasVista, type Bucket, type ProceduraOperatoreInput } from '@pvp/shared';
+import { hasVista, type PvpBucket as Bucket, type ProceduraOperatoreInput } from '@pvp/shared';
 import { Button } from '../../components/Button.js';
 import { StatusDisplay } from '../../components/StatusDisplay.js';
 import {

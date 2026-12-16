@@ -79,7 +79,9 @@ function lottoDaRiga(
   };
 }
 
-/** Every lot the dashboard shows, active (in a cluster) and archived. */
+/** Every PVP lot the dashboard shows, active (in a cluster) and archived.
+ *  The notaries' notices are not read: their own tab is not walked, and the
+ *  archive skips them. */
 export function lottiDalCache(cache: SnapshotCache): LottoSorgente[] {
   const visti = new Set<string>();
   const out: LottoSorgente[] = [];
@@ -100,6 +102,8 @@ export function lottiDalCache(cache: SnapshotCache): LottoSorgente[] {
       }
     }
     for (const row of snapshot.archive) {
+      // The view is the PVP's: the notaries' notices stay out (§2.2).
+      if (row.notarile !== null) continue;
       add(lottoDaRiga(row, area, { cluster: 'archivio', bucket: 'principali' }));
     }
   }

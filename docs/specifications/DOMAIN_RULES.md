@@ -14,6 +14,8 @@ Every listing belongs to exactly one **area**, decided by its stored `scope` fie
 
 Both real-estate areas get geography (drill-down by region and province), occupancy and OMI; only `immobili` has exclusions (§5) and automatic calendar assignment (§8). Each area is also a view a colleague must be granted (`DATA_MODEL.md` §9).
 
+A fourth stored scope, `notarili` (added 2026-12), is **not an area**: the notices of the notaries' portal are the immobili area's third tab (§2.2). They have no URL of their own, no snapshot and no view to grant — whoever sees Cluster Immobiliari sees them.
+
 ## 2. Real-estate clusters (by `regione`)
 
 A real-estate listing is assigned to exactly one of five clusters by its `regione` value. Matching is exact against the region names as PVP labels them (the fixture set in `seed/` carries the canonical spellings).
@@ -39,6 +41,28 @@ Real-estate lots the extraction-category selection leaves out — esecuzioni, di
 
 A lot that passes both rules is a Grandi città lot. Places match by name as PVP writes them, ignoring case, spacing and the «/» alternatives («Bolzano/Bozen»); a town needs its province too, so a namesake elsewhere does not count. The places and thresholds live in `constants/luoghiTop.ts` — the scraper keeps its own copy (its `CONFIGURATION.md` §11): change both together. A lot in the selection is never here: the two real-estate areas never overlap, and a lot whose rito the admin enables moves to Immobili at the next update. No exclusions (§5) apply: esecuzioni are what the area is for. Every lot is in the Principali bucket (§4 — no FALL/NFAL rito reaches it).
 
+## 2.2 «Avvisi notarili» — the immobili area's third tab (added 2026-12)
+
+The notices for sale on the notaries' portal (avvisinotarili.notariato.it), stored by the scraper under the scope `notarili` (pvp-scraper `AVVISI_NOTARILI_SCRAPING.md`; `DATA_MODEL.md` §3.8). All of the portal's real-estate notices on sale, of three origins:
+
+- **GAV** — the notaries' own notices: public bodies selling their property (ANBSC, INVIMIT, INPS, municipalities…), direct sales, and a few court sales (Tribunale di Firenze).
+- **GAST / GAST_PUB** — court sales Notartel runs for the PVP: the same sale as the PVP listing `notarile.pvp_id`. Kept anyway, so the tab shows the portal whole; marked **«anche sul PVP»**.
+
+Rules:
+
+| | |
+|---|---|
+| Zone | The real-estate cluster of its `regione` (§2), Black Zone included — the same table as a PVP lot |
+| Bucket | Always **Avvisi notarili** (`notarili`), the third tab of every immobili zone (§4) |
+| Exclusions (§5) | Never: they are the PVP's category rules |
+| Blocco (§6) | Never: a court sale here is the same lot as its PVP twin and would count twice. The link to the twin is `notarile.pvp_id` |
+| «anche sul PVP» | `notarile.pvp_id` is set. The row also says whether that PVP sale is one of our lots (active or archived, immobili area): the detail then opens it |
+| Calendar (§8) | Eligible like an immobili lot, except a court sale whose PVP twin is itself drawable — the same sale is studied once |
+| Archive | Its own half of the immobili Archivio («Aste PVP | Avvisi notarili») |
+| Procedure view (§13), Slack digest (§18) | Not included: both are the PVP's |
+
+A notice is otherwise a lot like any other: its scheda, OMI, rating, chat and calendar work on its string id (`an-gav-64894`, `an-gast-4627633`).
+
 ## 3. Credits & company-shares clusters (by `cod_tipo_categ_lotto`)
 
 Three clusters, numbered locally within their area (UI §2.4):
@@ -53,7 +77,7 @@ Since 2026-09 the scraper also stores credits and shares that tribunals file und
 
 ## 4. The bucket split: Procedure principali vs Fallimenti
 
-Within every cluster (both areas), listings split into exactly two buckets by `cod_tipo_rito`:
+Within every cluster (every area), PVP listings split into exactly two buckets by `cod_tipo_rito` — and in the immobili area the notaries' notices form a third, **Avvisi notarili**, whatever their rito (§2.2):
 
 - **Fallimenti** — `cod_tipo_rito` ∈ { `FALL`, `NFAL` }: proceedings under the old bankruptcy law, kept visually distinct from the successor Liquidazione Giudiziale regime (UI §3.1).
 - **Procedure principali** — everything else, including null/unknown rito codes.
@@ -101,7 +125,7 @@ Note the asymmetry with sorting: for **sorting**, missing values are treated as 
 
 ## 8. Calendar diversification and eligibility
 
-**Eligibility** (automatic assignment, UI §7.3): a listing is eligible when — `scope == "immobili"`, `archived_at == null`, not excluded (§5), never completed (no `assignment_index` entry with `completed_at` set — a rating by anyone completes a listing permanently), and never previously assigned to anyone (no `assignment_index` entry at all). Corporate listings are never eligible automatically; the admin by-id path is their only calendar entry (UI §8.3).
+**Eligibility** (automatic assignment, UI §7.3): a listing is eligible when — `scope == "immobili"` (or `notarili`, unless its PVP twin is an active immobili lot — §2.2), `archived_at == null`, not excluded (§5), never completed (no `assignment_index` entry with `completed_at` set — a rating by anyone completes a listing permanently), and never previously assigned to anyone (no `assignment_index` entry at all). Corporate listings are never eligible automatically; the admin by-id path is their only calendar entry (UI §8.3).
 
 **Diversification** (target N, default 18): the assigned set must spread across regions and price bands rather than run near-identical. Algorithm (deterministic given the pool and a shuffle seed):
 
@@ -131,6 +155,7 @@ The one place header figures come from mixed sources — fixed here so no implem
 | "Last fetched" moment | `meta/{scope}.last_success_at` (`meta/omi.fetched_at` + `semestre` for the OMI caption) |
 | "Analyzed" | `meta/{scope}.total_stored` |
 | "Total found" | `meta/{scope}.total_active` |
+| "Avvisi notarili" (immobili only) | `meta/notarili.total_active` and `last_success_at` — the notices' own run |
 | "Excluded by exclusion rules" (immobili only) | **Computed by the snapshot builder**: count of active immobili listings excluded per §5 — *not* a `meta` field, and distinct from the scraper's `excluded_by_selection` (which concerns the §7-Part-A category selection, not these read-time rules) |
 | Never-fetched fallback | `meta` document absent → the UI's sensible-fallback state |
 

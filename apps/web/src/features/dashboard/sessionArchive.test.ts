@@ -29,6 +29,7 @@ function row(overrides: Partial<ListingRow>): ListingRow {
     ribasso: null,
     cod_esito: null,
     riproposto: false,
+    notarile: null,
     ...overrides,
   };
 }
@@ -37,7 +38,7 @@ function cluster(overrides: Partial<ClusterBlock> & { key: string }): ClusterBlo
   return {
     number: 1,
     name: 'Test cluster',
-    buckets: { principali: [], fallimenti: [] },
+    buckets: { principali: [], fallimenti: [], notarili: [] },
     ...overrides,
   };
 }
@@ -60,6 +61,7 @@ describe('computeSessionMoves', () => {
         buckets: {
           principali: [row({ id: '1', data_vendita: '2026-07-22' })],
           fallimenti: [],
+          notarili: [],
         },
       }),
     ];
@@ -73,7 +75,11 @@ describe('computeSessionMoves', () => {
     const clusters = [
       cluster({
         key: 'red',
-        buckets: { principali: [row({ id: '1', data_vendita: null })], fallimenti: [] },
+        buckets: {
+          principali: [row({ id: '1', data_vendita: null })],
+          fallimenti: [],
+          notarili: [],
+        },
       }),
     ];
     const result = computeSessionMoves(clusters, TODAY);
@@ -91,6 +97,7 @@ describe('computeSessionMoves', () => {
             row({ id: '2', data_vendita: '2026-07-24' }),
           ],
           fallimenti: [],
+          notarili: [],
         },
       }),
     ];
@@ -108,6 +115,7 @@ describe('computeSessionMoves', () => {
         buckets: {
           principali: [row({ id: '1', data_vendita: '2026-01-01' })],
           fallimenti: [row({ id: '2', data_vendita: '2026-01-01' }), row({ id: '3' })],
+          notarili: [],
         },
       }),
     ];
@@ -123,12 +131,20 @@ describe('computeSessionMoves', () => {
     const clusters = [
       cluster({
         key: 'red',
-        buckets: { principali: [row({ id: '1', data_vendita: '2026-01-01' })], fallimenti: [] },
+        buckets: {
+          principali: [row({ id: '1', data_vendita: '2026-01-01' })],
+          fallimenti: [],
+          notarili: [],
+        },
       }),
       cluster({
         key: 'grey',
         number: 4,
-        buckets: { principali: [row({ id: '2', data_vendita: '2026-01-01' })], fallimenti: [] },
+        buckets: {
+          principali: [row({ id: '2', data_vendita: '2026-01-01' })],
+          fallimenti: [],
+          notarili: [],
+        },
       }),
     ];
     const result = computeSessionMoves(clusters, TODAY);

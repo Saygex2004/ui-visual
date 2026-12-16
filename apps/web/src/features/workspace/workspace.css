@@ -147,9 +147,29 @@
 }
 
 .workspace-description h3,
-.workspace-related-lots h3 {
+.workspace-related-lots h3,
+.workspace-notarile h3 {
   font-size: var(--text-sm);
   margin: 0 0 var(--space-2);
+}
+
+/* «Avviso notarile»: its facts, then the PVP links of a court sale. */
+.workspace-notarile .workspace-facts {
+  margin-bottom: var(--space-4);
+}
+
+.workspace-notarile-pvp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-body);
+}
+
+.workspace-notarile-pvp > span {
+  flex-basis: 100%;
 }
 
 .workspace-description-text {

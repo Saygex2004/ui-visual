@@ -23,5 +23,6 @@ export function toTableRow(row: CalendarRow): TableRow {
     ribasso: null,
     cod_esito: null,
     riproposto: false,
+    notarile: null,
   };
 }

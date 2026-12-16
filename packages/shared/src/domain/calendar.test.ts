@@ -9,31 +9,31 @@ const assignmentIds = new Set(
   loadFixture<Array<{ id: string }>>('assignment_index.json').map((a) => a.id),
 );
 
-const hasEntry = (id: number) => assignmentIds.has(String(id));
+const hasEntry = (id: string) => assignmentIds.has(id);
 
 describe('isEligibleForCalendar (DOMAIN_RULES §8)', () => {
   it('eligible: active immobili, not excluded, never assigned', () => {
-    const l = listings.find((x) => x.id === 1002)!; // Red, not excluded, no entry
+    const l = listings.find((x) => x.id === '1002')!; // Red, not excluded, no entry
     expect(isEligibleForCalendar(l, { hasAssignmentEntry: hasEntry(l.id) })).toBe(true);
   });
 
   it('corporate is never eligible automatically', () => {
-    const l = listings.find((x) => x.id === 2001)!;
+    const l = listings.find((x) => x.id === '2001')!;
     expect(isEligibleForCalendar(l, { hasAssignmentEntry: false })).toBe(false);
   });
 
   it('excluded rito → ineligible', () => {
-    const l = listings.find((x) => x.id === 1008)!; // ESIM
+    const l = listings.find((x) => x.id === '1008')!; // ESIM
     expect(isEligibleForCalendar(l, { hasAssignmentEntry: false })).toBe(false);
   });
 
   it('archived → ineligible', () => {
-    const l = listings.find((x) => x.id === 1051)!; // archived
+    const l = listings.find((x) => x.id === '1051')!; // archived
     expect(isEligibleForCalendar(l, { hasAssignmentEntry: false })).toBe(false);
   });
 
   it('already assigned (or completed) → ineligible', () => {
-    const l = listings.find((x) => x.id === 1001)!; // has assignment entry (completed)
+    const l = listings.find((x) => x.id === '1001')!; // has assignment entry (completed)
     expect(isEligibleForCalendar(l, { hasAssignmentEntry: true })).toBe(false);
   });
 });
