@@ -86,6 +86,18 @@ Rules:
 
 A property is otherwise a lot like any other: its scheda, OMI, rating, chat and groups work on its string id (`em-658`).
 
+## 2.4 The street of a lot (added 2026-12-18)
+
+Every real-estate row shows, under its comune, **the street where the property is**: the first street of the listing, with its house number when the listing has one, else the street alone (pvp-scraper `DATA_MODEL.md` §3.1.1 — the lot's street, else the first property's; when it has no number, a property on the same street lends its own; never the place of the sale). The scraper stores it as `indirizzo`; the server copies it into the row and the detail (`domain/indirizzo.ts`).
+
+| | |
+|---|---|
+| Where | The **Comune · Indirizzo** column of Procedure principali, Fallimenti and Avvisi notarili (every zone, the archive included), of the aste selezionate's PVP groups and of the calendar; the scheda's «Indirizzo» row. Enti morali keep it in their **Tipo · Indirizzo** column. Credits: never |
+| Fallbacks | A property of entimorali.it: its own `ente_morale.indirizzo`. A notarial notice stored before the field existed: `notarile.indirizzo`, until the next run rewrites it |
+| Unknown | No second line under the comune (no «N/D»): every lot archived before 2026-12-18, and the ~2% of listings that write no street |
+| Long streets | Cut with an ellipsis in the table; the whole street is on the cell's tooltip and in the scheda |
+| Search | The free search matches it |
+
 ## 3. Credits & company-shares clusters (by `cod_tipo_categ_lotto`)
 
 Three clusters, numbered locally within their area (UI §2.4):

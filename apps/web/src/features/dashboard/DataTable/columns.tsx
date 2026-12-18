@@ -92,7 +92,7 @@ const TIPO_BENE_CREDITS: ColumnDef = {
 const TIPO_TRIBUNALE: ColumnDef = {
   key: 'tipo_tribunale',
   headerKey: 'table.columns.tipoTribunale',
-  width: '210px',
+  width: '190px',
   render: (row, ctx) => (
     <span className="data-table-identity">
       <RatingDot value={ctx.ratings.get(row.id) ?? null} />
@@ -179,6 +179,23 @@ const COMUNE_PROVINCIA: ColumnDef = {
   render: (row) => formatComuneProvincia(row.comune, row.provincia),
 };
 
+/** Where the property is (DOMAIN_RULES.md §2.4): comune and province, and
+ *  under them the street — with its house number when the listing has one.
+ *  A long street is cut with an ellipsis; the whole of it is on the tooltip. */
+const COMUNE_INDIRIZZO: ColumnDef = {
+  key: 'comune_indirizzo',
+  headerKey: 'table.columns.comuneIndirizzo',
+  width: '190px',
+  render: (row) => (
+    <span className="data-table-stack" title={row.indirizzo ?? undefined}>
+      <span className="data-table-stack-primary">
+        {formatComuneProvincia(row.comune, row.provincia)}
+      </span>
+      {row.indirizzo != null && <span className="data-table-stack-secondary">{row.indirizzo}</span>}
+    </span>
+  ),
+};
+
 const VALORE: ColumnDef = {
   key: 'valore_richiesto',
   headerKey: 'table.columns.valoreRichiesto',
@@ -261,7 +278,9 @@ const TIPO_INDIRIZZO: ColumnDef = {
       <RatingDot value={ctx.ratings.get(row.id) ?? null} />
       <span className="data-table-stack">
         <span className="data-table-stack-primary">{formatText(row.tipo_bene)}</span>
-        <span className="data-table-stack-secondary">{formatText(row.ente_morale?.indirizzo)}</span>
+        <span className="data-table-stack-secondary" title={row.indirizzo ?? undefined}>
+          {formatText(row.indirizzo)}
+        </span>
       </span>
     </span>
   ),
@@ -363,7 +382,7 @@ const CALENDAR_COLUMNS: ColumnDef[] = [
   CALENDAR_BLOCCO,
   TRIBUNALE,
   CALENDAR_REGIONE,
-  COMUNE_PROVINCIA,
+  COMUNE_INDIRIZZO,
   DISPONIBILITA,
   VALORE,
   DATA_VENDITA,
@@ -376,7 +395,7 @@ const REAL_ESTATE_COLUMNS: ColumnDef[] = [
   TIPO_TRIBUNALE,
   TIPO_PROCEDURA,
   DISPONIBILITA,
-  COMUNE_PROVINCIA,
+  COMUNE_INDIRIZZO,
   VALORE,
   DATA_PUBBLICAZIONE,
   DATA_VENDITA,
@@ -387,7 +406,7 @@ const NOTARILI_COLUMNS: ColumnDef[] = [
   ANCHE_PVP,
   TIPO_AVVISO,
   DISPONIBILITA,
-  COMUNE_PROVINCIA,
+  COMUNE_INDIRIZZO,
   VALORE,
   DATA_PUBBLICAZIONE,
   DATA_VENDITA,

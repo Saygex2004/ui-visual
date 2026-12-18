@@ -124,6 +124,10 @@ export const ListingSchema = z
     regione: z.string().nullable(),
     provincia: z.string().nullable(),
     comune: z.string().nullable(),
+    // The first street of the listing, with its house number when it has one
+    // (DATA_MODEL.md §3.1.1). Absent on lots stored before 2026-12 and on
+    // credits.
+    indirizzo: z.string().nullable().optional(),
     link: z.string(),
     disponibilita: z.string(),
     descrizione: z.string(), // may be empty, never null

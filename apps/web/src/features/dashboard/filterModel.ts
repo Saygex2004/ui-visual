@@ -38,7 +38,7 @@ function matchesFreeText(row: ListingRow, q: string): boolean {
     row.descrizione_excerpt,
     row.notarile?.ente,
     row.notarile?.tipo,
-    row.ente_morale?.indirizzo,
+    row.indirizzo,
   ];
   return haystack.some((field) => field != null && field.toLowerCase().includes(needle));
 }

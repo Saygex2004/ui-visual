@@ -21,6 +21,7 @@ function row(overrides: Partial<ListingRow>): ListingRow {
     regione: 'Lazio',
     provincia: 'Roma',
     comune: 'Roma',
+    indirizzo: null,
     valore_richiesto: 100000,
     band: 'media',
     data_pubblicazione: '2024-01-01',

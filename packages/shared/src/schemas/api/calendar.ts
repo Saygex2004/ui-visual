@@ -27,6 +27,7 @@ export const CalendarRowSchema = z.object({
   regione: z.string().nullable(),
   provincia: z.string().nullable(),
   comune: z.string().nullable(),
+  indirizzo: z.string().nullable().default(null),
   disponibilita: z.string(),
   valore_richiesto: z.number().nullable(),
   data_vendita: z.string().nullable(),

@@ -54,6 +54,8 @@ export const ListingDetailSchema = z.object({
   regione: z.string().nullable(),
   provincia: z.string().nullable(),
   comune: z.string().nullable(),
+  // The street to show (DOMAIN_RULES.md §2.4); null when unknown.
+  indirizzo: z.string().nullable().default(null),
   link: z.string(),
   disponibilita: z.string(),
   descrizione: z.string(),

@@ -13,6 +13,7 @@ import {
   AREA_SLUG_TO_SCOPE,
   ListingDetailSchema,
   idProceduraFallco,
+  indirizzoDaMostrare,
   proceduraConcorsualeSelection,
   type AreaSlug,
 } from '@pvp/shared';
@@ -122,6 +123,7 @@ export function registerListingsModule(app: FastifyInstance, deps: ListingsModul
       regione: listing.regione,
       provincia: listing.provincia,
       comune: listing.comune,
+      indirizzo: indirizzoDaMostrare(listing),
       link: listing.link,
       disponibilita: listing.disponibilita,
       descrizione: listing.descrizione, // full, untruncated (UI §4.5)

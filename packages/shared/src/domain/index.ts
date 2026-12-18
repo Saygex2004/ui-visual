@@ -27,3 +27,4 @@ export * from './codiceFiscale.js';
 export * from './sister.js';
 export * from './settimana.js';
 export * from './entiMorali.js';
+export * from './indirizzo.js';

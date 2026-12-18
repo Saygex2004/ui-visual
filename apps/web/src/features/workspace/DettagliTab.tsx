@@ -96,6 +96,14 @@ export function DettagliTab({
           <dt>{t('details.comuneProvincia')}</dt>
           <dd>{formatComuneProvincia(detail.comune, detail.provincia)}</dd>
         </div>
+        {/* A notice and an entimorali.it property show the street in their
+            own panel, next to the other facts of the sale. */}
+        {detail.indirizzo != null && detail.notarile == null && detail.ente_morale == null ? (
+          <div>
+            <dt>{t('details.indirizzo')}</dt>
+            <dd>{detail.indirizzo}</dd>
+          </div>
+        ) : null}
         <div>
           <dt>{t('details.regione')}</dt>
           <dd>{formatText(detail.regione)}</dd>

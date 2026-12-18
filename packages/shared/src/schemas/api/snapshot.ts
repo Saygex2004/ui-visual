@@ -58,6 +58,9 @@ export const ListingRowSchema = z.object({
   regione: z.string().nullable(),
   provincia: z.string().nullable(),
   comune: z.string().nullable(),
+  /** Where the property is (DOMAIN_RULES.md §2.4): the street, with the
+   *  house number when the listing has one. Null when unknown. */
+  indirizzo: z.string().nullable().default(null),
   valore_richiesto: z.number().nullable(),
   band: PriceBandSchema,
   data_pubblicazione: z.string().nullable(),

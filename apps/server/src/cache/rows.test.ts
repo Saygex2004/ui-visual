@@ -120,6 +120,25 @@ describe('toListingRow — has_procedura_concorsuale (DOMAIN_RULES.md section 12
   });
 });
 
+describe('toListingRow — indirizzo (DOMAIN_RULES.md section 2.4)', () => {
+  it('carries the street the scraper stored', () => {
+    const row = toListingRow(baseListing({ indirizzo: 'Via Vibio Sequestre, 3' }), NO_PROCEDURE);
+    expect(row.indirizzo).toBe('Via Vibio Sequestre, 3');
+  });
+
+  it('null on a lot stored before the field existed', () => {
+    expect(toListingRow(baseListing(), NO_PROCEDURE).indirizzo).toBeNull();
+  });
+
+  it("falls back on a notice's own address until the scraper rewrites it", () => {
+    const listing = baseListing({
+      scope: 'notarili',
+      notarile: { origine: 'GAV', id_avviso: '64894', indirizzo: 'Loc. Brisi' },
+    } as Partial<Listing>);
+    expect(toListingRow(listing, NO_PROCEDURE).indirizzo).toBe('Loc. Brisi');
+  });
+});
+
 describe('toOmiEntry (DOMAIN_RULES.md section 9)', () => {
   it('available: true when error is null', () => {
     const doc: OmiPrice = {

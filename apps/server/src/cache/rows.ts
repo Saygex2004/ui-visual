@@ -7,6 +7,7 @@ import {
   numeroEsperimento,
   ribassoDallaPrima,
   dataRoma,
+  indirizzoDaMostrare,
   type Listing,
   type ListingRow,
   type OmiPrice,
@@ -39,6 +40,7 @@ export function toListingRow(
     regione: listing.regione,
     provincia: listing.provincia,
     comune: listing.comune,
+    indirizzo: indirizzoDaMostrare(listing),
     valore_richiesto: listing.valore_richiesto,
     band: priceBand(listing.valore_richiesto),
     // entimorali.it publishes no date: its property's row shows the day we

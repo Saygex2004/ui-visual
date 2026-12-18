@@ -57,6 +57,7 @@ One document per auction lot ever seen by the scraper. Documents are **never del
 | `regione` | string | yes | Region, as labeled by PVP |
 | `provincia` | string | yes | Province, as labeled by PVP |
 | `comune` | string | yes | Municipality, as labeled by PVP |
+| `indirizzo` | string | yes | The street to show: the first street of the listing, with its house number when it has one (pvp-scraper `DATA_MODEL.md` §3.1.1). Absent on credits and on lots stored before 2026-12-18 (added 2026-12) |
 | `link` | string | no | Public URL of the listing on the portal |
 | `disponibilita` | string | no | Single representative occupancy label (§3.2) |
 | `descrizione` | string | no (may be empty) | Full free-text lot description, verbatim from the portal |

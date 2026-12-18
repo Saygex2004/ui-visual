@@ -25,6 +25,7 @@ function row(overrides: Partial<ListingRow>): ListingRow {
     regione: 'Lombardia',
     provincia: 'Varese',
     comune: 'Varese',
+    indirizzo: null,
     valore_richiesto: 100000,
     band: 'media',
     data_pubblicazione: '2026-12-18',
@@ -107,8 +108,13 @@ describe('columns, filter and sort', () => {
   });
 
   it('the free search finds the street address', () => {
+    // The server copies the property's address into the row's `indirizzo`.
     const rows = [
-      row({ id: 'a', ente_morale: enteMorale({ indirizzo: 'VIA FRA SERAFINO MANNONE' }) }),
+      row({
+        id: 'a',
+        indirizzo: 'VIA FRA SERAFINO MANNONE',
+        ente_morale: enteMorale({ indirizzo: 'VIA FRA SERAFINO MANNONE' }),
+      }),
       row({ id: 'b' }),
     ];
     expect(applyFilterModel(rows, search({ q: 'mannone' })).rows.map((r) => r.id)).toEqual(['a']);
