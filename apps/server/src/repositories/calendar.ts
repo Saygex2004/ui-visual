@@ -263,7 +263,9 @@ export async function byIdAssign(
 ): Promise<ByIdAssignResult> {
   const uniqueIds = [...new Set(listingIds)];
   const perScope = await Promise.all(
-    [...SCOPES, 'notarili' as const].map((scope) => listingsRepo.getByScope(db, scope)),
+    [...SCOPES, 'notarili' as const, 'entimorali' as const].map((scope) =>
+      listingsRepo.getByScope(db, scope),
+    ),
   );
   const existingListings = new Map(
     perScope.flatMap((s) => [...s.active, ...s.archived]).map((l) => [String(l.id), l] as const),

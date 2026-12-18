@@ -98,6 +98,10 @@ export const TOP_LEVEL_COLLECTIONS = [
   'slack_settimanale',
 ] as const;
 
+/** Instances already given their settings: Firestore accepts `settings()`
+ *  once, and several e2e specs loaded in one process each connect. */
+const configured = new WeakSet<Firestore>();
+
 export function connectDb(projectId: string): Firestore {
   const emulated = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
   const app =
@@ -108,7 +112,10 @@ export function connectDb(projectId: string): Firestore {
       ...(emulated ? { credential: cert(emulatorSigningCredential(projectId)) } : {}),
     });
   const db = getFirestore(app);
-  db.settings({ ignoreUndefinedProperties: true });
+  if (!configured.has(db)) {
+    db.settings({ ignoreUndefinedProperties: true });
+    configured.add(db);
+  }
   return db;
 }
 

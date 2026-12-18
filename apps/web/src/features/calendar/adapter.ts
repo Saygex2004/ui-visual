@@ -24,5 +24,6 @@ export function toTableRow(row: CalendarRow): TableRow {
     cod_esito: null,
     riproposto: false,
     notarile: null,
+    ente_morale: null,
   };
 }

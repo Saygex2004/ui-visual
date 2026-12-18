@@ -106,7 +106,9 @@ function definizioni(tipo: TipoSettimanale): Definizione[] {
       prende: (l) => l.scope === 'corporate' && classifyListing(l).clusterKey === c.key,
     }));
   }
-  return SELEZIONATE_CLUSTERS.map((c) => ({
+  // The PVP's lots only: entimorali.it's group (DOMAIN_RULES.md §2.3) stays
+  // out of the message, like the notaries' notices.
+  return SELEZIONATE_CLUSTERS.filter((c) => c.key !== 'enti_morali').map((c) => ({
     chiave: c.key,
     titolo: c.name,
     prende: (l) => gruppoSlack(l) === c.key,

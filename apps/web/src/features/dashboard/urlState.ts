@@ -20,13 +20,17 @@ export const SORT_DIRS = ['asc', 'desc'] as const;
 export type SortDir = (typeof SORT_DIRS)[number];
 
 /** `notarili`: the immobili area's third tab, the notaries' notices
- *  (DOMAIN_RULES.md §2.2). Elsewhere it falls back to principali. */
-export const BUCKET_TABS = ['principali', 'fallimenti', 'notarili'] as const;
+ *  (DOMAIN_RULES.md §2.2). Elsewhere it falls back to principali.
+ *  `entimorali`: the one list of the selezionate area's Enti morali group
+ *  (§2.3), which has no other tab — set by the group itself, never needed
+ *  in a link. */
+export const BUCKET_TABS = ['principali', 'fallimenti', 'notarili', 'entimorali'] as const;
 export type BucketTab = (typeof BUCKET_TABS)[number];
 
-/** The Archivio's two halves in the immobili area: the PVP's sales, or the
- *  notaries' notices. Absent means the PVP's. */
-export const FONTI_ARCHIVIO = ['pvp', 'notarili'] as const;
+/** The Archivio's two halves: the PVP's sales, or — in the immobili area —
+ *  the notaries' notices, or — in the selezionate area — entimorali.it's
+ *  properties. Absent means the PVP's. */
+export const FONTI_ARCHIVIO = ['pvp', 'notarili', 'entimorali'] as const;
 export type FonteArchivio = (typeof FONTI_ARCHIVIO)[number];
 
 export const PANEL_TABS = ['dettagli', 'storico', 'chat'] as const;

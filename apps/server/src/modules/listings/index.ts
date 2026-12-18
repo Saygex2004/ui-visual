@@ -131,6 +131,8 @@ export function registerListingsModule(app: FastifyInstance, deps: ListingsModul
       aste_precedenti: listing.aste_precedenti ?? [],
       archived_at: listing.archived_at,
       notarile: notarile ? { ...notarile, gemello_id: gemello ? String(gemello.id) : null } : null,
+      ente_morale: listing.ente_morale ?? null,
+      first_seen_at: listing.first_seen_at,
       classification: {
         area: classification.area,
         cluster_key: classification.clusterKey,

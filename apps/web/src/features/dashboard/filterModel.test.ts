@@ -30,6 +30,7 @@ function row(overrides: Partial<ListingRow>): ListingRow {
     cod_esito: null,
     riproposto: false,
     notarile: null,
+    ente_morale: null,
     ...overrides,
   };
 }

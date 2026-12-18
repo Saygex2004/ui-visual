@@ -208,6 +208,7 @@ export function AreaView() {
         ...activeCluster.buckets.principali,
         ...activeCluster.buckets.fallimenti,
         ...activeCluster.buckets.notarili,
+        ...activeCluster.buckets.entimorali,
       ]
     : [];
 

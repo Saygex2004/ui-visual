@@ -66,6 +66,17 @@ export function AreaHeader({ area, meta, onBack, onRefreshToday }: AreaHeaderPro
               </dd>
             </div>
           ) : null}
+          {meta.entimorali != null ? (
+            <div className="area-metadata-item">
+              <dt>{t('area.metadata.entimorali')}</dt>
+              <dd>
+                {t('area.metadata.entimoraliValue', {
+                  count: meta.entimorali.total_active,
+                  when: formatTimestamp(meta.entimorali.last_success_at),
+                })}
+              </dd>
+            </div>
+          ) : null}
         </dl>
         <p className="area-refresh-note">{t('area.refreshDeferralNote')}</p>
       </div>

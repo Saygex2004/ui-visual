@@ -102,6 +102,22 @@ export function classifyListing(listing: ClassifyInput): ListingClassification {
     };
   }
 
+  // A property of entimorali.it (§2.3): the «aste selezionate» area's Enti
+  // morali group, one list for all Italy, never excluded — a body's private
+  // sale has no rito.
+  if (listing.scope === 'entimorali') {
+    const cluster = SELEZIONATE_CLUSTER_BY_KEY.get('enti_morali')!;
+    return {
+      area: 'selezionate',
+      clusterKey: cluster.key,
+      clusterNumber: cluster.number,
+      clusterName: cluster.name,
+      bucket: 'entimorali',
+      excluded: false,
+      band,
+    };
+  }
+
   if (listing.scope === 'immobili') {
     const clusterKey = assignRealEstateCluster(listing.regione);
     const cluster = RE_CLUSTER_BY_KEY.get(clusterKey)!;

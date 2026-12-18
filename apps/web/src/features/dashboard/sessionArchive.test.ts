@@ -30,6 +30,7 @@ function row(overrides: Partial<ListingRow>): ListingRow {
     cod_esito: null,
     riproposto: false,
     notarile: null,
+    ente_morale: null,
     ...overrides,
   };
 }
@@ -38,7 +39,7 @@ function cluster(overrides: Partial<ClusterBlock> & { key: string }): ClusterBlo
   return {
     number: 1,
     name: 'Test cluster',
-    buckets: { principali: [], fallimenti: [], notarili: [] },
+    buckets: { principali: [], fallimenti: [], notarili: [], entimorali: [] },
     ...overrides,
   };
 }
@@ -62,6 +63,7 @@ describe('computeSessionMoves', () => {
           principali: [row({ id: '1', data_vendita: '2026-07-22' })],
           fallimenti: [],
           notarili: [],
+          entimorali: [],
         },
       }),
     ];
@@ -79,6 +81,7 @@ describe('computeSessionMoves', () => {
           principali: [row({ id: '1', data_vendita: null })],
           fallimenti: [],
           notarili: [],
+          entimorali: [],
         },
       }),
     ];
@@ -98,6 +101,7 @@ describe('computeSessionMoves', () => {
           ],
           fallimenti: [],
           notarili: [],
+          entimorali: [],
         },
       }),
     ];
@@ -116,6 +120,7 @@ describe('computeSessionMoves', () => {
           principali: [row({ id: '1', data_vendita: '2026-01-01' })],
           fallimenti: [row({ id: '2', data_vendita: '2026-01-01' }), row({ id: '3' })],
           notarili: [],
+          entimorali: [],
         },
       }),
     ];
@@ -135,6 +140,7 @@ describe('computeSessionMoves', () => {
           principali: [row({ id: '1', data_vendita: '2026-01-01' })],
           fallimenti: [],
           notarili: [],
+          entimorali: [],
         },
       }),
       cluster({
@@ -144,6 +150,7 @@ describe('computeSessionMoves', () => {
           principali: [row({ id: '2', data_vendita: '2026-01-01' })],
           fallimenti: [],
           notarili: [],
+          entimorali: [],
         },
       }),
     ];

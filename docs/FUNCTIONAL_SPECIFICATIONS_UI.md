@@ -79,7 +79,7 @@ The application opens on a centred chooser titled *Scegli una vista* offering tw
 | Area | Label | One-line description |
 |---|---|---|
 | Real estate | **Cluster Immobiliari** | Property auctions, organized by geographic risk cluster. |
-| Real estate | **Aste selezionate** (added 2026-12) | Esecuzioni and other auctions outside the insolvency procedures: from 200.000 € in the big cities, from 400.000 € when occupied. Two clusters, *Grandi città* and *Occupati* (`DOMAIN_RULES.md` §2.1); otherwise the same tables, drill-down, occupancy and OMI as Cluster Immobiliari. |
+| Real estate | **Aste selezionate** (added 2026-12) | Esecuzioni and other auctions outside the insolvency procedures: from 200.000 € in the big cities, from 400.000 € when occupied. Two clusters, *Grandi città* and *Occupati* (`DOMAIN_RULES.md` §2.1); otherwise the same tables, drill-down, occupancy and OMI as Cluster Immobiliari. A third, *Enti morali* (added 2026-12-18), lists the properties religious and charitable bodies sell on entimorali.it (`DOMAIN_RULES.md` §2.3). |
 | Credits & shares | **Cluster Crediti** | Auctions of company-share quotas and assigned credits from judicial proceedings. |
 
 Selecting an option **enters that area** on its first cluster. Selecting is the only action; there is no further confirmation. When an account sees all three areas they share one row; two take half each.
@@ -124,6 +124,8 @@ Below the header are two **bucket tabs**, each with a **count badge**; exactly o
 
 - **Procedure principali** — ordinary proceedings. A subtitle states which proceeding types are excluded (ordinary real-estate enforcement in either its pre- or post-reform naming, civil litigation, and tax-collection enforcement) and notes that old-law bankruptcy lives on the *Fallimenti* tab.
 - **Fallimenti** — old-law bankruptcy proceedings, kept distinct from the successor judicial-liquidation regime. A subtitle explains the distinction.
+In the Aste selezionate's **Enti morali** cluster (added 2026-12-18) there are no tabs: one list of entimorali.it's properties, all Italy together, with its own columns (§4.1) and no auction-attempt filter. When there are none, it says so.
+
 - **Avvisi notarili** — *Cluster Immobiliari only* (added 2026-12): the notices on sale on the notaries' portal in the zone's regions — public bodies' disposals, direct sales, and court sales Notartel also publishes on the PVP (DOMAIN_RULES.md §2.2). Its table has its own columns (§4.1), and its toolbar has no auction-attempt filter (a notice is always a first auction on the portal). A zone without notices says so.
 
 Selecting a bucket tab switches which table is visible within that cluster; the other cluster sections are unaffected.
@@ -167,6 +169,7 @@ A listing keeps the **same row shape** wherever it appears; some columns are sho
 | **Data pubblicazione / Data vendita** | Publication and sale dates. Sortable (chronological). |
 | **Cluster** | Archive table only — each row's cluster of origin (the archive mixes clusters). |
 | **Avvisi notarili** | That tab (and the archive's half) has its own set: **Tipo · Ente** (rating indicator, property type, and the selling body — or the court, for a court sale), **PVP** (a badge when the same sale is on the PVP; its tooltip says whether it is also one of our lots), **Tipo di avviso**, Disponibilità, Comune / Provincia, Valore richiesto, Data pubblicazione and Data vendita (sortable, as in the PVP tabs; the closing of offers is in the notice's scheda). A repeated auction shows its attempt and cut under the price, as on a PVP row, and the "Asta" chooser works there too. No N° / Anno, Blocco or procedure columns. |
+| **Enti morali** | That list (and the archive's half) has its own set: **Tipo · Indirizzo** (rating indicator, property type, and the street address — the site names no seller), **Stato** (a badge: Gara aperta, Offerte chiuse, Attesa esito, Compralo subito; in the archive Aggiudicato, Assegnato, Venduto or Ritirato dal sito), Disponibilità, Comune / Provincia, **Superficie**, **Prezzo di riferimento** (an estimate, not a base price — no auction marker under it), **In elenco dal** (the day we first saw it: the site publishes no date) and **Scadenza offerte**, the last three sortable. The property's scheda has an «Ente morale» panel — modality, deadline, address, area, rooms, features, occupancy, energy class, cadastral data — a note that the price is not a base price, and a link to the property on entimorali.it. |
 | **Azioni** | The row's actions (§4.5), always reachable regardless of horizontal scrolling. |
 
 Column headers are set in the application's **label style** (small, spaced capitals) so the header band reads as structure rather than as data.
@@ -369,7 +372,7 @@ The archive table has its own toolbar and sorting, plus a per-row **Cluster** co
 - **Esito** — how the auction ended (DOMAIN_RULES.md §14);
 - **Vendita dal / al** — the sale-date range, both ends included; a row with no sale date never matches it.
 
-In **Cluster Immobiliari** the archive is split by two tabs, **Aste PVP | Avvisi notarili** (each with its count, the PVP's first), since the two have different columns; Esito and the auction-attempt filter apply to the PVP's half only.
+In **Cluster Immobiliari** the archive is split by two tabs, **Aste PVP | Avvisi notarili** (each with its count, the PVP's first), since the two have different columns; Esito and the auction-attempt filter apply to the PVP's half only. In **Aste selezionate** likewise **Aste PVP | Enti morali**: a property enters it when the site marks it sold or it disappears, never on its deadline; its half has no Provenienza, court, Esito or auction-attempt filter — the Stato column says how it ended.
 
 All of them combine with logical **AND**, appear as removable chips, and are cleared by *Reset filtri* (the region and province included). The archive-only filters (Provenienza, Esito, the date range) are dropped when switching to a cluster, and the geography does not carry between the archive and a cluster in either direction. Ratings work on archived rows exactly as elsewhere. When the archive is empty, it says so.
 

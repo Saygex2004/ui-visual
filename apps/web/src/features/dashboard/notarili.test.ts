@@ -46,6 +46,7 @@ function row(overrides: Partial<ListingRow>): ListingRow {
     cod_esito: null,
     riproposto: false,
     notarile: notarile(),
+    ente_morale: null,
     ...overrides,
   };
 }
@@ -70,6 +71,7 @@ describe('session moves', () => {
         principali: [],
         fallimenti: [],
         notarili: [row({ id: 'a', data_vendita: '2026-01-01' }), row({ id: 'b' })],
+        entimorali: [],
       },
     };
     const { clusters, moved } = computeSessionMoves([block], '2026-06-01');

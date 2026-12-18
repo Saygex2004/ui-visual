@@ -6,6 +6,7 @@ import {
   hasProceduraConcorsuale,
   numeroEsperimento,
   ribassoDallaPrima,
+  dataRoma,
   type Listing,
   type ListingRow,
   type OmiPrice,
@@ -25,6 +26,7 @@ export function toListingRow(
   idsPvp: ReadonlySet<string> = new Set(),
 ): ListingRow {
   const n = listing.notarile;
+  const em = listing.ente_morale;
   return {
     id: String(listing.id),
     tipo_bene: listing.tipo_bene,
@@ -39,7 +41,11 @@ export function toListingRow(
     comune: listing.comune,
     valore_richiesto: listing.valore_richiesto,
     band: priceBand(listing.valore_richiesto),
-    data_pubblicazione: listing.data_pubblicazione,
+    // entimorali.it publishes no date: its property's row shows the day we
+    // first saw it, «in elenco dal» (DOMAIN_RULES.md §2.3).
+    data_pubblicazione:
+      listing.data_pubblicazione ??
+      (listing.scope === 'entimorali' ? dataRoma(new Date(listing.first_seen_at)) : null),
     data_vendita: listing.data_vendita,
     link: listing.link,
     blocco_key: bloccoKey(listing),
@@ -64,6 +70,13 @@ export function toListingRow(
           fine_offerte: n.fine_offerte ?? null,
           pvp_id: n.pvp_id ?? null,
           gemello: n.pvp_id != null && idsPvp.has(String(n.pvp_id)),
+        }
+      : null,
+    ente_morale: em
+      ? {
+          stato: em.stato,
+          indirizzo: em.indirizzo ?? null,
+          superficie_mq: em.superficie_mq ?? null,
         }
       : null,
   };

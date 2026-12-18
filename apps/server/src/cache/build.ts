@@ -1,6 +1,7 @@
 // Snapshot builder (SPECIFICATIONS.md §8, API_CONTRACT.md §3). Reads a scope's
 // full active + archived sets — for immobili also the notaries' notices, its
-// third tab (DOMAIN_RULES.md §2.2) — (and, for real estate, the OMI map + meta), classifies
+// third tab (DOMAIN_RULES.md §2.2); for selezionate also entimorali.it's
+// properties, its Enti morali group (§2.3) — (and, for real estate, the OMI map + meta), classifies
 // every listing with the shared domain rules, groups blocchi area-wide, trims
 // descriptions, and assembles the AreaSnapshot. The version is a content hash
 // so the ETag changes exactly when content does.
@@ -90,6 +91,8 @@ export function assembleSnapshot(
   omiMeta: { fetched_at: string; semestre: string } | null,
   /** The notaries' portal's run (`meta/notarili`): immobili only. */
   notariliMeta: ScopeMetaInput | null = null,
+  /** entimorali.it's run (`meta/entimorali`): selezionate only. */
+  entimoraliMeta: ScopeMetaInput | null = null,
 ): BuiltSnapshot {
   const isImmobili = scope === 'immobili';
 
@@ -101,7 +104,7 @@ export function assembleSnapshot(
         key: d.key,
         number: d.number,
         name: d.name,
-        buckets: { principali: [], fallimenti: [], notarili: [] },
+        buckets: { principali: [], fallimenti: [], notarili: [], entimorali: [] },
       },
     ]),
   );
@@ -110,7 +113,9 @@ export function assembleSnapshot(
   const riproposti = idsRiproposti([...active, ...archived]);
   // The PVP lots of the area, for a notarial court sale's «also our lot».
   const idsPvp = new Set(
-    [...active, ...archived].filter((l) => l.scope !== 'notarili').map((l) => String(l.id)),
+    [...active, ...archived]
+      .filter((l) => l.scope !== 'notarili' && l.scope !== 'entimorali')
+      .map((l) => String(l.id)),
   );
   const row = (listing: Listing): ListingRow =>
     toListingRow(listing, proceduraMap, riproposti, idsPvp);
@@ -171,6 +176,7 @@ export function assembleSnapshot(
     omiMeta,
     excludedByRules: isImmobili ? excludedCount : null,
     notariliMeta,
+    entimoraliMeta,
   });
 
   const core = {
@@ -201,25 +207,28 @@ export function assembleSnapshot(
 /** I/O wrapper: fetch a scope's data via the repository layer, then assemble. */
 export async function buildSnapshot(db: Firestore, scope: Scope): Promise<BuiltSnapshot> {
   const isImmobili = scope === 'immobili';
-  const [own, notarili] = await Promise.all([
+  const isSelezionate = scope === 'selezionate';
+  const none = { active: [], archived: [] };
+  const [own, notarili, entimorali] = await Promise.all([
     listingsRepo.getByScope(db, scope),
-    isImmobili
-      ? listingsRepo.getByScope(db, 'notarili')
-      : Promise.resolve({ active: [], archived: [] }),
+    isImmobili ? listingsRepo.getByScope(db, 'notarili') : Promise.resolve(none),
+    isSelezionate ? listingsRepo.getByScope(db, 'entimorali') : Promise.resolve(none),
   ]);
-  const active = [...own.active, ...notarili.active];
-  const archived = [...own.archived, ...notarili.archived];
+  const active = [...own.active, ...notarili.active, ...entimorali.active];
+  const archived = [...own.archived, ...notarili.archived, ...entimorali.archived];
   const realEstate = isRealEstateScope(scope);
 
-  const [scopeMeta, notariliMeta, omiMeta, omiMap, proceduraMap] = await Promise.all([
-    metaRepo.getScopeMeta(db, scope),
-    isImmobili ? metaRepo.getScopeMeta(db, 'notarili') : Promise.resolve(null),
-    realEstate ? metaRepo.getOmiMeta(db) : Promise.resolve(null),
-    realEstate ? omiPricesRepo.getAllBySlug(db) : Promise.resolve<Record<string, OmiPrice>>({}),
-    // Not scope-gated (DATA_MODEL.md §17.1): a matching procedure is
-    // relevant to both immobili and corporate listings, unlike OMI.
-    procedureConcorsualiRepo.getAllByKey(db),
-  ]);
+  const [scopeMeta, notariliMeta, entimoraliMeta, omiMeta, omiMap, proceduraMap] =
+    await Promise.all([
+      metaRepo.getScopeMeta(db, scope),
+      isImmobili ? metaRepo.getScopeMeta(db, 'notarili') : Promise.resolve(null),
+      isSelezionate ? metaRepo.getScopeMeta(db, 'entimorali') : Promise.resolve(null),
+      realEstate ? metaRepo.getOmiMeta(db) : Promise.resolve(null),
+      realEstate ? omiPricesRepo.getAllBySlug(db) : Promise.resolve<Record<string, OmiPrice>>({}),
+      // Not scope-gated (DATA_MODEL.md §17.1): a matching procedure is
+      // relevant to both immobili and corporate listings, unlike OMI.
+      procedureConcorsualiRepo.getAllByKey(db),
+    ]);
 
   return assembleSnapshot(
     scope,
@@ -230,6 +239,7 @@ export async function buildSnapshot(db: Firestore, scope: Scope): Promise<BuiltS
     scopeMeta,
     omiMeta,
     notariliMeta,
+    entimoraliMeta,
   );
 }
 

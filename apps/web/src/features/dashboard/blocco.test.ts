@@ -34,6 +34,7 @@ function row(overrides: Partial<ListingRow>): ListingRow {
     cod_esito: null,
     riproposto: false,
     notarile: null,
+    ente_morale: null,
     ...overrides,
   };
 }
@@ -42,7 +43,7 @@ function cluster(overrides: Partial<ClusterBlock> & { key: string }): ClusterBlo
   return {
     number: 1,
     name: 'Test cluster',
-    buckets: { principali: [], fallimenti: [], notarili: [] },
+    buckets: { principali: [], fallimenti: [], notarili: [], entimorali: [] },
     ...overrides,
   };
 }
@@ -90,6 +91,7 @@ describe('findBucketForBlocco', () => {
         principali: [row({ id: '1', blocco_key: 'proc-A' })],
         fallimenti: [],
         notarili: [],
+        entimorali: [],
       },
     });
     expect(findBucketForBlocco(c, 'proc-A')).toBe('principali');
@@ -102,6 +104,7 @@ describe('findBucketForBlocco', () => {
         principali: [],
         fallimenti: [row({ id: '2', blocco_key: 'proc-B' })],
         notarili: [],
+        entimorali: [],
       },
     });
     expect(findBucketForBlocco(c, 'proc-B')).toBe('fallimenti');
@@ -114,6 +117,7 @@ describe('findBucketForBlocco', () => {
         principali: [row({ id: '1', blocco_key: 'proc-A' })],
         fallimenti: [],
         notarili: [],
+        entimorali: [],
       },
     });
     expect(findBucketForBlocco(c, 'proc-Z')).toBeNull();

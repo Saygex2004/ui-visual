@@ -16,6 +16,7 @@ import {
   formatText,
   formatComuneProvincia,
   formatNumeroAnno,
+  formatTimestampDate,
   NOT_AVAILABLE,
 } from '../dashboard/DataTable/formatting.js';
 import { OmiFacts } from '../dashboard/OmiFacts.js';
@@ -25,6 +26,7 @@ import { RelatedLots } from './RelatedLots.js';
 import { DocumentiPanel } from './DocumentiPanel.js';
 import { AstePrecedentiPanel } from './AstePrecedentiPanel.js';
 import { NotarilePanel } from './NotarilePanel.js';
+import { EnteMoralePanel } from './EnteMoralePanel.js';
 
 export function DettagliTab({
   detail,
@@ -39,8 +41,12 @@ export function DettagliTab({
   const ratings = useRatingsMap();
   const rating = ratings.get(detail.id) ?? detail.rating?.value ?? null;
   const [showHighValue, setShowHighValue] = useState(false);
+  // A property of entimorali.it (DOMAIN_RULES.md §2.3): a body's private
+  // sale, no procedure; its price is an estimate, its date the offers'
+  // deadline, and the site publishes none of its own.
+  const enteMorale = detail.ente_morale;
   const senzaTribunale =
-    detail.notarile != null &&
+    (detail.notarile != null || enteMorale != null) &&
     detail.tribunale == null &&
     detail.numero == null &&
     detail.anno == null;
@@ -66,10 +72,12 @@ export function DettagliTab({
           <dt>{t('details.tipoBene')}</dt>
           <dd>{formatText(detail.tipo_bene)}</dd>
         </div>
-        <div>
-          <dt>{t('details.tipoProcedura')}</dt>
-          <dd>{formatText(detail.tipo_procedura)}</dd>
-        </div>
+        {enteMorale ? null : (
+          <div>
+            <dt>{t('details.tipoProcedura')}</dt>
+            <dd>{formatText(detail.tipo_procedura)}</dd>
+          </div>
+        )}
         {/* A public body's notice has no court nor procedure number: its
             «Avviso notarile» panel names the seller instead. */}
         {senzaTribunale ? null : (
@@ -93,7 +101,7 @@ export function DettagliTab({
           <dd>{formatText(detail.regione)}</dd>
         </div>
         <div>
-          <dt>{t('details.valoreRichiesto')}</dt>
+          <dt>{enteMorale ? t('details.prezzoRiferimento') : t('details.valoreRichiesto')}</dt>
           <dd>{formatCurrency(detail.valore_richiesto)}</dd>
         </div>
         {detail.offerta_minima != null && detail.offerta_minima > 0 ? (
@@ -102,14 +110,23 @@ export function DettagliTab({
             <dd>{formatCurrency(detail.offerta_minima)}</dd>
           </div>
         ) : null}
-        <div>
-          <dt>{t('details.dataPubblicazione')}</dt>
-          <dd>{formatDate(detail.data_pubblicazione)}</dd>
-        </div>
-        <div>
-          <dt>{t('details.dataVendita')}</dt>
-          <dd>{formatDate(detail.data_vendita)}</dd>
-        </div>
+        {enteMorale ? (
+          <div>
+            <dt>{t('details.inElencoDal')}</dt>
+            <dd>{formatTimestampDate(detail.first_seen_at)}</dd>
+          </div>
+        ) : (
+          <>
+            <div>
+              <dt>{t('details.dataPubblicazione')}</dt>
+              <dd>{formatDate(detail.data_pubblicazione)}</dd>
+            </div>
+            <div>
+              <dt>{t('details.dataVendita')}</dt>
+              <dd>{formatDate(detail.data_vendita)}</dd>
+            </div>
+          </>
+        )}
         {detail.scope !== 'corporate' ? (
           <div>
             <dt>{t('details.disponibilita')}</dt>
@@ -121,6 +138,8 @@ export function DettagliTab({
       {detail.notarile ? (
         <NotarilePanel notarile={detail.notarile} area={area} search={search} />
       ) : null}
+
+      {enteMorale ? <EnteMoralePanel enteMorale={enteMorale} /> : null}
 
       {/* Next to the price facts: how many times this lot has already gone
           unsold is part of reading its price. */}
@@ -149,7 +168,11 @@ export function DettagliTab({
           }
         }}
       >
-        {detail.notarile ? t('details.goToAvviso') : t('details.goToListing')}
+        {detail.notarile
+          ? t('details.goToAvviso')
+          : enteMorale
+            ? t('details.goToEnteMorale')
+            : t('details.goToListing')}
         <ExternalLink aria-hidden="true" size={15} />
       </a>
 

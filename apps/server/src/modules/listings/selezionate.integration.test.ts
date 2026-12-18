@@ -118,10 +118,14 @@ describe('aste selezionate (HTTP, over the emulator)', () => {
     };
     const ids = (k: string) =>
       body.clusters.find((c) => c.key === k)!.buckets.principali.map((r) => r.id);
+    // The third group, Enti morali, holds entimorali.it's properties
+    // (DOMAIN_RULES.md §2.3): none here.
     expect(body.clusters.map((c) => [c.key, c.number])).toEqual([
       ['grandi_citta', 1],
       ['occupati', 2],
+      ['enti_morali', 3],
     ]);
+    expect(ids('enti_morali')).toEqual([]);
     expect(ids('grandi_citta')).toEqual(['8001']);
     expect(ids('occupati')).toEqual(['8002']);
     expect(body.archive).toEqual([

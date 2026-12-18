@@ -50,6 +50,10 @@ export function computeSessionMoves(
       principali: stillActive(cluster.buckets.principali, cluster.key),
       fallimenti: stillActive(cluster.buckets.fallimenti, cluster.key),
       notarili: stillActive(cluster.buckets.notarili, cluster.key),
+      // A property of entimorali.it is on sale until the site says it is
+      // sold: past its deadline it awaits the outcome, a fixed-price one has
+      // no date at all (DOMAIN_RULES.md §2.3). Never moved.
+      entimorali: [...cluster.buckets.entimorali],
     },
   }));
 

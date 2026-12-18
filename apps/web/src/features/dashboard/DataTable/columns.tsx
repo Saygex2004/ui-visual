@@ -7,8 +7,12 @@
 // (origin, since the archive mixes clusters). The notaries' notices (the
 // immobili area's third tab, DOMAIN_RULES.md §2.2) have their own set: no
 // procedure number or blocco, the selling body in the identity cell, the
-// «anche sul PVP» flag and the closing of offers. The "Apri scheda" + overflow
-// actions live in DataTable's frozen actions column, not here.
+// «anche sul PVP» flag and the closing of offers. So do entimorali.it's
+// properties (the selezionate area's Enti morali group, §2.3): the street
+// address, where the sale stands, the floor area, the «prezzo di
+// riferimento», the day we first saw them and the offers' deadline. The
+// "Apri scheda" + overflow actions live in DataTable's frozen actions column,
+// not here.
 import type { ReactNode } from 'react';
 import type { AreaSlug, ListingRow, BloccoIndexEntry, ClusterBlock } from '@pvp/shared';
 import type { SortKey } from '../urlState.js';
@@ -17,6 +21,7 @@ import { BloccoBadge } from './BloccoBadge.js';
 import { ProceduraConcorsualeIndicator } from './ProceduraConcorsualeIndicator.js';
 import { AstaIndicator } from './AstaIndicator.js';
 import { AnchePvpIndicator } from './AnchePvpIndicator.js';
+import { EnteMoraleStato } from './EnteMoraleStato.js';
 import { RatingControl, RatingDot } from '../../ratings/RatingControl.js';
 import type { RatingsMap } from '../../ratings/join.js';
 import {
@@ -25,6 +30,7 @@ import {
   formatText,
   formatComuneProvincia,
   formatNumeroAnno,
+  formatSuperficie,
   NOT_AVAILABLE,
 } from './formatting.js';
 
@@ -244,6 +250,67 @@ const ANCHE_PVP: ColumnDef = {
   render: (row) => <AnchePvpIndicator notarile={row.notarile} />,
 };
 
+/** An entimorali.it property's identity cell: rating dot + property type
+ *  over the street address (the site names no seller). */
+const TIPO_INDIRIZZO: ColumnDef = {
+  key: 'tipo_indirizzo',
+  headerKey: 'table.columns.tipoIndirizzo',
+  width: '226px',
+  render: (row, ctx) => (
+    <span className="data-table-identity">
+      <RatingDot value={ctx.ratings.get(row.id) ?? null} />
+      <span className="data-table-stack">
+        <span className="data-table-stack-primary">{formatText(row.tipo_bene)}</span>
+        <span className="data-table-stack-secondary">{formatText(row.ente_morale?.indirizzo)}</span>
+      </span>
+    </span>
+  ),
+};
+
+const STATO_VENDITA: ColumnDef = {
+  key: 'stato_vendita',
+  headerKey: 'table.columns.statoVendita',
+  width: '136px',
+  render: (row) => <EnteMoraleStato stato={row.ente_morale?.stato} scadenza={row.data_vendita} />,
+};
+
+const SUPERFICIE: ColumnDef = {
+  key: 'superficie',
+  headerKey: 'table.columns.superficie',
+  width: '92px',
+  align: 'right',
+  render: (row) => formatSuperficie(row.ente_morale?.superficie_mq),
+};
+
+/** The site's price is an estimate, not a base price: no auction marker. */
+const PREZZO_RIFERIMENTO: ColumnDef = {
+  key: 'valore_richiesto',
+  headerKey: 'table.columns.prezzoRiferimento',
+  sortKey: 'valore',
+  width: '165px',
+  align: 'right',
+  render: (row) => (
+    <span className="data-table-valore">{formatCurrency(row.valore_richiesto)}</span>
+  ),
+};
+
+/** The site publishes no date: the row's is the day we first saw it. */
+const IN_ELENCO_DAL: ColumnDef = {
+  key: 'data_pubblicazione',
+  headerKey: 'table.columns.inElencoDal',
+  sortKey: 'pubblicazione',
+  width: '118px',
+  render: (row) => formatDate(row.data_pubblicazione),
+};
+
+const SCADENZA_OFFERTE: ColumnDef = {
+  key: 'data_vendita',
+  headerKey: 'table.columns.scadenzaOfferte',
+  sortKey: 'vendita',
+  width: '135px',
+  render: (row) => formatDate(row.data_vendita),
+};
+
 const CLUSTER_ORIGIN: ColumnDef = {
   key: 'cluster_key',
   headerKey: 'table.columns.cluster',
@@ -326,6 +393,17 @@ const NOTARILI_COLUMNS: ColumnDef[] = [
   DATA_VENDITA,
 ];
 
+const ENTI_MORALI_COLUMNS: ColumnDef[] = [
+  TIPO_INDIRIZZO,
+  STATO_VENDITA,
+  DISPONIBILITA,
+  COMUNE_PROVINCIA,
+  SUPERFICIE,
+  PREZZO_RIFERIMENTO,
+  IN_ELENCO_DAL,
+  SCADENZA_OFFERTE,
+];
+
 const CREDITS_COLUMNS: ColumnDef[] = [
   NUMERO_ANNO,
   BLOCCO,
@@ -341,11 +419,18 @@ const CREDITS_COLUMNS: ColumnDef[] = [
 
 export function getColumns(
   kind: AreaTableKind,
-  opts?: { showClusterColumn?: boolean; showIdColumn?: boolean; notarili?: boolean },
+  opts?: {
+    showClusterColumn?: boolean;
+    showIdColumn?: boolean;
+    notarili?: boolean;
+    entimorali?: boolean;
+  },
 ): ColumnDef[] {
   if (kind === 'calendar') {
     return opts?.showIdColumn ? [CALENDAR_ID, ...CALENDAR_COLUMNS] : CALENDAR_COLUMNS;
   }
+  // One group, one list: no cluster of origin to tell apart.
+  if (opts?.entimorali) return ENTI_MORALI_COLUMNS;
   const base = opts?.notarili
     ? NOTARILI_COLUMNS
     : kind === 'real_estate'

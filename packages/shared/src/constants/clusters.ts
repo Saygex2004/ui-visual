@@ -5,7 +5,7 @@
 
 export type RealEstateClusterKey = 'red' | 'blue_chip' | 'green' | 'grey' | 'black';
 export type CreditsClusterKey = 'crediti' | 'partecipazioni' | 'marchi_brevetti';
-export type SelezionateClusterKey = 'grandi_citta' | 'occupati';
+export type SelezionateClusterKey = 'grandi_citta' | 'occupati' | 'enti_morali';
 export type ClusterKey = RealEstateClusterKey | CreditsClusterKey | SelezionateClusterKey;
 
 export interface RealEstateCluster {
@@ -97,10 +97,12 @@ export const CREDITS_CLUSTERS: readonly CreditsCluster[] = [
 ] as const;
 
 /** The «aste selezionate» groups (DOMAIN_RULES.md §2.1): which of the two
- *  rules keeps the lot. One that passes both is a Grandi città lot. */
+ *  rules keeps the lot. One that passes both is a Grandi città lot. The third
+ *  group is not a rule: entimorali.it's properties, one list for all Italy
+ *  (§2.3). */
 export interface SelezionateCluster {
   readonly key: SelezionateClusterKey;
-  readonly number: number; // area-local (1..2)
+  readonly number: number; // area-local (1..3)
   readonly name: string;
   readonly character: string;
 }
@@ -117,6 +119,12 @@ export const SELEZIONATE_CLUSTERS: readonly SelezionateCluster[] = [
     number: 2,
     name: 'Occupati — da 400.000 €, tutta Italia',
     character: 'Occupati secondo il PVP, mai senza titolo',
+  },
+  {
+    key: 'enti_morali',
+    number: 3,
+    name: 'Enti morali — tutta Italia',
+    character: 'Vendite di enti religiosi e morali, da entimorali.it',
   },
 ] as const;
 

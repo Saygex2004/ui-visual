@@ -34,6 +34,17 @@ export const NotarileRowSchema = z.object({
   gemello: z.boolean(),
 });
 
+/** What a row of the Enti morali group adds (DOMAIN_RULES.md §2.3): where
+ *  the sale stands and the facts its columns show. The rest is on the lot's
+ *  detail. */
+export const EnteMoraleRowSchema = z.object({
+  // gara, compralo_subito, attesa_esito; on archived rows aggiudicato,
+  // assegnato, venduto or ritirato.
+  stato: z.string(),
+  indirizzo: z.string().nullable(),
+  superficie_mq: z.number().nullable(),
+});
+
 /** A table row — UI §4.1 columns plus routing facts. */
 export const ListingRowSchema = z.object({
   id: z.string(),
@@ -71,6 +82,8 @@ export const ListingRowSchema = z.object({
   riproposto: z.boolean().default(false),
   /** Only on a notice of the notaries' portal; null on a PVP lot. */
   notarile: NotarileRowSchema.nullable().default(null),
+  /** Only on a property of entimorali.it; null elsewhere. */
+  ente_morale: EnteMoraleRowSchema.nullable().default(null),
 });
 
 /** Procedura concorsuale display entry (DOMAIN_RULES.md §12); the workspace
@@ -115,6 +128,9 @@ export const ClusterBlockSchema = z.object({
     // The notaries' notices (DOMAIN_RULES.md §2.2): immobili only, empty in
     // the other areas. Defaulted for a client that meets an older server.
     notarili: z.array(ListingRowSchema).default([]),
+    // entimorali.it's properties (§2.3): only in the selezionate area's
+    // Enti morali group, empty everywhere else.
+    entimorali: z.array(ListingRowSchema).default([]),
   }),
 });
 
@@ -138,6 +154,13 @@ export const SnapshotMetaSchema = z.object({
     .object({ last_success_at: z.string(), total_active: z.number().int() })
     .nullable()
     .default(null),
+  /** entimorali.it's run (selezionate only): when its properties were last
+   *  read and how many are listed there. Null elsewhere, and before its
+   *  first run. */
+  entimorali: z
+    .object({ last_success_at: z.string(), total_active: z.number().int() })
+    .nullable()
+    .default(null),
 });
 
 export const AreaSnapshotSchema = z.object({
@@ -154,6 +177,7 @@ export type OmiEntry = z.infer<typeof OmiEntrySchema>;
 export type ProceduraConcorsualeEntry = z.infer<typeof ProceduraConcorsualeEntrySchema>;
 export type ListingRow = z.infer<typeof ListingRowSchema>;
 export type NotarileRow = z.infer<typeof NotarileRowSchema>;
+export type EnteMoraleRow = z.infer<typeof EnteMoraleRowSchema>;
 export type ArchiveRow = z.infer<typeof ArchiveRowSchema>;
 export type ClusterBlock = z.infer<typeof ClusterBlockSchema>;
 export type BloccoIndexEntry = z.infer<typeof BloccoIndexEntrySchema>;

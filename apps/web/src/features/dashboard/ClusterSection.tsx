@@ -2,7 +2,9 @@
 // + subtitle, bucket tabs, the active table. The geographic drill-down and
 // OMI panel moved up into AreaView's selector toolbar (Phase 13 layout).
 // Owns the INNER `TabsRoot` (principali/fallimenti, plus notarili in the
-// immobili area — DOMAIN_RULES.md §2.2, with its own columns); Radix
+// immobili area — DOMAIN_RULES.md §2.2, with its own columns). The
+// selezionate area's Enti morali group (§2.3) has no tabs at all: one list
+// of entimorali.it's properties, with columns of its own; Radix
 // only renders the active bucket's children (see components/Tabs.tsx), so
 // its table is the only one ever mounted. Scrolls
 // itself into view whenever a blocco isolation is active — covers both a
@@ -62,9 +64,17 @@ export function ClusterSection({
   const { t } = useTranslation('dashboard');
   const columns = useMemo(() => getColumns(areaKind), [areaKind]);
   const notariliColumns = useMemo(() => getColumns(areaKind, { notarili: true }), [areaKind]);
+  const entiMoraliColumns = useMemo(() => getColumns(areaKind, { entimorali: true }), [areaKind]);
   // The notaries' notices are real estate: only the immobili area has them.
   const showNotarili = area === 'immobili';
-  const tab: BucketTab = !showNotarili && search.tab === 'notarili' ? 'principali' : search.tab;
+  // entimorali.it's group is one list: its bucket is the only "tab", and no
+  // other group has it.
+  const soloEntiMorali = cluster.key === 'enti_morali';
+  const tab: BucketTab = soloEntiMorali
+    ? 'entimorali'
+    : (search.tab === 'notarili' && !showNotarili) || search.tab === 'entimorali'
+      ? 'principali'
+      : search.tab;
   const sectionRef = useRef<HTMLElement>(null);
 
   const columnContext: ColumnContext = useMemo(
@@ -101,7 +111,18 @@ export function ClusterSection({
     () => applyFilterModel(cluster.buckets.notarili, search),
     [cluster, search],
   );
-  const active = tab === 'fallimenti' ? fallimenti : tab === 'notarili' ? notarili : principali;
+  const entimorali = useMemo(
+    () => applyFilterModel(cluster.buckets.entimorali, search),
+    [cluster, search],
+  );
+  const active =
+    tab === 'fallimenti'
+      ? fallimenti
+      : tab === 'notarili'
+        ? notarili
+        : tab === 'entimorali'
+          ? entimorali
+          : principali;
 
   const activeBucketRows = cluster.buckets[tab];
   const tipoOptions = useMemo(
@@ -143,31 +164,23 @@ export function ClusterSection({
       </div>
       <p className="cluster-section-subtitle">{t(`cluster.subtitle.${cluster.key}`)}</p>
 
-      <TabsRoot value={tab} onValueChange={(value) => onPatch({ tab: value as BucketTab })}>
-        <BucketTabs
-          principaliCount={principali.totalCount}
-          fallimentiCount={fallimenti.totalCount}
-          notariliCount={showNotarili ? notarili.totalCount : undefined}
-        />
-        <Toolbar
-          areaKind={areaKind}
-          search={search}
-          onPatch={onPatch}
-          onReset={onReset}
-          visibleCount={active.visibleCount}
-          totalCount={active.totalCount}
-          tipoOptions={tipoOptions}
-          proceduraOptions={proceduraOptions}
-          disponibilitaOptions={disponibilitaOptions}
-          tribunaleOptions={tribunaleOptions}
-          showGeoChips
-          // A notice is always a first auction on the portal: no repeats to filter.
-          showAstaFilter
-        />
-        <TabsPanel value="principali">
+      {soloEntiMorali ? (
+        <>
+          <Toolbar
+            areaKind={areaKind}
+            search={search}
+            onPatch={onPatch}
+            onReset={onReset}
+            visibleCount={entimorali.visibleCount}
+            totalCount={entimorali.totalCount}
+            tipoOptions={tipoOptions}
+            proceduraOptions={proceduraOptions}
+            disponibilitaOptions={disponibilitaOptions}
+            showGeoChips
+          />
           <DataTable
-            rows={principali.rows}
-            columns={columns}
+            rows={entimorali.rows}
+            columns={entiMoraliColumns}
             columnContext={columnContext}
             ratings={ratings}
             chatsByListing={chatsByListing}
@@ -176,31 +189,38 @@ export function ClusterSection({
             sortKey={search.sort}
             sortDir={search.dir}
             onSort={handleSort}
-            emptyMessage={t('table.empty')}
-            onEmptyReset={onReset}
+            emptyMessage={
+              cluster.buckets.entimorali.length === 0 ? t('entiMorali.empty') : t('table.empty')
+            }
+            onEmptyReset={cluster.buckets.entimorali.length === 0 ? undefined : onReset}
           />
-        </TabsPanel>
-        <TabsPanel value="fallimenti">
-          <DataTable
-            rows={fallimenti.rows}
-            columns={columns}
-            columnContext={columnContext}
-            ratings={ratings}
-            chatsByListing={chatsByListing}
-            area={area}
+        </>
+      ) : (
+        <TabsRoot value={tab} onValueChange={(value) => onPatch({ tab: value as BucketTab })}>
+          <BucketTabs
+            principaliCount={principali.totalCount}
+            fallimentiCount={fallimenti.totalCount}
+            notariliCount={showNotarili ? notarili.totalCount : undefined}
+          />
+          <Toolbar
+            areaKind={areaKind}
             search={search}
-            sortKey={search.sort}
-            sortDir={search.dir}
-            onSort={handleSort}
-            emptyMessage={t('table.empty')}
-            onEmptyReset={onReset}
+            onPatch={onPatch}
+            onReset={onReset}
+            visibleCount={active.visibleCount}
+            totalCount={active.totalCount}
+            tipoOptions={tipoOptions}
+            proceduraOptions={proceduraOptions}
+            disponibilitaOptions={disponibilitaOptions}
+            tribunaleOptions={tribunaleOptions}
+            showGeoChips
+            // A notice is always a first auction on the portal: no repeats to filter.
+            showAstaFilter
           />
-        </TabsPanel>
-        {showNotarili ? (
-          <TabsPanel value="notarili">
+          <TabsPanel value="principali">
             <DataTable
-              rows={notarili.rows}
-              columns={notariliColumns}
+              rows={principali.rows}
+              columns={columns}
               columnContext={columnContext}
               ratings={ratings}
               chatsByListing={chatsByListing}
@@ -209,14 +229,48 @@ export function ClusterSection({
               sortKey={search.sort}
               sortDir={search.dir}
               onSort={handleSort}
-              emptyMessage={
-                cluster.buckets.notarili.length === 0 ? t('notarili.empty') : t('table.empty')
-              }
-              onEmptyReset={cluster.buckets.notarili.length === 0 ? undefined : onReset}
+              emptyMessage={t('table.empty')}
+              onEmptyReset={onReset}
             />
           </TabsPanel>
-        ) : null}
-      </TabsRoot>
+          <TabsPanel value="fallimenti">
+            <DataTable
+              rows={fallimenti.rows}
+              columns={columns}
+              columnContext={columnContext}
+              ratings={ratings}
+              chatsByListing={chatsByListing}
+              area={area}
+              search={search}
+              sortKey={search.sort}
+              sortDir={search.dir}
+              onSort={handleSort}
+              emptyMessage={t('table.empty')}
+              onEmptyReset={onReset}
+            />
+          </TabsPanel>
+          {showNotarili ? (
+            <TabsPanel value="notarili">
+              <DataTable
+                rows={notarili.rows}
+                columns={notariliColumns}
+                columnContext={columnContext}
+                ratings={ratings}
+                chatsByListing={chatsByListing}
+                area={area}
+                search={search}
+                sortKey={search.sort}
+                sortDir={search.dir}
+                onSort={handleSort}
+                emptyMessage={
+                  cluster.buckets.notarili.length === 0 ? t('notarili.empty') : t('table.empty')
+                }
+                onEmptyReset={cluster.buckets.notarili.length === 0 ? undefined : onReset}
+              />
+            </TabsPanel>
+          ) : null}
+        </TabsRoot>
+      )}
     </section>
   );
 }

@@ -9,7 +9,7 @@
     "immobiliTitle": "Cluster Immobiliari",
     "immobiliDescription": "Aste immobiliari, organizzate per cluster di rischio geografico.",
     "selezionateTitle": "Aste selezionate",
-    "selezionateDescription": "Esecuzioni e altre aste fuori dai fallimenti: da 200.000 € nelle grandi città, da 400.000 € gli occupati.",
+    "selezionateDescription": "Esecuzioni e altre aste fuori dai fallimenti: da 200.000 € nelle grandi città, da 400.000 € gli occupati. E le vendite degli enti morali.",
     "creditiTitle": "Cluster Crediti",
     "creditiDescription": "Aste di crediti ceduti, quote societarie, marchi e brevetti da procedure giudiziarie.",
     "titoli": {
@@ -54,7 +54,10 @@
       "excluded": "Esclusi dalle regole di esclusione",
       "notarili": "Avvisi notarili",
       "notariliValue_one": "1 in corso · {{when}}",
-      "notariliValue_other": "{{count}} in corso · {{when}}"
+      "notariliValue_other": "{{count}} in corso · {{when}}",
+      "entimorali": "Enti morali",
+      "entimoraliValue_one": "1 in elenco · {{when}}",
+      "entimoraliValue_other": "{{count}} in elenco · {{when}}"
     },
     "refreshDeferralNote": "L'aggiornamento dei dati avviene automaticamente in base alla pianificazione dello scraper."
   },
@@ -76,7 +79,8 @@
       "partecipazioni": "Partecipazioni — Quote Societarie",
       "marchi_brevetti": "Marchi e Brevetti — Proprietà Intellettuale",
       "grandi_citta": "Grandi città — da 200.000 €",
-      "occupati": "Occupati — da 400.000 €, tutta Italia"
+      "occupati": "Occupati — da 400.000 €, tutta Italia",
+      "enti_morali": "Enti morali — tutta Italia"
     },
     "subtitle": {
       "red": "Alto rendimento, alto rischio operativo: presenza di criminalità organizzata, tribunali molto lenti.",
@@ -88,13 +92,15 @@
       "partecipazioni": "Quote societarie da procedure giudiziarie.",
       "marchi_brevetti": "Marchi, brevetti e domini venduti da procedure giudiziarie.",
       "grandi_citta": "Milano con tutta la provincia, e i comuni di Roma, Napoli, Torino, Bologna, Firenze, Venezia, Verona, Trento, Bolzano e Aosta.",
-      "occupati": "In tutta Italia, segnati «Occupato» dal PVP: mai senza titolo. Il PVP non distingue chi abita: può essere anche il debitore."
+      "occupati": "In tutta Italia, segnati «Occupato» dal PVP: mai senza titolo. Il PVP non distingue chi abita: può essere anche il debitore.",
+      "enti_morali": "Immobili in vendita da enti religiosi e morali, pubblicati su entimorali.it. Il prezzo è di riferimento: le offerte sono libere e l'ente sceglie la migliore."
     }
   },
   "bucket": {
     "principali": "Procedure principali",
     "fallimenti": "Fallimenti",
-    "notarili": "Avvisi notarili"
+    "notarili": "Avvisi notarili",
+    "entimorali": "Enti morali"
   },
   "rating": {
     "groupLabel": "Valutazione",
@@ -154,7 +160,8 @@
     "svuotaConfirm_one": "Verrà rimossa 1 riga ancora attiva ma con vendita ormai passata. I listing archiviati in modo permanente restano in archivio. Continuare?",
     "svuotaConfirm_other": "Verranno rimosse {{count}} righe ancora attive ma con vendita ormai passata. I listing archiviati in modo permanente restano in archivio. Continuare?",
     "fontePvp": "Aste PVP",
-    "fonteNotarili": "Avvisi notarili"
+    "fonteNotarili": "Avvisi notarili",
+    "fonteEntiMorali": "Enti morali"
   },
   "table": {
     "empty": "Nessun listing corrisponde ai filtri attuali.",
@@ -190,7 +197,13 @@
       "actions": "Azioni",
       "tipoEnte": "Tipo · Ente",
       "tipoAvviso": "Tipo di avviso",
-      "anchePvp": "PVP"
+      "anchePvp": "PVP",
+      "tipoIndirizzo": "Tipo · Indirizzo",
+      "statoVendita": "Stato",
+      "superficie": "Superficie",
+      "prezzoRiferimento": "Prezzo di riferimento",
+      "inElencoDal": "In elenco dal",
+      "scadenzaOfferte": "Scadenza offerte"
     },
     "asta": {
       "label": "{{n}}ª asta",
@@ -270,5 +283,19 @@
     "anchePvp": "Stessa vendita anche sul PVP (annuncio {{id}})",
     "anchePvpGemello": "Stessa vendita anche sul PVP (annuncio {{id}}), già tra i nostri lotti",
     "badgePvp": "PVP"
+  },
+  "entiMorali": {
+    "empty": "Nessun immobile degli enti morali in vendita.",
+    "stato": {
+      "gara_aperta": "Gara aperta",
+      "offerte_chiuse": "Offerte chiuse",
+      "gara": "Gara di offerte",
+      "attesa_esito": "Attesa esito",
+      "compralo_subito": "Compralo subito",
+      "aggiudicato": "Aggiudicato",
+      "assegnato": "Assegnato",
+      "venduto": "Venduto",
+      "ritirato": "Ritirato dal sito"
+    }
   }
 }

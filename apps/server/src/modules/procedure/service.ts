@@ -102,8 +102,9 @@ export function lottiDalCache(cache: SnapshotCache): LottoSorgente[] {
       }
     }
     for (const row of snapshot.archive) {
-      // The view is the PVP's: the notaries' notices stay out (§2.2).
-      if (row.notarile !== null) continue;
+      // The view is the PVP's: the notaries' notices (§2.2) and
+      // entimorali.it's properties (§2.3) stay out.
+      if (row.notarile !== null || row.ente_morale !== null) continue;
       add(lottoDaRiga(row, area, { cluster: 'archivio', bucket: 'principali' }));
     }
   }

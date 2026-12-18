@@ -3,7 +3,12 @@
 // OMI context (§9), current rating, thread summary, and header facts.
 import { z } from 'zod';
 import { PriceBandSchema, OmiEntrySchema, ProceduraConcorsualeEntrySchema } from './snapshot.js';
-import { AllegatoSchema, AstaPrecedenteSchema, DatiNotarileSchema } from '../partA/listing.js';
+import {
+  AllegatoSchema,
+  AstaPrecedenteSchema,
+  DatiEnteMoraleSchema,
+  DatiNotarileSchema,
+} from '../partA/listing.js';
 import { RatingSchema } from '../partB/ratings.js';
 
 export const ClassificationSchema = z.object({
@@ -11,7 +16,7 @@ export const ClassificationSchema = z.object({
   cluster_key: z.string(),
   cluster_number: z.number().int(),
   cluster_name: z.string(),
-  bucket: z.enum(['principali', 'fallimenti', 'notarili']),
+  bucket: z.enum(['principali', 'fallimenti', 'notarili', 'entimorali']),
   excluded: z.boolean(),
   band: PriceBandSchema,
 });
@@ -19,7 +24,7 @@ export const ClassificationSchema = z.object({
 export const BloccoSiblingSchema = z.object({
   id: z.string(),
   cluster_key: z.string(),
-  bucket: z.enum(['principali', 'fallimenti', 'notarili']),
+  bucket: z.enum(['principali', 'fallimenti', 'notarili', 'entimorali']),
   tipo_bene: z.string().nullable(),
   comune: z.string().nullable(),
   valore_richiesto: z.number().nullable(),
@@ -34,7 +39,7 @@ export const ThreadSummarySchema = z.object({
 export const ListingDetailSchema = z.object({
   // Every stored field, verbatim (untrimmed descrizione).
   id: z.string(),
-  scope: z.enum(['immobili', 'corporate', 'selezionate', 'notarili']),
+  scope: z.enum(['immobili', 'corporate', 'selezionate', 'notarili', 'entimorali']),
   tipo_bene: z.string().nullable(),
   cod_tipo_categ_lotto: z.string().nullable(),
   tipo_procedura: z.string().nullable(),
@@ -67,6 +72,11 @@ export const ListingDetailSchema = z.object({
   notarile: DatiNotarileSchema.extend({ gemello_id: z.string().nullable().default(null) })
     .nullable()
     .default(null),
+  // A property of entimorali.it (DATA_MODEL.md §3.9); null on any other lot.
+  ente_morale: DatiEnteMoraleSchema.nullable().default(null),
+  // When we first saw the lot: for an entimorali.it property, which
+  // publishes no date, its «in elenco dal».
+  first_seen_at: z.string().nullable().default(null),
 
   classification: ClassificationSchema,
   blocco: z

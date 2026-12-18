@@ -6,7 +6,8 @@
 // (there is no drill-down here), outcome, sale-date range (UI §9.1) — no
 // bucket split, one flat table — except in the immobili area, where two tabs
 // keep the PVP's sales and the notaries' notices apart (DOMAIN_RULES.md §2.2;
-// URL `fonte`), each with its own columns. The empty-state message is about the
+// URL `fonte`), and in the selezionate area, where they keep the PVP's sales
+// and entimorali.it's properties apart (§2.3), each with its own columns. The empty-state message is about the
 // COMBINED row set being empty, never about the current filter narrowing it
 // to zero (that's `table.empty`, same as any other table).
 import { useMemo } from 'react';
@@ -60,14 +61,28 @@ export function ArchiveSection({
   onSvuota,
 }: ArchiveSectionProps) {
   const { t } = useTranslation('dashboard');
-  // Only the immobili area holds notices of the notaries' portal.
-  const showFonti = area === 'immobili';
-  const fonte: FonteArchivio = showFonti ? (search.fonte ?? 'pvp') : 'pvp';
-  const rowsPvp = useMemo(() => allRows.filter((r) => r.notarile == null), [allRows]);
-  const rowsNotarili = useMemo(() => allRows.filter((r) => r.notarile != null), [allRows]);
-  const rows = fonte === 'notarili' ? rowsNotarili : rowsPvp;
+  // The archive's other half, beside the PVP's sales: the notaries' notices
+  // in the immobili area, entimorali.it's properties in the selezionate one.
+  const altraFonte: FonteArchivio | null =
+    area === 'immobili' ? 'notarili' : area === 'selezionate' ? 'entimorali' : null;
+  const fonte: FonteArchivio =
+    altraFonte != null && search.fonte === altraFonte ? altraFonte : 'pvp';
+  const rowsPvp = useMemo(
+    () => allRows.filter((r) => r.notarile == null && r.ente_morale == null),
+    [allRows],
+  );
+  const rowsAltra = useMemo(
+    () => allRows.filter((r) => r.notarile != null || r.ente_morale != null),
+    [allRows],
+  );
+  const rows = fonte === 'pvp' ? rowsPvp : rowsAltra;
   const columns = useMemo(
-    () => getColumns(areaKind, { showClusterColumn: true, notarili: fonte === 'notarili' }),
+    () =>
+      getColumns(areaKind, {
+        showClusterColumn: true,
+        notarili: fonte === 'notarili',
+        entimorali: fonte === 'entimorali',
+      }),
     [areaKind, fonte],
   );
   const filtered = useMemo(() => applyFilterModel(rows, search), [rows, search]);
@@ -114,6 +129,9 @@ export function ArchiveSection({
   }
 
   const notariliTab = fonte === 'notarili';
+  // entimorali.it's properties: one group, no court, no auction rounds; the
+  // outcome is their state column.
+  const entiMoraliTab = fonte === 'entimorali';
   const body = () => (
     <>
       <Toolbar
@@ -123,17 +141,17 @@ export function ArchiveSection({
         onReset={onReset}
         visibleCount={filtered.visibleCount}
         totalCount={filtered.totalCount}
-        origineOptions={origineOptions}
+        origineOptions={entiMoraliTab ? undefined : origineOptions}
         regioneOptions={isRealEstate ? regioneOptions : undefined}
         provinciaOptions={isRealEstate ? provinciaOptions : undefined}
         tipoOptions={tipoOptions}
         proceduraOptions={proceduraOptions}
         disponibilitaOptions={disponibilitaOptions}
-        tribunaleOptions={tribunaleOptions}
+        tribunaleOptions={entiMoraliTab ? undefined : tribunaleOptions}
         showGeoChips
-        // A notice has no earlier auctions nor a published outcome.
-        showAstaFilter
-        showEsitoFilter={!notariliTab}
+        showAstaFilter={!entiMoraliTab}
+        // A notice, or a property of entimorali.it, has no published outcome.
+        showEsitoFilter={!notariliTab && !entiMoraliTab}
         showPeriodoFilter
       />
       <DataTable
@@ -172,12 +190,19 @@ export function ArchiveSection({
           {t('archive.svuotaControl')}
         </Button>
       </div>
-      {showFonti ? (
+      {altraFonte != null ? (
         <TabsRoot
           value={fonte}
           onValueChange={(value) =>
             // The PVP's half is the default: no parameter for it.
-            onPatch({ fonte: value === 'notarili' ? 'notarili' : undefined, esito: undefined })
+            onPatch({
+              fonte: value === altraFonte ? altraFonte : undefined,
+              esito: undefined,
+              // Filters the Enti morali half has no chooser for.
+              ...(altraFonte === 'entimorali'
+                ? { asta: undefined, origine: undefined, tribunale: undefined }
+                : {}),
+            })
           }
         >
           <TabsList className="ui-tabs-list bucket-tabs">
@@ -185,14 +210,14 @@ export function ArchiveSection({
               {t('archive.fontePvp')}
               <span className="ui-badge bucket-tab-count">{rowsPvp.length}</span>
             </TabsTab>
-            <TabsTab value="notarili" className="ui-tab">
-              {t('archive.fonteNotarili')}
-              <span className="ui-badge bucket-tab-count">{rowsNotarili.length}</span>
+            <TabsTab value={altraFonte} className="ui-tab">
+              {t(altraFonte === 'notarili' ? 'archive.fonteNotarili' : 'archive.fonteEntiMorali')}
+              <span className="ui-badge bucket-tab-count">{rowsAltra.length}</span>
             </TabsTab>
           </TabsList>
           {/* Radix renders only the active panel's children: one table. */}
           <TabsPanel value="pvp">{body()}</TabsPanel>
-          <TabsPanel value="notarili">{body()}</TabsPanel>
+          <TabsPanel value={altraFonte}>{body()}</TabsPanel>
         </TabsRoot>
       ) : (
         body()

@@ -30,13 +30,15 @@ interface Logger {
 const noopLogger: Logger = { info: () => {}, error: () => {} };
 
 /** Last-seen invalidation signals: each scope's meta `last_success_at`, OMI's
- *  `fetched_at`, the procedures' `last_import_at`, and the notaries' portal's
- *  `last_success_at` (its notices live in the immobili snapshot). */
+ *  `fetched_at`, the procedures' `last_import_at`, the notaries' portal's
+ *  `last_success_at` (its notices live in the immobili snapshot) and
+ *  entimorali.it's (its properties live in the selezionate snapshot). */
 interface Signals {
   scopes: Record<Scope, string | null>;
   omi: string | null;
   procedure: string | null;
   notarili: string | null;
+  entimorali: string | null;
 }
 
 function emptyScopeSignals(): Record<Scope, string | null> {
@@ -74,6 +76,7 @@ export class SnapshotCache {
     omi: null,
     procedure: null,
     notarili: null,
+    entimorali: null,
   };
   private timer: NodeJS.Timeout | undefined;
   // When the meta docs were last checked, and the check in progress (if any)
@@ -250,11 +253,12 @@ export class SnapshotCache {
 
   /** Read the meta docs (one per scope, OMI, procedures) and their signals. */
   private async readSignals(): Promise<Signals> {
-    const [metas, omi, proc, notarili] = await Promise.all([
+    const [metas, omi, proc, notarili, entimorali] = await Promise.all([
       Promise.all(SCOPES.map((scope) => metaRepo.getScopeMeta(this.db, scope))),
       metaRepo.getOmiMeta(this.db),
       metaRepo.getProcedureMeta(this.db),
       metaRepo.getScopeMeta(this.db, 'notarili'),
+      metaRepo.getScopeMeta(this.db, 'entimorali'),
     ]);
     const scopes = emptyScopeSignals();
     SCOPES.forEach((scope, i) => {
@@ -265,6 +269,7 @@ export class SnapshotCache {
       omi: omi?.fetched_at ?? null,
       procedure: proc?.last_import_at ?? null,
       notarili: notarili?.last_success_at ?? null,
+      entimorali: entimorali?.last_success_at ?? null,
     };
   }
 
@@ -296,6 +301,8 @@ export class SnapshotCache {
     }
     // The notaries' notices are the immobili area's third tab.
     if (next.notarili !== this.lastSignals.notarili) toRebuild.add('immobili');
+    // entimorali.it's properties are the selezionate area's Enti morali group.
+    if (next.entimorali !== this.lastSignals.entimorali) toRebuild.add('selezionate');
 
     // Max-age safety rebuild.
     const now = Date.now();

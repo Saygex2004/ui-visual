@@ -9,9 +9,11 @@ export type Scope = 'immobili' | 'corporate' | 'selezionate';
 
 /** The `scope` field a listing can carry. `notarili`: a notice of the
  *  notaries' portal (DOMAIN_RULES.md §2.2), shown in the immobili area as its
- *  third tab. Not an area of its own: no snapshot, no URL slug, no meta of the
- *  areas — `areaScopeOf` says which area holds it. */
-export type ListingScope = Scope | 'notarili';
+ *  third tab. `entimorali`: a property for sale on entimorali.it (§2.3),
+ *  shown in the «aste selezionate» area as its own group. Neither is an area
+ *  of its own: no snapshot, no URL slug, no meta of the areas — `areaScopeOf`
+ *  says which area holds it. */
+export type ListingScope = Scope | 'notarili' | 'entimorali';
 
 /** User-visible area slug used in URLs. */
 export type AreaSlug = 'immobili' | 'crediti' | 'selezionate';
@@ -33,13 +35,21 @@ export const SCOPE_TO_AREA_SLUG: Readonly<Record<Scope, AreaSlug>> = {
 
 /** Scopes whose lots are real estate: geography, occupancy and OMI apply. */
 export function isRealEstateScope(scope: ListingScope): boolean {
-  return scope === 'immobili' || scope === 'selezionate' || scope === 'notarili';
+  return (
+    scope === 'immobili' ||
+    scope === 'selezionate' ||
+    scope === 'notarili' ||
+    scope === 'entimorali'
+  );
 }
 
 /** The area (and snapshot) a listing belongs to: its own scope, except the
- *  notaries' notices, which live in the immobili area. */
+ *  notaries' notices, which live in the immobili area, and entimorali.it's
+ *  properties, which live in the «aste selezionate» area. */
 export function areaScopeOf(scope: ListingScope): Scope {
-  return scope === 'notarili' ? 'immobili' : scope;
+  if (scope === 'notarili') return 'immobili';
+  if (scope === 'entimorali') return 'selezionate';
+  return scope;
 }
 
 export function scopeForAreaSlug(slug: AreaSlug): Scope {

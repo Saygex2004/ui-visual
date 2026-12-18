@@ -35,14 +35,14 @@ Binding rules:
 
 One document per auction lot ever seen by the scraper. Documents are **never deleted**; disappearance from the portal is expressed through `archived_at` (§3.3).
 
-**Document id:** the PVP listing id rendered as a decimal string — except a notice of the notaries' portal (scope `notarili`, §3.8), whose id names its source: `an-gav-64894`, `an-gast-4627633`, `an-gastpub-4645580`.
+**Document id:** the PVP listing id rendered as a decimal string — except a notice of the notaries' portal (scope `notarili`, §3.8), whose id names its source: `an-gav-64894`, `an-gast-4627633`, `an-gastpub-4645580`; and a property of entimorali.it (scope `entimorali`, §3.9): `em-658`.
 
 ### 3.1 Field dictionary
 
 | Field | Type | Null? | Meaning |
 |---|---|---|---|
 | `id` | integer (string for `notarili`) | no | The PVP listing id, duplicated from the document id for queries and exports. The application reads it as the string the document id is, so a notice's `an-…` id is handled like any other |
-| `scope` | string | no | Which scraper refresh owns the record: `"immobili"`, `"corporate"` or `"selezionate"` — stored explicitly, never derived from asset codes. `selezionate` (added 2026-12): real-estate lots outside the category selection kept by one of the «aste selezionate» rules (`DOMAIN_RULES.md` §2.1), written by the immobili refresh with their own `meta/selezionate` and `runs`. `notarili` (added 2026-12): a notice of the notaries' portal (§3.8), written by its own daily refresh with `meta/notarili` and `runs` — shown in the immobili area, never an area of its own |
+| `scope` | string | no | Which scraper refresh owns the record: `"immobili"`, `"corporate"` or `"selezionate"` — stored explicitly, never derived from asset codes. `selezionate` (added 2026-12): real-estate lots outside the category selection kept by one of the «aste selezionate» rules (`DOMAIN_RULES.md` §2.1), written by the immobili refresh with their own `meta/selezionate` and `runs`. `notarili` (added 2026-12): a notice of the notaries' portal (§3.8), written by its own daily refresh with `meta/notarili` and `runs` — shown in the immobili area, never an area of its own. `entimorali` (added 2026-12-18): a property of entimorali.it (§3.9), likewise with `meta/entimorali` and `runs` — shown in the selezionate area |
 | `tipo_bene` | string | yes | Asset-type label (property type, or "company share"/"credit" label) |
 | `cod_tipo_categ_lotto` | string | yes | Raw asset-category code — the credits area's routing input (`DOMAIN_RULES.md` §3) |
 | `tipo_procedura` | string | yes | Procedure-type label |
@@ -92,6 +92,24 @@ A notice carries the lot fields above — geography, price, sale date, occupancy
 
 Read by `DOMAIN_RULES.md` §2.2. `meta/notarili` has the shape of the other scopes' documents (§5) and is the cache's signal to rebuild the immobili snapshot.
 
+### 3.9 Properties of entimorali.it — `ente_morale` (scope `entimorali`, added 2026-12-18)
+
+A property carries the lot fields above — geography (the PVP's spellings), price, occupancy, description; no court, procedure, rito, attachments or earlier auctions — and one more object, `ente_morale`, written by the scraper (pvp-scraper `DATA_MODEL.md` §3.9). `valore_richiesto` is the site's «prezzo di riferimento», an estimate; `data_vendita` the offers' deadline (null for a fixed price); `data_pubblicazione` is always null — the site publishes no date. Nothing personal is stored: the site names no seller, and the agency's contacts are cut from the description. An archived property's `ente_morale.stato` says how it left the site, and `cod_esito` is `AGGIU` when sold.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id_immobile` | string | The site's own number (`scheda.asp?idd=…`) |
+| `modalita` | string \| null | «gara di offerte» or «compralo subito», as written |
+| `stato` | string | `gara`, `compralo_subito`, `attesa_esito`; once off sale `aggiudicato`, `assegnato`, `venduto`, or `ritirato` (gone unsold) |
+| `scadenza_gara` | string \| null | `YYYY-MM-DD`, the offers' deadline |
+| `indirizzo`, `tipologia` | string \| null | Street and number, and the kind of property, as the site writes them |
+| `superficie_mq`, `locali`, `bagni` | number \| null | |
+| `dotazioni` | list of strings | Those present among Cantina, Balcone, Terrazzo, Giardino, Posto auto |
+| `stato_occupazione`, `dati_catastali`, `classe_energetica` | string \| null | As written |
+| `latitudine`, `longitudine`, `foto` | | The map's coordinates and the main photo's URL |
+
+Read by `DOMAIN_RULES.md` §2.3. `meta/entimorali` (§5) is the cache's signal to rebuild the selezionate snapshot.
+
 ### 3.2 Occupancy (`disponibilita`)
 
 Exactly one of six labels, already summarized by the scraper (highest-risk-wins over the lot's items): `Libero`, `Occupato`, `Occupato senza titolo`, `In corso di liberazione`, `Parzialmente occupato`, `Non specificato`. The application treats the label as authoritative — it never re-derives occupancy.
@@ -129,7 +147,7 @@ Two semantics the UI depends on:
 
 ## 5. Collection `meta`
 
-Well-known documents powering the per-area "last refreshed" header (UI §10.1) and the cache's rebuild signals — one per scope (`immobili`, `corporate`, `selezionate`, `notarili`), plus `omi` and `procedure_concorsuali`. `notarili` rebuilds the immobili snapshot, which holds the notices (§3.8).
+Well-known documents powering the per-area "last refreshed" header (UI §10.1) and the cache's rebuild signals — one per scope (`immobili`, `corporate`, `selezionate`, `notarili`, `entimorali`), plus `omi` and `procedure_concorsuali`. `notarili` rebuilds the immobili snapshot, which holds the notices (§3.8); `entimorali` the selezionate snapshot, which holds entimorali.it's properties (§3.9).
 
 **Documents `immobili` and `corporate`:**
 

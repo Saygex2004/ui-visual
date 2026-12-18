@@ -14,7 +14,7 @@ Every listing belongs to exactly one **area**, decided by its stored `scope` fie
 
 Both real-estate areas get geography (drill-down by region and province), occupancy and OMI; only `immobili` has exclusions (§5) and automatic calendar assignment (§8). Each area is also a view a colleague must be granted (`DATA_MODEL.md` §9).
 
-A fourth stored scope, `notarili` (added 2026-12), is **not an area**: the notices of the notaries' portal are the immobili area's third tab (§2.2). They have no URL of their own, no snapshot and no view to grant — whoever sees Cluster Immobiliari sees them.
+A fourth stored scope, `notarili` (added 2026-12), is **not an area**: the notices of the notaries' portal are the immobili area's third tab (§2.2). They have no URL of their own, no snapshot and no view to grant — whoever sees Cluster Immobiliari sees them. Nor is a fifth, `entimorali` (added 2026-12-18): entimorali.it's properties are the selezionate area's third group (§2.3) — whoever sees Aste selezionate sees them.
 
 ## 2. Real-estate clusters (by `regione`)
 
@@ -30,7 +30,7 @@ A real-estate listing is assigned to exactly one of five clusters by its `region
 
 The three geography fields are null together when PVP recorded only a free-text address (`DATA_MODEL.md` §3.1) — such listings land in the Black Zone by the absence rule. An unrecognized region spelling also lands in the Black Zone (defensive default), and the snapshot builder logs it: it means either a PVP labeling change or a constants gap.
 
-## 2.1 «Aste selezionate» — two groups (added 2026-12)
+## 2.1 «Aste selezionate» — two groups, plus Enti morali (added 2026-12)
 
 Real-estate lots the extraction-category selection leaves out — esecuzioni, divisioni, liquidazioni controllate and every other rito not enabled (`DATA_MODEL.md` §7) — that the scraper keeps anyway because they pass one of two rules (pvp-scraper `DATA_MODEL.md` §3.7). The scraper decides which lots; the dashboard only splits them, by the same places:
 
@@ -38,6 +38,8 @@ Real-estate lots the extraction-category selection leaves out — esecuzioni, di
 |---|---|---|
 | 1 | **Grandi città** — da 200.000 € | Base price (`valore_richiesto`) **≥ 200.000 €** in the comune of Roma, Napoli, Torino, Bologna, Firenze, Venezia, Verona, Trento, Bolzano or Aosta, or anywhere in the province of **Milano** (Monza e della Brianza is a province of its own) |
 | 2 | **Occupati** — da 400.000 €, tutta Italia | Everything else: base price **≥ 400.000 €**, anywhere, an item PVP marks «Occupato» and none «Occupato senza titolo». PVP has no «occupied with title»: «Occupato» also covers a home lived in by the debtor |
+
+A third group, **Enti morali** (#3), is not a rule: it is entimorali.it's properties (§2.3).
 
 A lot that passes both rules is a Grandi città lot. Places match by name as PVP writes them, ignoring case, spacing and the «/» alternatives («Bolzano/Bozen»); a town needs its province too, so a namesake elsewhere does not count. The places and thresholds live in `constants/luoghiTop.ts` — the scraper keeps its own copy (its `CONFIGURATION.md` §11): change both together. A lot in the selection is never here: the two real-estate areas never overlap, and a lot whose rito the admin enables moves to Immobili at the next update. No exclusions (§5) apply: esecuzioni are what the area is for. Every lot is in the Principali bucket (§4 — no FALL/NFAL rito reaches it).
 
@@ -63,6 +65,26 @@ Rules:
 | Procedure view (§13), Slack digest (§18) | Not included: both are the PVP's |
 
 A notice is otherwise a lot like any other: its scheda, OMI, rating, chat and calendar work on its string id (`an-gav-64894`, `an-gast-4627633`).
+
+## 2.3 «Enti morali» — the selezionate area's third group (added 2026-12-18)
+
+The properties religious and charitable bodies sell on entimorali.it, stored by the scraper under the scope `entimorali` (pvp-scraper `ENTI_MORALI_SCRAPING.md`; `DATA_MODEL.md` §3.9). Every property the site lists as on sale (about 30): private sales, not auctions — a **tender** («gara di offerte»: free offers by a deadline, the body judges the best) or a **fixed price** («compralo subito»). The site names neither the selling body nor anyone else.
+
+Rules:
+
+| | |
+|---|---|
+| Group | Always **Enti morali** (#3) of the selezionate area, whatever the region: one list for all Italy, no geographic drill-down and no tabs (bucket `entimorali`) |
+| Exclusions (§5), blocco (§6) | Never: no rito, no procedure |
+| Price | `valore_richiesto` is the site's **«prezzo di riferimento»**, an estimate, not a base price — the columns and the scheda say so; no price band other than by value, no auction marker |
+| Dates | `data_vendita` is the offers' **deadline** (null for a fixed price). The site publishes no date of its own: the row's `data_pubblicazione` is the day we first saw it (`first_seen_at`, Italian calendar), shown as **«In elenco dal»** — the day of the first run for those already listed |
+| State | From `ente_morale.stato` and the deadline: **Gara aperta** (a tender up to its deadline day), **Offerte chiuse** (past it, before the site says so), **Attesa esito**, **Compralo subito**; in the archive **Aggiudicato / Assegnato / Venduto**, or **Ritirato dal sito** when it disappeared unsold (`domain/entiMorali.ts`) |
+| Same-session past sale (§11) | Never moved: past its deadline a property awaits the outcome, it is not sold |
+| Archive | Its own half of the selezionate Archivio («Aste PVP | Enti morali»), entered when the site marks it sold or it disappears |
+| Calendar (§8) | Not drawn (as the selezionate area's lots); an admin can still assign one by id |
+| Repeated auctions (§14), procedure (§12), Procedure view (§13), Slack digest (§18) | Not included: all are the PVP's |
+
+A property is otherwise a lot like any other: its scheda, OMI, rating, chat and groups work on its string id (`em-658`).
 
 ## 3. Credits & company-shares clusters (by `cod_tipo_categ_lotto`)
 

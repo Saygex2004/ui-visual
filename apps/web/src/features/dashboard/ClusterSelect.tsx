@@ -32,7 +32,8 @@ export function ClusterSelect({ clusters, value, archiveCount, onChange }: Clust
     const count =
       cluster.buckets.principali.length +
       cluster.buckets.fallimenti.length +
-      cluster.buckets.notarili.length;
+      cluster.buckets.notarili.length +
+      cluster.buckets.entimorali.length;
     return {
       id: String(cluster.number),
       textValue: name,

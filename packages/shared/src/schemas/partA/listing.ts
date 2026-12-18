@@ -6,9 +6,16 @@ import { z } from 'zod';
 import { calendarDate, instant, opaqueString } from '../common.js';
 
 export const ScopeSchema = z.enum(['immobili', 'corporate', 'selezionate']);
-/** The `scope` a stored listing can carry: an area's, or `notarili` for a
- *  notice of the notaries' portal (DATA_MODEL.md §3.8). */
-export const ListingScopeSchema = z.enum(['immobili', 'corporate', 'selezionate', 'notarili']);
+/** The `scope` a stored listing can carry: an area's, `notarili` for a
+ *  notice of the notaries' portal (DATA_MODEL.md §3.8), or `entimorali` for
+ *  a property of entimorali.it (§3.9). */
+export const ListingScopeSchema = z.enum([
+  'immobili',
+  'corporate',
+  'selezionate',
+  'notarili',
+  'entimorali',
+]);
 
 /** What a notice of the notaries' portal adds to a lot (DATA_MODEL.md §3.8).
  *  Nothing personal: the public body, the court and the auctioneer notary. */
@@ -36,6 +43,34 @@ export const DatiNotarileSchema = z
     numero_lotto: z.string().nullable().optional(),
     numero_beni: z.number().int().default(1),
     pvp_id: z.number().int().nullable().optional(),
+  })
+  .passthrough();
+
+/** What a property of entimorali.it adds to a lot (DATA_MODEL.md §3.9).
+ *  The site names neither the selling body nor anyone else: nothing personal
+ *  here. The lot's price is the site's «prezzo di riferimento», an estimate,
+ *  and its `data_vendita` the offers' deadline. */
+export const DatiEnteMoraleSchema = z
+  .object({
+    id_immobile: z.string(), // the site's own number, scheda.asp?idd=<id>
+    // "gara di offerte" or "compralo subito", as the site writes it.
+    modalita: z.string().nullable().optional(),
+    // gara, compralo_subito, attesa_esito; once off sale aggiudicato,
+    // assegnato, venduto — or ritirato, gone from the site unsold.
+    stato: z.string(),
+    scadenza_gara: calendarDate.nullable().optional(),
+    indirizzo: z.string().nullable().optional(),
+    tipologia: z.string().nullable().optional(),
+    superficie_mq: z.number().nullable().optional(),
+    locali: z.number().int().nullable().optional(),
+    bagni: z.number().int().nullable().optional(),
+    dotazioni: z.array(z.string()).default([]),
+    stato_occupazione: z.string().nullable().optional(),
+    dati_catastali: z.string().nullable().optional(),
+    classe_energetica: z.string().nullable().optional(),
+    latitudine: z.number().nullable().optional(),
+    longitudine: z.number().nullable().optional(),
+    foto: z.string().nullable().optional(),
   })
   .passthrough();
 
@@ -69,8 +104,9 @@ export const AstaPrecedenteSchema = z
 
 export const ListingSchema = z
   .object({
-    // A PVP lot's id is a number; a notarial notice's is a string with its
-    // source in it ("an-gav-64894"). Read as the string the document id is.
+    // A PVP lot's id is a number; a notarial notice's or an entimorali.it
+    // property's is a string with its source in it ("an-gav-64894",
+    // "em-658"). Read as the string the document id is.
     id: z.union([z.number().int(), z.string().min(1)]).transform(String),
     scope: ListingScopeSchema,
     tipo_bene: z.string().nullable(),
@@ -111,6 +147,8 @@ export const ListingSchema = z
     aste_precedenti: z.array(AstaPrecedenteSchema).default([]),
     // Only on the scope `notarili`.
     notarile: DatiNotarileSchema.nullable().optional(),
+    // Only on the scope `entimorali`.
+    ente_morale: DatiEnteMoraleSchema.nullable().optional(),
     archived_at: instant.nullable(),
     first_seen_at: instant,
     last_seen_at: instant,
@@ -120,5 +158,6 @@ export const ListingSchema = z
 
 export type Allegato = z.infer<typeof AllegatoSchema>;
 export type DatiNotarile = z.infer<typeof DatiNotarileSchema>;
+export type DatiEnteMorale = z.infer<typeof DatiEnteMoraleSchema>;
 export type AstaPrecedente = z.infer<typeof AstaPrecedenteSchema>;
 export type Listing = z.infer<typeof ListingSchema>;

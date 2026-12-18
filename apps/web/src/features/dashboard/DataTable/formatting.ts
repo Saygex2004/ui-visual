@@ -65,6 +65,13 @@ export function formatTimestampDate(isoInstant: string | null): string {
   return Number.isNaN(date.getTime()) ? NOT_AVAILABLE : dateFormatter.format(date);
 }
 
+const superficieFormatter = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0 });
+
+/** A floor area in square metres, «145 m²». */
+export function formatSuperficie(mq: number | null | undefined): string {
+  return mq == null ? NOT_AVAILABLE : `${superficieFormatter.format(mq)} m²`;
+}
+
 export function formatText(value: string | null | undefined): string {
   return value == null || value.length === 0 ? NOT_AVAILABLE : value;
 }
